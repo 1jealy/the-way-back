@@ -17,6 +17,12 @@
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="12_k8810"]
 [ext_resource type="Script" path="res://scripts/game/mist_reveal.gd" id="13_tlvh7"]
 [ext_resource type="Script" path="res://scripts/game/ferry_call.gd" id="ferry_call_script"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_tw"]
+[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="fx_birds"]
+[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="fx_sway"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/fx_ferry_clouds.png" id="fx_tex_clouds"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/fx_ferry_mist.png" id="fx_tex_mist"]
 
 [node name="Ferry" unique_id=1705164281 instance=ExtResource("1_tpl")]
 place_id = &"ferry"
@@ -145,3 +151,147 @@ echo_gap = 0.55
 echo_audible = false
 grants_flag = &"grandpa_called"
 start_prompt = "호루라기 불기"
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky"]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_clouds")
+speed = -9.0
+
+[node name="Fx_Birds" type="Node2D" parent="Layers/Sky"]
+script = ExtResource("fx_birds")
+y_range = Vector2(160, 400)
+color = Color(0.38, 0.4, 0.48, 0.65)
+interval = Vector2(12, 24)
+bird_size = 8.0
+
+[node name="Fx_Mist" type="Node2D" parent="Layers/Mid"]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_mist")
+speed = -16.0
+bob = 4.0
+
+[node name="Fx_Glints" type="Node2D" parent="Layers/Mid"]
+script = ExtResource("fx_tw")
+area = Rect2(1900, 690, 950, 360)
+count = 80
+color = Color(1, 0.97, 0.86, 0.9)
+mode = "streak"
+size = Vector2(10, 36)
+period = Vector2(1.2, 3.2)
+duty = 0.35
+seed = 11
+
+[node name="Fx_GlintsNear" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("fx_tw")
+area = Rect2(2850, 860, 900, 200)
+count = 46
+color = Color(1, 0.96, 0.84, 0.85)
+mode = "streak"
+size = Vector2(16, 48)
+period = Vector2(1.4, 3.4)
+duty = 0.3
+seed = 12
+
+[node name="Fx_LampBoat" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(1776, 664, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.5)
+mode = "glow"
+size = Vector2(46, 46)
+duty = 1.0
+flicker = 0.55
+period = Vector2(2.6, 2.6)
+seed = 21
+
+[node name="Fx_Lamp1" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(1380, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+duty = 1.0
+flicker = 0.45
+period = Vector2(3, 3)
+seed = 30
+
+[node name="Fx_Lamp2" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(1800, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+duty = 1.0
+flicker = 0.45
+period = Vector2(3, 3)
+seed = 31
+
+[node name="Fx_Lamp3" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(2220, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+duty = 1.0
+flicker = 0.45
+period = Vector2(3, 3)
+seed = 32
+
+[node name="Fx_Lamp4" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(2640, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+duty = 1.0
+flicker = 0.45
+period = Vector2(3, 3)
+seed = 33
+
+[node name="Fx_Lamp5" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(3060, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+duty = 1.0
+flicker = 0.45
+period = Vector2(3, 3)
+seed = 34
+
+[node name="Fx_Lamp6" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(3480, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+duty = 1.0
+flicker = 0.45
+period = Vector2(3, 3)
+seed = 35
+
+[node name="Fx_Motes" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(0, 430, 1100, 360)
+count = 16
+color = Color(1, 0.98, 0.9, 0.75)
+mode = "dot"
+size = Vector2(3, 6)
+wander = 28.0
+period = Vector2(3, 6)
+duty = 0.7
+seed = 41
+
+[node name="Fx_Sway" type="Node" parent="Layers/Front"]
+script = ExtResource("fx_sway")
+amp = 7.0
+speed = 1.1
+root_y = 1120.0
+reach = 340.0
+lean = 0.3

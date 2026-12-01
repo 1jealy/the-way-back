@@ -107,22 +107,6 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         return out
 
     cv.fill([[(-10, -10), (w + 10, -10), (w + 10, H + 10), (-10, H + 10)]], sky_f)
-    for _ in range(7):  # 높고 옅은 구름 띠: 빛 쪽 가장자리가 금빛
-        cx, cy = rng.uniform(0, w), rng.uniform(90, 360)
-        rx, ryy = rng.uniform(300, 700), rng.uniform(16, 40)
-        seed = rng.randint(0, 9999)
-
-        def cf(xx, yy, a, cy=cy, ryy=ryy, seed=seed):
-            v = (yy - cy) / ryy
-            c = mix(col(244, 242, 238), col(255, 252, 246), smooth(0.6, -0.8, v)[..., None])
-            c = mix(c, LIGHT, (smooth(sx - 2400, sx, xx) * smooth(-0.2, 0.9, v) * 0.6)[..., None])
-            return c * (0.97 + 0.04 * br.noise2(xx, yy, 60, 8, seed, 2))[..., None]
-
-        polys = [br.blob(cx, cy, rx, ryy, seed, 0.35, 90)]
-        for _ in range(rng.randint(1, 3)):
-            polys.append(br.blob(cx + rng.uniform(-rx * 0.6, rx * 0.6), cy + rng.uniform(-ryy, ryy * 0.5),
-                                 rx * rng.uniform(0.3, 0.6), ryy * rng.uniform(0.6, 1.1), rng.randint(0, 9999), 0.3, 60))
-        cv.fill(polys, cf, 0.75, blur=4)
     rays = []  # 빛에서 퍼지는 아주 옅은 빛살
     for k in range(11):
         a0 = math.radians(160 + k * 19 + rng.uniform(-5, 5))
@@ -202,7 +186,13 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     rng = br.rng_for("crossing", "ground")
     gsx = SUN_WORLD + 520
     cv.fill([[(-20, 804), (w + 20, 804), (w + 20, H + 20), (-20, H + 20)]],
-            lambda X, Y, a: (water_f(804, gsx, 41, far=col(206, 210, 214), near=WATER_NEAR, path_w=700, glint=0.8)(X, Y, a), smooth(804, 840, Y)))
+            lambda X, Y, a: (water_f(804, gsx, 41, far=col(212, 212, 210), near=col(128, 146, 172), path_w=700, glint=0.8)(X, Y, a), smooth(804, 840, Y)))
+    swell = []  # 느린 너울: 가로로 긴 옅은 그늘 띠(물에 깊이를 준다)
+    for _ in range(int(w / 140)):
+        x0, y0 = rng.uniform(0, w), rng.uniform(860, H)
+        ln = rng.uniform(200, 600) * (0.6 + (y0 - 860) / 220)
+        swell.append(br.tapered([(x0, y0), (x0 + ln * 0.5, y0 + 2), (x0 + ln, y0)], 4 + (y0 - 860) / 30, 1))
+    cv.fill(swell, col(108, 126, 154), 0.18, blur=2)
     petals = []
     for _ in range(int(w / 90)):
         px, py = rng.uniform(0, w), rng.uniform(850, H - 10)
@@ -213,7 +203,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         x0, y0 = rng.uniform(0, w), rng.uniform(840, H)
         ln = rng.uniform(30, 160) * (0.5 + (y0 - 840) / 240)
         lines.append(br.tapered([(x0, y0), (x0 + ln * 0.5, y0 + rng.uniform(-1, 1)), (x0 + ln, y0)], 1.2 + (y0 - 840) / 100, 0.4))
-    cv.fill(lines, col(236, 236, 240), 0.35)
+    cv.fill(lines, col(240, 240, 244), 0.4)
     layers["ground"] = cv.layer(0.0, 6)
 
     layers["props"] = br.Canvas(pa.layer_width(width, "props"), "props").layer(0.0, 7)
@@ -229,4 +219,36 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         x += rng.uniform(1600, 2800)
     mist(cv, rng, 0, w, H - 20, 140, int(w / 260), col(255, 255, 252), 0.55, blur=30)
     layers["front"] = cv.layer(0.0, 8)
+
+    # ------------------------------------------------ 흐르는 띠(#158): 높은 구름(Fx_Clouds)과 물안개(Fx_Mist).
+    # 구름 색은 이 하늘에서 뽑는다 — 위는 흰 회색, 아랫면은 끝의 빛을 받아 옅은 금빛. 지나온 장소가 비치는 자리(y 196~650)는
+    # 비워 두려고 구름은 높이(y 200 위) 얇게만.
+    cw = 4000
+    cv = br.Canvas(cw, "fx_clouds")
+    rng = br.rng_for("crossing", "clouds")
+
+    def sky_at(y):
+        t = y / H
+        return np.array([np.interp(t, [q[0] for q in stops], [q[1][ch] for q in stops]) for ch in range(3)], np.float32)
+    x = 200.0
+    while x < cw - 200:
+        cy = rng.uniform(110, 190)
+        sc = sky_at(cy)
+        br.cloud(cv, x, cy, rng.uniform(420, 760), rng.uniform(22, 36), rng.randint(0, 9999),
+                 top=mix(sc, col(252, 252, 250), 0.55), bottom=mix(sc, col(255, 238, 210), 0.45),
+                 rim=mix(sc, LIGHT_HOT, 0.7), sun_dx=1.0, alpha=0.6, soft=8.0, tails=3)
+        x += rng.uniform(700, 1200)
+    layers["fx_clouds"] = cv.layer(0.0, 11)
+
+    mw = 3000
+    cv = br.Canvas(mw, "fx_mist")
+    rng = br.rng_for("crossing", "mist")
+    blobs = []
+    x = 0.0
+    while x < mw:
+        ww = rng.uniform(300, 700)
+        blobs.append(br.blob(x + ww / 2, 718 + rng.uniform(-10, 10), ww * 0.6, rng.uniform(10, 20), rng.randint(0, 9999), 0.25))
+        x += ww * rng.uniform(0.8, 1.5)
+    cv.fill(br.wrapped(blobs, mw), HAZE, 0.55, blur=14)
+    layers["fx_mist"] = cv.layer(0.0, 12)
     return layers
