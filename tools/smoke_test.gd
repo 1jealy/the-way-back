@@ -126,7 +126,6 @@ func _run() -> void:
 
 	_check_places()
 	_check_parts()
-	await _check_fx()
 	await _check_house_puzzle(main, player)
 
 	# 집에서 나루터까지 끝 지점을 차례로 밟아 7곳을 잇는다.
@@ -150,6 +149,7 @@ func _run() -> void:
 	await _hold(&"move_right", 2.0)
 	await _wait(1.2)
 	_check(state.current_place == &"ferry", "나루터는 끝이라 그 자리에 머문다")
+	await _check_fx()
 
 	if _failures == 0:
 		print("스모크 검사 통과")
@@ -506,7 +506,8 @@ func _check_fx() -> void:
 	for file in DirAccess.get_files_at("res://scenes/places"):
 		if not file.ends_with(".tscn") or file == "place_template.tscn":
 			continue
-		var place: Node = load("res://scenes/places/" + file).instantiate()
+		var place: Node2D = load("res://scenes/places/" + file).instantiate()
+		place.position.y = 100000.0  # 끝 지점·막는 벽이 하윤을 건드리지 않게 멀리
 		root.add_child(place)
 		var parts: Array = []
 		for n in place.find_children("*", "", true, false):
