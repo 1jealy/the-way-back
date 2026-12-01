@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_far.png" id="3_qn10e"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_mid.png" id="4_r1owm"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_ground.png" id="5_4cyny"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_hills.png" id="5_61u6e"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_props.png" id="6_0tiiu"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_near.png" id="6_1ps8m"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_front.png" id="7_34ljx"]
@@ -43,6 +44,12 @@ centered = false
 
 [node name="bg_ferry_far" type="Sprite2D" parent="Layers/Far/Art" index="0" unique_id=592987691]
 texture = ExtResource("3_qn10e")
+centered = false
+
+[node name="Art" type="Node2D" parent="Layers/Hills" index="0" unique_id=1229620976]
+
+[node name="bg_ferry_hills" type="Sprite2D" parent="Layers/Hills/Art" index="0" unique_id=2122239940]
+texture = ExtResource("5_61u6e")
 centered = false
 
 [node name="Art" type="Node2D" parent="Layers/Mid" index="0" unique_id=16507917]
@@ -132,4 +139,9 @@ script = ExtResource("13_tlvh7")
 [node name="FerryCall_7-3" type="Node2D" parent="." index="11" unique_id=1834763599]
 position = Vector2(930, 810)
 script = ExtResource("ferry_call_script")
+trigger_flag = &"item_whistle"
+phrase_id = &"bridge"
+echo_gap = 0.55
+echo_audible = false
+grants_flag = &"grandpa_called"
 start_prompt = "호루라기 불기"
