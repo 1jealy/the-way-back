@@ -138,12 +138,14 @@ def _edge_glow(a: np.ndarray, r: float) -> np.ndarray:
 
 
 def canopy(cv: br.Canvas, layer: str, y: float, amp: float, seed: int, dark, lit_leaves: int, rng, bump: float = 34,
-           scale: float = 1.0):
-    """위를 덮는 잎. 열린 곳(canopy_open)에서는 위로 걷힌다.
+           scale: float = 1.0, swell: float = 0.0):
+    """위를 덮는 잎. swell > 0이면 군데군데 큰 잎 덩어리가 아래로 처진다(덮개 아래 끝이 한 줄로 고르지 않게, #158). 열린 곳(canopy_open)에서는 위로 걷힌다.
     아래 가장자리는 크기가 제각각인 잎 덩어리: 위는 그늘, 아래·가장자리는 해를 등져 금빛 초록으로 비친다(역광)."""
     step = 8
     xs = np.arange(-40, cv.w + 48, step)
     ys = y + amp * br.fbm1(xs, seed, 260, 4)
+    if swell:
+        ys = ys + swell * np.clip(br.fbm1(xs, seed + 50, 1300, 2) * 1.6, 0, None) ** 1.3
     op = np.array([canopy_open(x, layer) for x in xs])
     ys = ys - op * (ys + 80 * scale + 60)
     poly = list(zip(xs.tolist(), ys.tolist())) + [(cv.w + 48, -60), (-40, -60)]
@@ -401,6 +403,27 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         cv.fill([br.blob(lx(wx, "sky") + 160, 420, 700, 520, 7, 0.1)], LIGHT_HOT, 0.55, blur=160)
     layers["sky"] = cv.layer(0.0, 1)
 
+    # 흐르는 구름 띠(#158, Layers/Sky/Fx_Clouds): 잎 틈과 줄기 사이로만 보인다. 하늘빛에서 뽑아 대비를 작게.
+    cw = 3000
+    cv = br.Canvas(cw, "clouds")
+    for k, (cx, cy, ww, hh) in enumerate([(260, 260, 560, 80), (980, 360, 420, 60), (1700, 200, 700, 96),
+                                          (2450, 330, 500, 70)]):
+        br.cloud(cv, cx, cy, ww, hh, 60 + k, col(214, 226, 204), col(168, 192, 178),
+                 rim=col(246, 230, 186), sun_dx=1.0, alpha=0.5, soft=6.0)
+    layers["fx_clouds"] = cv.layer(0.0, 21)
+
+    # 흐르는 안개 띠(#158, Layers/Hills/Fx_Mist): 숲 바닥 위로 옅은 안개가 천천히 흘러간다(짙은 곳·옅은 곳이 엇갈린다).
+    mw = 2600
+    cv = br.Canvas(mw, "mist")
+    rng = br.rng_for("forest", "fx_mist")
+    for k in range(9):
+        cx, cy = rng.uniform(0, mw), rng.uniform(690, 760)
+        rx, ry = rng.uniform(220, 420), rng.uniform(26, 48)
+        polys = br.wrapped([br.blob(cx, cy, rx, ry, 300 + k, 0.2, 72)], mw)
+        cv.fill(polys, lambda xx, yy, a, cy=cy: mix(col(214, 226, 200), col(176, 204, 186), smooth(cy - 40, cy + 40, yy)[..., None]),
+                rng.uniform(0.18, 0.3), blur=22)
+    layers["fx_mist"] = cv.layer(0.0, 22)
+
     # 지평선: 아주 먼 전나무 능선. 거의 안개.
     w = pa.layer_width(width, "horizon")
     cv = br.Canvas(w, "horizon")
@@ -419,10 +442,12 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     rng = br.rng_for("forest", "far")
     cv.fill([br.edge_band(-20, w + 20, 712, 8, 21, 200, 10, down=False)], fogged(col(40, 64, 56), "far"))
     x = 0.0
-    while x < w:
-        tw = rng.uniform(9, 22)
-        trunk(cv, rng, x, 716, tw, -30, "far", col(46, 64, 62), rim=0.5, roots=False)
-        x += rng.uniform(26, 90)
+    while x < w:  # 무리 지어 선 줄기(#158): 두셋~대여섯이 모이고 사이에 안개 빈터가 열린다
+        for _ in range(rng.randint(2, 6)):
+            tw = rng.uniform(6, 26) if rng.random() < 0.8 else rng.uniform(28, 36)
+            trunk(cv, rng, x, 716, tw, -30, "far", col(46, 64, 62), rim=0.5, roots=False)
+            x += rng.uniform(18, 48)
+        x += rng.uniform(110, 300)
     for _ in range(int(w / 420)):
         fir(cv, rng, rng.uniform(0, w), 716, rng.uniform(360, 520), fogged(col(36, 60, 58), "far"))
     mist_band(cv, 700, 90, 0.35, 1)
@@ -442,7 +467,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         trunk(cv, rng, x, 738, tw, -30, "hills", col(50, 70, 66), rim=0.7)
         x += rng.uniform(90, 240)
     mist_band(cv, 728, 80, 0.3, 2)
-    canopy(cv, "hills", 40, 50, 33, col(26, 50, 46), int(w / 24), rng, scale=0.85)
+    canopy(cv, "hills", 40, 50, 33, col(26, 50, 46), int(w / 24), rng, scale=0.85, swell=90)
     x = 300.0
     while x < w:
         shaft(cv, x, 50, 200, -170, 740, 0.13, 20)
@@ -476,7 +501,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         fern(ferns, rng, rng.uniform(0, w), 780, rng.uniform(50, 80))
     cv.fill(ferns, fogged(col(48, 86, 60), "mid"))
     mist_band(cv, 752, 60, 0.22, 3)
-    canopy(cv, "mid", 10, 60, 43, col(18, 38, 36), int(w / 16), rng, scale=1.25)
+    canopy(cv, "mid", 10, 60, 43, col(18, 38, 36), int(w / 16), rng, scale=1.25, swell=150)
     for wx in [e for _, es in forks for e in es]:
         shaft(cv, lx(wx, "mid") + 80, 40, 150, -110, 760, 0.16, 18)
     layers["mid"] = cv.layer(0.3, 5)

@@ -53,6 +53,9 @@ ROOMS = [
 WINDOWS = [(110.0, 280.0, 560.0, 650.0), (1700.0, 300.0, 1940.0, 640.0), (2660.0, 320.0, 2880.0, 580.0), (3560.0, 330.0, 3720.0, 540.0)]
 CHIMNEY = (1150.0, 1530.0)       # 영정 1245·1435(y 280~480)가 걸리는 굴뚝 벽
 SUN_DX = 0.55                    # 햇빛이 아래로 1 내려갈 때 오른쪽으로 가는 양(왼쪽 위에서 비친다)
+# 마당에서 보이는 이웃집(가운데 층 x)과 굴뚝 꼭대기 — 장소 씬 Fx_Smoke 자리와 같아야 한다(#158).
+NEIGHBOR_X = (5720.0 - 960.0) * 0.6 + 960.0
+NEIGHBOR_SMOKE = (NEIGHBOR_X + 51.0, 676.0 - 224.0)
 
 FOG = {"horizon": 0.55, "far": 0.4, "hills": 0.24, "mid": 0.12, "near": 0.04}
 
@@ -142,17 +145,18 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         (0.0, col(98, 140, 196)), (0.32, col(156, 188, 216)), (0.55, col(230, 218, 196)), (0.7, col(250, 210, 158)), (1.0, col(240, 192, 146)),
     ])
     cv.fill([br.blob(w * 0.12, 560, 700, 420, 3, 0.05)], LIGHT_HOT, 0.45, blur=160)
-    rng = br.rng_for("house", "sky")
-    for _ in range(6):  # 옅은 구름: 아래가 해빛에 물든다
-        cx, cy = rng.uniform(0, w), rng.uniform(140, 380)
-        cw = rng.uniform(160, 320)
-        parts = [br.blob(cx + rng.uniform(-cw * 0.6, cw * 0.6), cy + rng.uniform(-20, 20), cw * rng.uniform(0.3, 0.5),
-                         cw * rng.uniform(0.14, 0.22), rng.randint(0, 9999), 0.25) for _ in range(5)]
-
-        def cf(xx, yy, a, cy=cy):
-            return mix(col(252, 248, 242), col(246, 200, 170), smooth(cy - 30, cy + 40, yy)[..., None])
-        cv.fill(parts, cf, 0.85, blur=3)
     layers["sky"] = cv.layer(0, 11)
+
+    # 흐르는 구름 띠(#158): Layers/Sky/Fx_Clouds(DriftLayer)가 민다. 창 너머와 마당 위로만 보인다.
+    # 색은 이 하늘에서: 윗면은 하늘 빛을 머금은 흰빛, 아랫면은 낮은 해(왼쪽)에 물든 살구빛.
+    cw = 3200
+    cv = br.Canvas(cw, "clouds")
+    rng = br.rng_for("house", "clouds")
+    for k, (cx, cy, ww, hh) in enumerate([(300, 250, 520, 90), (1050, 330, 380, 70), (1700, 210, 640, 110),
+                                          (2450, 300, 460, 80), (2950, 380, 300, 56)]):
+        br.cloud(cv, cx, cy, ww, hh, 40 + k, col(250, 246, 238), col(236, 204, 184),
+                 rim=col(255, 232, 190), sun_dx=-1.0, alpha=0.82)
+    layers["fx_clouds"] = cv.layer(0, 21)
 
     # ---------------- 지평선: 집 뒤의 큰 산. 왼쪽(해 쪽) 능선이 빛난다.
     w = pa.layer_width(width, "horizon")
@@ -242,6 +246,15 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         x += rng.uniform(300, 600)
     cv.fill(trunks, fogged(col(86, 58, 42), "mid"))
     autumn_crowns(cv, rng, "mid", pts, 70, 110, [col(210, 98, 50), col(230, 164, 66), col(160, 100, 54), col(190, 72, 48)], 0.7)
+    # 마당에서 담 너머로 보이는 이웃집 한 채(#158) — 굴뚝에서 연기(Layers/Mid/Fx_Smoke, NEIGHBOR_SMOKE)
+    fx, gy = NEIGHBOR_X, 676
+    cv.fill([rrect(fx - 120, gy - 120, fx + 120, gy, 3)], flat_fill(col(236, 220, 194), fx - 120, fx + 120, gy - 120, gy, 0.25, 0.25, 77))
+    cv.fill([rrect(fx + 38, gy - 222, fx + 64, gy - 150, 2)], wood_fill(col(150, 92, 70), fx + 38, fx + 64, gy - 222, gy - 150, 78, 0.1, 0.25, 0.3, True))
+    cv.fill([[(fx - 146, gy - 112), (fx, gy - 216), (fx + 146, gy - 112)]],
+            wood_fill(col(170, 76, 56), fx - 146, fx + 146, gy - 216, gy - 112, 79, 0.1, 0.25, 0.45))
+    cv.fill([[(fx - 146, gy - 112), (fx, gy - 216), (fx - 8, gy - 206), (fx - 136, gy - 112)]], LIGHT_HOT, 0.25, blur=3)  # 해 쪽 지붕 끝
+    cv.fill([rrect(fx - 70, gy - 90, fx - 34, gy - 50, 2), rrect(fx + 34, gy - 90, fx + 70, gy - 50, 2)], col(252, 214, 140))
+    cv.fill([rrect(fx - 14, gy - 70, fx + 14, gy, 2)], col(110, 70, 50))
     layers["mid"] = cv.layer(0.2, 15)
 
     # ---------------- 가까운 곳: 마당 돌담 너머 산울타리(마당에서 담 위로 보인다)
@@ -380,9 +393,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "front")
     cv = br.Canvas(w, "front")
     rng = br.rng_for("house", "front")
-    for wx in (2580.0, 3940.0):  # 방과 방 사이 문틀(화면 가장자리를 잠깐 스친다)
-        fx = lx(wx, "front")
-        cv.fill([rrect(fx - 14, -20, fx + 14, H + 20, 4)], wood_fill(col(62, 40, 30), fx - 14, fx + 14, -20, H, 7, 0.1, 0.1, 0.1, True), 0.9)
+    # 방 사이 앞 문틀은 걷었다(#158) — 화면을 위에서 아래로 가르는 어두운 막대로만 보였다.
     fx = lx(mk("1-6", 5190) + 160, "front")
     polys = []
     path = [(fx - 260 + k * 60, -10 + 22 * k + 4 * k * k) for k in range(10)]
@@ -581,10 +592,16 @@ def paint_interior(cv: br.Canvas, rng, mk):
     cv.fill(stones, lambda xx, yy, a: mix(col(150, 140, 128), col(196, 186, 170), br.noise2(xx, yy, 8, 8, 151, 2)[..., None]))
     opening = [(c0 + 80, FLOOR), (c0 + 80, 700), (c0 + 110, 670), (c1 - 110, 670), (c1 - 80, 700), (c1 - 80, FLOOR)]
     cv.fill([opening], lambda xx, yy, a: mix(col(40, 30, 28), col(14, 10, 10), smooth(700, FLOOR, yy)[..., None]))
-    cv.fill([br.blob((c0 + c1) / 2, FLOOR - 8, 90, 10, 152, 0.3)], col(150, 140, 130))   # 식은 재
+    cv.fill([br.blob((c0 + c1) / 2, FLOOR - 8, 90, 10, 152, 0.3)], col(96, 70, 58))   # 재
+    # 사그라드는 잉걸불(#158): 장작 밑에서만 붉게. 깜빡임은 Fx_Embers(Twinkles glow)가 얹는다.
+    fx_ = (c0 + c1) / 2
+    cv.fill([br.blob(fx_, FLOOR - 40, 120, 40, 154, 0.2)], col(200, 90, 40), 0.28, blur=26)
+    embers = [br.blob(fx_ + d, FLOOR - 10 + abs(d) * 0.03, 10 + (i % 3) * 4, 5, 155 + i, 0.2, 16)
+              for i, d in enumerate((-70, -44, -18, 6, 30, 54, 76))]
+    cv.fill(embers, lambda xx, yy, a: mix(col(255, 170, 70), col(170, 50, 24), smooth(FLOOR - 16, FLOOR - 4, yy)[..., None]))
     logs = [br.tapered([((c0 + c1) / 2 - 70, FLOOR - 14), ((c0 + c1) / 2 + 60, FLOOR - 24)], 18, 16),
             br.tapered([((c0 + c1) / 2 - 50, FLOOR - 26), ((c0 + c1) / 2 + 70, FLOOR - 12)], 16, 14)]
-    cv.fill(logs, col(60, 44, 36))
+    cv.fill(logs, lambda xx, yy, a: mix(col(70, 48, 38), col(150, 60, 30), smooth(FLOOR - 26, FLOOR - 10, yy)[..., None]))
     mantel = rrect(c0 - 20, 596, c1 + 20, 618, 4)
     wall_shadow(cv, [mantel], 14, 12, 0.35, 8)
     cv.fill([mantel], wood_fill(col(110, 72, 46), c0 - 20, c1 + 20, 596, 618, 153, 0.12, 0.3, 0.6))
