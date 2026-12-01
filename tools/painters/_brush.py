@@ -230,3 +230,77 @@ class Canvas:
 
 def rng_for(*key) -> random.Random:
     return random.Random("|".join(map(str, key)))
+
+
+# ---------------------------------------------------------------- 움직이는 띠(#158)
+
+
+def wrapped(polys, w: float):
+    """가로로 되풀이하는 띠(fx_ 구름·안개)용: 양 끝을 넘는 모양을 반대쪽에도 그려 이음매가 안 보이게."""
+    out = []
+    for poly in polys:
+        out.append(poly)
+        xs = [p[0] for p in poly]
+        if min(xs) < 0:
+            out.append([(x + w, y) for x, y in poly])
+        if max(xs) > w:
+            out.append([(x - w, y) for x, y in poly])
+    return out
+
+
+def cloud(cv: "Canvas", cx: float, cy: float, w: float, h: float, seed: int,
+          top, bottom, rim=None, sun_dx: float = 1.0, alpha: float = 1.0, flat: float = 0.3,
+          puffs: int | None = None, soft: float = 1.0, wrap: bool = True) -> None:
+    """뭉게구름 하나. 덩이마다 따로 칠한다(뒤 → 앞): 덩이 위는 빛(top), 아래 가장자리로 갈수록 그늘(bottom),
+    해 쪽(sun_dx 부호) 가장자리에 rim 빛. 겹친 덩이 경계에 그늘 골이 생겨 속 모양이 보인다.
+    밑바닥은 평평하고 조금 더 어둡다. cy = 구름 바닥 높이. wrap이면 띠 양 끝에서 이어진다(fx_ 띠)."""
+    rng = random.Random(seed)
+    n = puffs or max(6, int(w / (h * 0.32)))
+    bottom_y = cy
+    sd = 1.0 if sun_dx >= 0 else -1.0
+    specs = []
+    for i in range(n):
+        t = (i + 0.5) / n
+        bx = cx - w / 2 + t * w + rng.uniform(-0.35, 0.35) * w / n
+        rise = math.sin(t * math.pi) ** 0.8
+        r = h * (0.20 + 0.30 * rise) * rng.uniform(0.75, 1.2)
+        by = bottom_y - r * rng.uniform(0.3, 0.7) - h * rng.uniform(0.1, 0.55) * rise
+        specs.append((by, bx, r, i))
+    # 작은 위 덩이(봉우리)
+    for k in range(max(2, n // 2)):
+        t = rng.uniform(0.25, 0.75)
+        bx = cx - w / 2 + t * w
+        r = h * rng.uniform(0.16, 0.3) * (0.6 + 0.6 * math.sin(t * math.pi))
+        specs.append((bottom_y - h * rng.uniform(0.6, 0.95) * math.sin(t * math.pi) ** 0.6, bx, r, 100 + k))
+    specs.sort(key=lambda q: q[0])  # 높은 것(뒤)부터
+    base = [blob(cx, bottom_y - h * 0.16, w * 0.5, h * flat, seed * 7 + 99, 0.06, 90, flat_bottom=bottom_y)]
+    if wrap:
+        base = wrapped(base, cv.w)
+    y_top = bottom_y - h * 1.2
+
+    def base_col(xx, yy, a):
+        v = smooth(bottom_y - h * 0.5, bottom_y, yy)[:, :, None]
+        return mix(mix(top, bottom, 0.55), bottom, v), np.ones_like(a)
+
+    cv.fill(base, base_col, alpha=alpha, blur=soft)
+    for by, bx, r, i in reversed(specs[::-1]):
+        poly = [blob(bx, by, r * rng.uniform(1.0, 1.25), r, seed * 13 + i, 0.07, 72, flat_bottom=bottom_y)]
+        if wrap:
+            poly = wrapped(poly, cv.w)
+
+        def col(xx, yy, a, bx=bx, by=by, r=r):
+            # 덩이 안: 위·해 쪽이 밝고 아래·반대쪽이 그늘
+            dy = np.clip((yy - (by - r)) / (2 * r), 0, 1)
+            dx = np.clip((xx - bx) / r * sd, -1, 1)
+            lit = np.clip(1 - dy * 1.15 + dx * 0.18, 0, 1)
+            g = smooth(y_top, bottom_y, yy)  # 구름 전체 높이로도 아래가 어둡다
+            v = np.clip(1 - lit * (1 - g * 0.55), 0, 1)[:, :, None]
+            c = mix(top, bottom, v ** 1.3)
+            if rim is not None:
+                side = np.clip(dx, 0, 1)
+                k = np.clip(side * 0.35 * (1 - dy), 0, 0.6)[:, :, None]
+                c = mix(c, rim, k)
+            n2 = noise2(xx, yy, 40, 24, seed + i) - 0.5
+            return c * (1 + n2[:, :, None] * 0.05), np.ones_like(a)
+
+        cv.fill(poly, col, alpha=alpha, blur=soft * 1.6)

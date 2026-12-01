@@ -2203,9 +2203,19 @@ def build(place_id: str) -> None:
     layers = painter_for(place_id)(width, markers)
     out = OUT_DIR / place_id
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob(f"bg_{place_id}_*.png"):
+    for old in [*out.glob(f"bg_{place_id}_*.png"), *out.glob(f"fx_{place_id}_*.png")]:
         old.unlink()
     for name, layer in layers.items():
+        if name.startswith("fx_"):
+            # 움직이는 띠(구름·안개, #158): fx_<장소>_<이름>.png 한 장. 가로로 이어 되풀이하므로
+            # 양 끝이 맞닿게 그린다. 장소 씬의 DriftLayer가 쓴다(그림 가져오기 도구는 bg_만 넣는다).
+            img = layer.render()
+            if len(img) != 1:
+                sys.exit(f"{place_id} {name}: 움직이는 띠는 한 장({MAX_TILE_W}px 이하)이어야 한다")
+            path = out / f"fx_{place_id}_{name[3:]}.png"
+            img[0].save(path, optimize=True)
+            print(f"{path.relative_to(ROOT)}  {img[0].width}x{img[0].height}  {path.stat().st_size // 1024} KB")
+            continue
         tiles = layer.render()
         for i, tile in enumerate(tiles):
             suffix = f"_{i + 1:02d}" if len(tiles) > 1 else ""
