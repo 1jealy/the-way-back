@@ -15,7 +15,6 @@
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/pos_house_radio.ogg" id="10_mxv64"]
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="11_bdaxg"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/bg_house_front_02.png" id="11_buau8"]
-[ext_resource type="Script" path="res://scripts/game/keepsake.gd" id="keepsake_script"]
 [ext_resource type="Script" path="res://scripts/game/opening.gd" id="opening_script"]
 [ext_resource type="Script" path="res://scripts/game/passage.gd" id="passage_script"]
 [ext_resource type="Script" path="res://scripts/game/funeral_portraits.gd" id="portraits_script"]
@@ -249,14 +248,6 @@ photo_y = -344.0
 gap = 152.0
 photo_scale = 0.8
 
-[node name="Keepsake_1-6_Flashlight" type="Area2D" parent="." index="13" unique_id=1354109141]
-position = Vector2(6820, 810)
-script = ExtResource("keepsake_script")
-item = &"flashlight"
-art_offset = Vector2(0, -22)
-art_rotation = -8.0
-prompt = "손전등 줍기"
-lines = PackedStringArray()
 
 [node name="Look_1-4_Stairs" type="Area2D" parent="." index="14" unique_id=1510400151]
 position = Vector2(5240, 810)
