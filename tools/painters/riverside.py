@@ -183,33 +183,35 @@ def rock(cv: br.Canvas, rng, x: float, base: float, rx: float, ry_: float, body,
     cv.fill([poly], f)
 
 
-def willow(cv: br.Canvas, rng, x: float, base: float, h: float, body, lit, glow_side: float):
+def willow(cv: br.Canvas, rng, x: float, base: float, h: float, body, lit, glow_side: float,
+           wide: float | None = None, droop: float | None = None, density: float = 1.0, lean_k: float | None = None):
     """수양버들: 둥글게 솟은 머리에서 가는 가지가 사방으로 흘러내려 종 모양 윤곽을 만든다.
     가지는 머리 위쪽에서 시작해 바깥으로 살짝 휘었다가 물가 가까이까지 늘어지고, 끝이 들쭉날쭉하다.
     가지 사이로 두 갈래 줄기가 비친다. glow_side 쪽에서 오는 빛이 머리 위와 그쪽 가지를 밝힌다."""
     seed = rng.randint(0, 99999)
-    lean = rng.uniform(-0.06, 0.06) * h
+    lean = (lean_k if lean_k is not None else rng.uniform(-0.06, 0.06)) * h
     cx, cy = x + lean, base - h * 0.74
-    cw, ch = h * rng.uniform(0.36, 0.46), h * 0.24
+    cw, ch = h * (wide if wide is not None else rng.uniform(0.36, 0.46)), h * rng.uniform(0.2, 0.3)
+    droop = droop if droop is not None else 0.38
     trunks = []
     for d in (-1, 1):
         path = [(x + d * h * 0.015 + (lean + d * h * 0.09) * t * t, base - h * 0.66 * t) for t in np.linspace(0, 1, 8)]
         trunks.append(br.tapered(path, h * 0.06, h * 0.02))
     cv.fill(trunks, body * 0.75)
     crown = [br.blob(cx, cy, cw * 0.9, ch, seed, 0.18, 64)]
-    for _ in range(5):
+    for _ in range(rng.randint(3, 7)):
         u = rng.uniform(-0.8, 0.8)
         crown.append(br.blob(cx + u * cw * 0.7, cy - ch * 0.6 * (1 - u * u), cw * rng.uniform(0.3, 0.45),
                              ch * rng.uniform(0.5, 0.8), rng.randint(0, 9999), 0.3, 40))
     strands = []
-    n = int(h * 1.1)
+    n = int(h * 1.1 * density)
     for i in range(n):
         ang = math.pi * (0.04 + 0.92 * rng.random())  # 머리 둘레 위쪽 반원에서 시작
         u = -math.cos(ang)
         sx = cx + u * cw * 0.92
         sy = cy - math.sin(ang) * ch * 0.9
         out = u * cw * rng.uniform(0.12, 0.3)  # 바깥으로 흘렀다가
-        floor = base - rng.uniform(4, 0.38 * h) * (1 - abs(u) * 0.6)
+        floor = base - rng.uniform(4, droop * h) * (1 - abs(u) * 0.6)
         pts = []
         for t in np.linspace(0, 1, 10):
             px = sx + out * math.sin(min(t * 2.2, 1.0) * math.pi / 2) + rng.uniform(-1.5, 1.5)
@@ -248,6 +250,40 @@ def alder(cv: br.Canvas, rng, x: float, base: float, h: float, body, lit, glow_s
         return mix(c, lit, (top * 0.55)[..., None])
 
     cv.fill(blobs, f)
+
+
+def round_tree(cv: br.Canvas, rng, x: float, base: float, h: float, body, lit, glow_side: float):
+    """둥근 머리 물푸레·참나무: 굵은 줄기 하나, 잎 덩어리가 겹친 넓은 머리. 버들의 종 모양과 실루엣을 바꾼다."""
+    seed = rng.randint(0, 99999)
+    tw = h * 0.07
+    trunk = br.tapered([(x, base), (x + rng.uniform(-6, 6), base - h * 0.3), (x + rng.uniform(-10, 10), base - h * 0.45)], tw, tw * 0.45)
+    cv.fill([trunk], body * 0.7)
+    cx, cy, rw = x, base - h * 0.6, h * rng.uniform(0.42, 0.58)
+    blobs = [br.blob(cx + rng.uniform(-1, 1) * rw * 0.62, cy + rng.uniform(-0.55, 0.35) * h * 0.32,
+                     rw * rng.uniform(0.35, 0.55), h * rng.uniform(0.15, 0.24), rng.randint(0, 9999), 0.3, 48) for _ in range(rng.randint(7, 11))]
+
+    def f(xx, yy, a):
+        c = body * (0.84 + 0.26 * br.noise2(xx, yy, 7, 7, seed, 2))[..., None]
+        top = smooth(cy + h * 0.15, cy - h * 0.3, yy)
+        side = np.clip(0.5 + 0.5 * (xx - cx) / rw * glow_side, 0, 1)
+        return mix(c, lit, (top * (0.25 + 0.5 * side) * 0.8)[..., None])
+
+    cv.fill(blobs, f)
+
+
+def tall_poplar(cv: br.Canvas, rng, x: float, base: float, h: float, body, lit, glow_side: float):
+    """미루나무: 가늘고 높은 기둥 머리. 둑 선에 세로 박자를 준다."""
+    seed = rng.randint(0, 9999)
+    w = h * rng.uniform(0.09, 0.13)
+    polys = [br.blob(x, base - h * 0.55, w, h * 0.46, seed, 0.14, 48, flat_bottom=base - h * 0.08)]
+    polys.append(br.tapered([(x, base), (x, base - h * 0.2)], h * 0.025, h * 0.02))
+
+    def f(xx, yy, a):
+        c = body * (0.86 + 0.24 * br.noise2(xx, yy, 4, 14, seed, 2))[..., None]
+        side = np.clip(0.5 + 0.5 * (xx - x) / w * glow_side, 0, 1)
+        return mix(c, lit, (side * 0.45 * smooth(base - h * 0.1, base - h, yy))[..., None])
+
+    cv.fill(polys, f)
 
 
 def stone_bridge(cv: br.Canvas, x: float, base: float, w: float, h: float, body, lit, arches: int = 3):
@@ -345,27 +381,6 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         stars.append([(sx, sy - r * 1.6), (sx + r * 0.5, sy), (sx, sy + r * 1.6), (sx - r * 0.5, sy)])
         stars.append([(sx - r * 1.6, sy), (sx, sy - r * 0.5), (sx + r * 1.6, sy), (sx, sy + r * 0.5)])
     cv.fill(stars, col(236, 240, 255), 0.75)
-    # 구름: 낮고 긴 층구름. 아래쪽이 노을빛을 받고(노을 쪽일수록), 윗면은 푸른 그늘.
-    for k in range(9):
-        cx = rng.uniform(0, w)
-        cy = rng.uniform(300, 520)
-        rx, ryy = rng.uniform(220, 560), rng.uniform(14, 34)
-        seed = rng.randint(0, 9999)
-        near_glow = math.exp(-((cx - gx) / 1000) ** 2)
-
-        def cf(xx, yy, a, cy=cy, ryy=ryy, near_glow=near_glow, seed=seed):
-            v = (yy - cy) / ryy
-            base_c = mix(col(98, 104, 160), col(150, 146, 190), 0.5)
-            under = smooth(-0.3, 0.9, v)
-            c = mix(base_c, mix(col(214, 170, 186), AFTERGLOW, near_glow), (under * (0.4 + 0.6 * near_glow))[..., None])
-            c = c * (0.94 + 0.1 * br.noise2(xx, yy, 60, 8, seed, 2))[..., None]
-            return c, 0.55 + 0.4 * smooth(-1.0, 0.2, v)
-
-        polys = [br.blob(cx, cy, rx, ryy, seed, 0.35, 90)]
-        for _ in range(rng.randint(1, 3)):
-            polys.append(br.blob(cx + rng.uniform(-rx * 0.6, rx * 0.6), cy + rng.uniform(-ryy, ryy * 0.4),
-                                 rx * rng.uniform(0.3, 0.6), ryy * rng.uniform(0.7, 1.2), rng.randint(0, 9999), 0.3, 60))
-        cv.fill(polys, cf, 0.9, blur=3)
     # 초승달과 달무리
     cv.fill([br.blob(mx, my, 150, 150, 3, 0.02)], col(200, 210, 240), 0.12, blur=40)
     cv.fill([br.blob(mx, my, 60, 60, 4, 0.02)], col(220, 226, 246), 0.12, blur=16)
@@ -376,6 +391,45 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
 
     cv.fill([br.blob(mx, my, 26, 26, 5, 0.0, 64)], moon_f)
     layers["sky"] = cv.layer(0.0, 1)
+
+    # ------------------------------------------------ 흐르는 구름 띠(#158): 낮고 긴 층구름. 아래쪽이 노을빛, 윗면은 푸른 그늘.
+    # 장소 씬 Layers/Sky/Fx_Clouds(DriftLayer)가 왼쪽으로 천천히 민다. 양 끝이 이어진다.
+    cw_ = 4096
+    cv = br.Canvas(cw_, "fx_clouds")
+    rng = br.rng_for("riverside", "clouds")
+    for k in range(8):
+        cx = (k + rng.uniform(0.1, 0.9)) * cw_ / 8
+        cy = rng.uniform(300, 520)
+        rx, ryy = rng.uniform(220, 560), rng.uniform(14, 34)
+        seed = rng.randint(0, 9999)
+        warm = rng.uniform(0.15, 0.8) * smooth(300, 520, cy)
+
+        def cf(xx, yy, a, cy=cy, ryy=ryy, warm=warm, seed=seed):
+            v = (yy - cy) / ryy
+            base_c = mix(col(98, 104, 160), col(150, 146, 190), 0.5)
+            under = smooth(-0.3, 0.9, v)
+            c = mix(base_c, mix(col(214, 170, 186), AFTERGLOW, warm), (under * (0.4 + 0.6 * warm))[..., None])
+            c = c * (0.94 + 0.1 * br.noise2(xx, yy, 60, 8, seed, 2))[..., None]
+            return c, 0.55 + 0.4 * smooth(-1.0, 0.2, v)
+
+        polys = [br.blob(cx, cy, rx, ryy, seed, 0.35, 90)]
+        for _ in range(rng.randint(1, 3)):
+            polys.append(br.blob(cx + rng.uniform(-rx * 0.6, rx * 0.6), cy + rng.uniform(-ryy, ryy * 0.4),
+                                 rx * rng.uniform(0.3, 0.6), ryy * rng.uniform(0.7, 1.2), rng.randint(0, 9999), 0.3, 60))
+        cv.fill(br.wrapped(polys, cw_), cf, 0.9, blur=3)
+        # 가는 꼬리 구름(새털)
+        tail = br.blob(cx + rx * rng.uniform(0.6, 1.2), cy - ryy * rng.uniform(1.5, 3), rx * 0.7, 3.5, seed + 1, 0.4, 60)
+        cv.fill(br.wrapped([tail], cw_), mix(col(150, 146, 190), col(214, 170, 186), warm), 0.45, blur=2)
+    layers["fx_clouds"] = cv.layer(0.0, 11)
+
+    # ------------------------------------------------ 흐르는 물안개 띠(#158): 강 위에 낮게 깔려 천천히 흐른다(가운데 층 위).
+    cv = br.Canvas(cw_, "fx_mist")
+    rng = br.rng_for("riverside", "mistfx")
+    for _ in range(26):
+        mx_ = rng.uniform(0, cw_)
+        cv.fill(br.wrapped([br.blob(mx_, rng.uniform(40, 70), rng.uniform(180, 480), rng.uniform(10, 24), rng.randint(0, 9999), 0.35, 60)], cw_),
+                col(206, 210, 236), rng.uniform(0.18, 0.34), blur=14)
+    layers["fx_mist"] = cv.layer(0.0, 12)
 
     # ------------------------------------------------ 지평선: 먼 푸른 산 두 겹, 노을 쪽 능선이 살짝 분홍.
     w = pa.layer_width(width, "horizon")
@@ -440,18 +494,39 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     # 건너편 둑 그림자(물에 비친 어두운 띠)와 둑
     bx_, by_ = ridge(-20, w + 20, 648, 2.5, 43, 200)
     trees = []
-    x = rng.uniform(40, 200)
     mill_x = lx(x53, "mid") + 520
+    # 나무는 무리 지어 선다(#158 — 같은 버들이 줄지어 도장처럼 보였다): 무리마다 키 큰 것 하나에 작은 것이 기대고,
+    # 종류(버들·둥근 나무·미루나무·오리나무)와 크기·모양이 섞인다. 무리 사이로 둑과 물이 트인다.
+    x = rng.uniform(40, 200)
     while x < w:
-        if abs(x - mill_x) > 260:
-            kind = "willow" if rng.random() < 0.6 else "alder"
-            th = rng.uniform(150, 250) if kind == "willow" else rng.uniform(70, 140)
-            trees.append((x, th, kind))
-        x += rng.uniform(90, 200) if rng.random() < 0.45 else rng.uniform(260, 620)
+        if abs(x - mill_x) < 320:
+            x = mill_x + 330
+            continue
+        lead = rng.choices(["willow", "round", "poplar"], [0.4, 0.4, 0.2])[0]
+        n = rng.choice((1, 2, 2, 3, 3, 4))
+        gx = x
+        for k in range(n):
+            kind = lead if k == 0 else rng.choices(["willow", "round", "alder", "poplar"], [0.3, 0.25, 0.35, 0.1])[0]
+            if kind == "willow":
+                th = rng.uniform(170, 260) if k == 0 else rng.uniform(110, 190)
+            elif kind == "round":
+                th = rng.uniform(140, 210) if k == 0 else rng.uniform(90, 150)
+            elif kind == "poplar":
+                th = rng.uniform(220, 320)
+            else:
+                th = rng.uniform(60, 120)
+            if abs(gx - mill_x) > 300:
+                trees.append((gx, th, kind))
+            gx += rng.uniform(50, 130)
+        for _ in range(rng.randint(1, 3)):  # 무리 발치의 낮은 덤불
+            sbx_ = rng.uniform(x - 60, gx)
+            if abs(sbx_ - mill_x) > 300:
+                trees.append((sbx_, rng.uniform(40, 70), "alder"))
+        x = gx + rng.uniform(260, 760)
     # 비친 나무: 물에 세로로 번진 어두운 그림자(물결에 가로로 조금 끊긴다)
     refl = []
     for tx, th, kind in trees:
-        rw = th * (0.45 if kind == "willow" else 0.3)
+        rw = th * {"willow": 0.45, "round": 0.4, "poplar": 0.12}.get(kind, 0.3)
         refl.append(br.blob(tx, wtop + th * 0.4, rw * 0.85, th * 0.42, rng.randint(0, 9999), 0.25, 48))
     refl.append(br.blob(mill_x + 60, wtop + 54, 110, 54, 9, 0.2))
 
@@ -469,29 +544,90 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill(shrubs, fogged(col(36, 48, 76), "mid"))
     for tx, th, kind in sorted(trees, key=lambda t: -t[1]):
         glow_side = -1.0 if tx > g_m else 1.0
+        tint = rng.uniform(-0.06, 0.08)  # 나무마다 조금씩 다른 그늘 색
+        body = fogged(col(34, 48, 76) * (1 + tint), "mid")
         if kind == "willow":
-            willow(cv, rng, tx, wtop, th, fogged(col(34, 48, 76), "mid"), rim_lit, glow_side)
+            willow(cv, rng, tx, wtop, th, body, rim_lit, glow_side, wide=rng.uniform(0.26, 0.56),
+                   droop=rng.uniform(0.22, 0.55), density=rng.uniform(0.6, 1.2), lean_k=rng.uniform(-0.14, 0.14))
+        elif kind == "round":
+            round_tree(cv, rng, tx, wtop, th, fogged(col(30, 46, 72) * (1 + tint), "mid"), rim_lit, glow_side)
+        elif kind == "poplar":
+            tall_poplar(cv, rng, tx, wtop, th, fogged(col(40, 52, 82), "mid", amount=0.32), rim_lit, glow_side)
         else:
-            alder(cv, rng, tx, wtop, th, fogged(col(30, 42, 70), "mid"), rim_lit, glow_side)
-    # 물레방앗간: 돌벽, 가파른 지붕, 불 켜진 창 둘, 물가 바퀴
-    mb = fogged(col(96, 96, 124), "mid")
-    mwall = [[(mill_x, wtop), (mill_x - 1, wtop - 74), (mill_x + 122, wtop - 76), (mill_x + 124, wtop)]]
-    cv.fill(mwall, lambda X, Y, a: mb * (0.86 + 0.2 * br.noise2(X, Y, 8, 6, 51, 2))[..., None])
-    cv.fill([[(mill_x - 12, wtop - 72), (mill_x + 60, wtop - 132), (mill_x + 136, wtop - 74)]], fogged(col(66, 58, 82), "mid"))
-    cv.fill([[(mill_x + 86, wtop - 120), (mill_x + 98, wtop - 120), (mill_x + 98, wtop - 92), (mill_x + 86, wtop - 104)]],
-            fogged(col(66, 58, 82), "mid"))
-    for wx in (mill_x + 22, mill_x + 74):
-        cv.fill([br.blob(wx + 8, wtop - 42, 22, 18, 7, 0.1)], col(255, 200, 130), 0.3, blur=6)
-        cv.fill([[(wx, wtop - 52), (wx + 16, wtop - 52), (wx + 16, wtop - 32), (wx, wtop - 32)]], col(255, 214, 150))
-        cv.fill([br.blob(wx + 8, wtop + 26, 5, 22, 8, 0.2)], col(255, 206, 140), 0.5, blur=3)  # 창빛이 물에
-    wc = (mill_x - 26, wtop - 26)
-    ring = [(wc[0] + math.cos(a) * 46, wc[1] + math.sin(a) * 46) for a in np.linspace(0, math.tau, 48)]
-    inner = [(wc[0] + math.cos(a) * 38, wc[1] + math.sin(a) * 38) for a in np.linspace(math.tau, 0, 48)]
-    wheel = fogged(col(54, 50, 66), "mid")
+            alder(cv, rng, tx, wtop, th, fogged(col(30, 42, 70) * (1 + tint), "mid"), rim_lit, glow_side)
+    # 물레방앗간(5-3 건너편, 강가의 따뜻한 초점 하나): 따뜻한 빛 번짐이 둑과 물을 물들이고,
+    # 돌벽·가파른 지붕·굴뚝(연기는 장소 씬 Fx_MillSmoke)·불 켜진 창 셋·문 앞 등불·물가 바퀴와 작은 선창.
+    S_ = 1.45
+    halo = [br.blob(mill_x + 60 * S_, wtop - 40, 420, 150, 61, 0.2)]
+    cv.fill(halo, lambda X, Y, a: (col(255, 190, 130), 0.22 * np.exp(-((X - mill_x - 90) / 260) ** 2 - ((Y - wtop + 50) / 110) ** 2)), blur=30)
+    mb = fogged(col(104, 98, 120), "mid")
+
+    def wall_f(X, Y, a):
+        c = mb * (0.84 + 0.22 * br.noise2(X, Y, 7, 5, 51, 2))[..., None]
+        stones = smooth(0.55, 0.62, br.noise2(X, Y, 9, 5, 52, 1))
+        c = c * (1 - 0.12 * stones)[..., None]
+        warm = np.exp(-((X - mill_x - 70) / 150) ** 2)
+        return mix(c, col(206, 150, 120), (warm * 0.25 * smooth(wtop - 110, wtop, Y))[..., None])
+
+    mwall = [[(mill_x, wtop), (mill_x - 1, wtop - 74 * S_), (mill_x + 122 * S_, wtop - 76 * S_), (mill_x + 124 * S_, wtop)]]
+    cv.fill(mwall, wall_f)
+    roof = [(mill_x - 14 * S_, wtop - 72 * S_), (mill_x + 60 * S_, wtop - 136 * S_), (mill_x + 138 * S_, wtop - 74 * S_)]
+    cv.fill([roof], lambda X, Y, a: mix(fogged(col(60, 52, 78), "mid"), rim_lit, (smooth(wtop - 100 * S_, wtop - 136 * S_, Y) * 0.35)[..., None]))
+    chim = (mill_x + 92 * S_, wtop - 124 * S_)
+    cv.fill([[(chim[0] - 8, chim[1] + 26), (chim[0] + 9, chim[1] + 22), (chim[0] + 9, chim[1] - 8), (chim[0] - 8, chim[1] - 8)]],
+            fogged(col(70, 60, 80), "mid"))
+    for wx, wy in ((mill_x + 18 * S_, 48), (mill_x + 52 * S_, 48), (mill_x + 92 * S_, 48), (mill_x + 60 * S_, 94)):
+        cv.fill([br.blob(wx + 12, wtop - wy * S_ + 10, 34, 26, 7, 0.1)], col(255, 196, 124), 0.32, blur=8)
+        cv.fill([[(wx, wtop - wy * S_ - 6), (wx + 20, wtop - wy * S_ - 6), (wx + 20, wtop - wy * S_ + 20), (wx, wtop - wy * S_ + 20)]],
+                lambda X, Y, a: mix(col(255, 226, 160), col(240, 160, 90), smooth(wtop - 90, wtop - 20, Y)[..., None]))
+        cv.fill([[(wx + 9, wtop - wy * S_ - 6), (wx + 11, wtop - wy * S_ - 6), (wx + 11, wtop - wy * S_ + 20), (wx + 9, wtop - wy * S_ + 20)]],
+                col(90, 66, 70))
+        if wy < 60:  # 창빛이 물에 세로로 흔들린다
+            cv.fill([br.blob(wx + 10, wtop + 40, 7, 34, int(wx), 0.25)], col(255, 206, 140), 0.55, blur=3)
+            streaks(cv, rng, wx - 14, wx + 34, wtop + 8, wtop + 90, 10, col(255, 220, 160), 0.7, (8, 30))
+    door = (mill_x + 70 * S_, wtop)
+    cv.fill([[(door[0] - 10, door[1]), (door[0] - 10, door[1] - 30), (door[0] + 10, door[1] - 30), (door[0] + 10, door[1])]], col(70, 50, 56))
+    lamp = (door[0] + 22, wtop - 34)
+    cv.fill([br.blob(lamp[0], lamp[1], 24, 24, 9, 0.05)], col(255, 200, 120), 0.35, blur=8)
+    cv.fill([br.blob(lamp[0], lamp[1], 4, 5, 9, 0.05)], col(255, 236, 180))
+    # 선창: 물 위 짧은 널판과 말뚝
+    dk = (mill_x + 110 * S_, wtop + 4)
+    cv.fill([[(dk[0], dk[1]), (dk[0] + 120, dk[1] + 2), (dk[0] + 120, dk[1] + 8), (dk[0], dk[1] + 6)]], col(70, 56, 64))
+    cv.fill([[(dk[0] + px, dk[1]), (dk[0] + px + 5, dk[1]), (dk[0] + px + 5, dk[1] + 26), (dk[0] + px, dk[1] + 26)] for px in (10, 60, 110)],
+            col(48, 40, 54))
+    wc = (mill_x - 30 * S_, wtop - 30 * S_)
+    R = 46 * S_
+    ring = [(wc[0] + math.cos(a) * R, wc[1] + math.sin(a) * R) for a in np.linspace(0, math.tau, 64)]
+    inner = [(wc[0] + math.cos(a) * (R - 9), wc[1] + math.sin(a) * (R - 9)) for a in np.linspace(math.tau, 0, 64)]
+    wheel = fogged(col(58, 52, 66), "mid")
     cv.fill([ring + inner], wheel)
-    cv.fill([br.tapered([(wc[0], wc[1]), (wc[0] + math.cos(a) * 44, wc[1] + math.sin(a) * 44)], 4, 3)
-             for a in np.linspace(0, math.tau, 8, endpoint=False)], wheel)
-    reeds(cv, rng, mill_x + 230, wtop + 2, 0.25, fogged(col(40, 50, 70), "mid"), rim_lit, 14)
+    cv.fill([br.tapered([(wc[0], wc[1]), (wc[0] + math.cos(a) * (R - 2), wc[1] + math.sin(a) * (R - 2))], 5, 3)
+             for a in np.linspace(0, math.tau, 10, endpoint=False)], wheel)
+    paddles = [[(wc[0] + math.cos(a) * (R - 2) + math.cos(a + 1.57) * 6, wc[1] + math.sin(a) * (R - 2) + math.sin(a + 1.57) * 6),
+                (wc[0] + math.cos(a) * (R + 10) + math.cos(a + 1.57) * 6, wc[1] + math.sin(a) * (R + 10) + math.sin(a + 1.57) * 6),
+                (wc[0] + math.cos(a) * (R + 10) - math.cos(a + 1.57) * 6, wc[1] + math.sin(a) * (R + 10) - math.sin(a + 1.57) * 6),
+                (wc[0] + math.cos(a) * (R - 2) - math.cos(a + 1.57) * 6, wc[1] + math.sin(a) * (R - 2) - math.sin(a + 1.57) * 6)]
+               for a in np.linspace(0, math.tau, 12, endpoint=False)]
+    cv.fill(paddles, wheel * 1.1)
+    cv.fill([br.blob(wc[0], wtop + 4, 70, 9, 66, 0.3)], col(210, 216, 240), 0.5, blur=3)  # 바퀴 아래 흰 물살
+    reeds(cv, rng, mill_x + 260 * S_, wtop + 2, 0.25, fogged(col(40, 50, 70), "mid"), rim_lit, 14)
+    # 강 가운데 모래톱: 갈대 몇 포기와 수련, 물 위 화면을 끊어 준다(빛 길·물레방앗간은 피한다)
+    for sbx in (lx(x52, "mid") + 900, lx(x54, "mid") - 700, lx(x53, "mid") - 900):
+        if sbx < 80 or sbx > w - 80 or abs(sbx - mill_x) < 500 or abs(sbx - g_m) < 400 or abs(sbx - m_m) < 300:
+            continue
+        sy_ = wtop + 46
+        cv.fill([br.blob(sbx, sy_, 130, 7, int(sbx), 0.25, 60, flat_bottom=sy_ + 3)], fogged(col(70, 72, 96), "mid"))
+        cv.fill([br.blob(sbx + 6, sy_ + 6, 140, 4, int(sbx) + 1, 0.3)], col(160, 160, 200), 0.35, blur=2)
+        reeds(cv, rng, sbx + rng.uniform(-40, 40), sy_ + 1, 0.22, fogged(col(36, 46, 68), "mid"), rim_lit, 10)
+        pads = [br.blob(sbx + rng.uniform(-200, 200), sy_ + rng.uniform(10, 40), rng.uniform(8, 14), 2.5, rng.randint(0, 999), 0.1, 20)
+                for _ in range(7)]
+        cv.fill(pads, col(60, 86, 92))
+    # 물에 비친 별(위쪽 잔잔한 물)
+    stars_w = []
+    for _ in range(int(w / 60)):
+        sx_, sy2 = rng.uniform(0, w), rng.uniform(wtop + 10, wtop + 70)
+        stars_w.append(br.blob(sx_, sy2, rng.uniform(1.5, 3.5), 0.9, rng.randint(0, 999), 0.1, 10))
+    cv.fill(stars_w, col(220, 226, 250), 0.55)
     # 물결: 빛 길 안은 밝게 부서지고, 나머지는 은은하게
     streaks(cv, rng, 0, w, wtop + 6, H, int(w / 7), col(214, 216, 238), 0.35, (24, 120))
     streaks(cv, rng, g_m - 260, g_m + 260, wtop + 4, 800, 140, AFTERGLOW_HOT, 0.7, (14, 70))

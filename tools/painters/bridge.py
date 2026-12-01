@@ -116,18 +116,6 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     ])
     cv.fill([br.blob(gx, 700, 1100, 300, 3, 0.1)], GLOW, 0.5, blur=180)
     cv.fill([br.blob(gx, 700, 420, 110, 4, 0.1)], GLOW_HOT, 0.55, blur=80)
-    # 길게 누운 밤 구름: 몸은 어둡고 아랫단이 노을에 물든다
-    for k in range(8):
-        cx, cy = rng.uniform(0, w), rng.uniform(320, 560)
-        cw, ch = rng.uniform(500, 1100), rng.uniform(18, 40)
-        poly = br.blob(cx, cy, cw / 2, ch / 2, k + 10, 0.35, 90)
-        near = float(np.clip(1 - abs(cx - gx) / 1300, 0, 1))
-
-        def cf(xx, yy, a, cy=cy, ch=ch, near=near):
-            v = smooth(cy - ch * 0.4, cy + ch * 0.6, yy)[..., None]
-            c = mix(col(56, 46, 90), mix(col(130, 110, 170), GLOW, near), v * (0.4 + 0.5 * near))
-            return c, 0.85
-        cv.fill([poly], cf, blur=2.5)
     # 별: 위로 갈수록 많다. 달은 왼쪽 위, 작고 차게.
     stars = []
     for _ in range(170):
@@ -140,6 +128,40 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill([br.blob(mx, my, 30, 30, 6, 0.03, 60)], col(238, 238, 250), 1.0, blur=0.8)
     cv.fill([br.blob(mx - 8, my - 6, 10, 9, 7, 0.1)], col(214, 216, 236), 0.7, blur=1.5)
     layers["sky"] = cv.layer(0.0, 1)
+
+    # ---------------------------------------------------------------- 흐르는 밤 구름 띠(#158)
+    # 길게 누운 얇은 구름: 몸은 하늘의 밤빛(위 하늘보다 조금 밝게), 아랫단만 노을에 물든다. 하늘에 녹게 대비를 작게.
+    # 장소 씬 Layers/Sky/Fx_Clouds가 왼쪽으로 민다(양 끝이 이어진다).
+    cw_ = 4096
+    cv = br.Canvas(cw_, "fx_clouds")
+    rng = br.rng_for("bridge", "clouds")
+    for k in range(9):
+        cx, cy = (k + rng.uniform(0.1, 0.9)) * cw_ / 9, rng.uniform(330, 560)
+        cwid, ch = rng.uniform(500, 1100), rng.uniform(14, 34)
+        warm = rng.uniform(0.2, 0.75) * smooth(320, 560, cy)
+        polys = [br.blob(cx, cy, cwid / 2, ch / 2, k + 10, 0.35, 90)]
+        polys.append(br.blob(cx + rng.uniform(-0.3, 0.3) * cwid, cy - ch * 0.4, cwid * rng.uniform(0.2, 0.32), ch * 0.4, k + 40, 0.3, 60))
+
+        def cf(xx, yy, a, cy=cy, ch=ch, warm=warm, k=k):
+            v = smooth(cy - ch * 0.4, cy + ch * 0.6, yy)[..., None]
+            top_c = mix(col(60, 52, 98), col(104, 80, 128), smooth(300, 560, yy)[..., None])
+            c = mix(top_c, mix(col(150, 112, 158), GLOW, warm), v * (0.35 + 0.45 * warm))
+            n = br.noise2(xx, yy, 80, 10, 200 + k, 2)
+            return c * (0.95 + 0.08 * n)[..., None], (0.72 + 0.25 * n) * smooth(-0.2, 0.5, 1 - np.abs(v[..., 0] - 0.5) * 2)
+        cv.fill(br.wrapped(polys, cw_), cf, blur=3)
+        wisp = br.blob(cx + cwid * rng.uniform(0.4, 0.8), cy - rng.uniform(20, 70), cwid * 0.35, 2.5, k + 70, 0.4, 60)
+        cv.fill(br.wrapped([wisp], cw_), mix(col(110, 86, 136), GLOW, warm * 0.6), 0.4, blur=2)
+    layers["fx_clouds"] = cv.layer(0.0, 11)
+
+    # ---------------------------------------------------------------- 흐르는 안개 띠(#158): 강 위에 낮게 깔려 천천히 흐른다.
+    # 장소 씬 Layers/Near/Fx_Mist(물 위, y 오프셋으로 자리 잡음). 끊긴 끝 아래 빛나는 안개가 이것으로 움직인다.
+    cv = br.Canvas(cw_, "fx_mist")
+    rng = br.rng_for("bridge", "mistfx")
+    for _ in range(30):
+        mx_ = rng.uniform(0, cw_)
+        cv.fill(br.wrapped([br.blob(mx_, rng.uniform(50, 90), rng.uniform(200, 520), rng.uniform(14, 34), rng.randint(0, 9999), 0.35, 60)], cw_),
+                mix(MIST, MIST_WARM, rng.uniform(0.2, 0.7)), rng.uniform(0.16, 0.3), blur=16)
+    layers["fx_mist"] = cv.layer(0.0, 12)
 
     # ---------------------------------------------------------------- 지평선: 노을빛 안개에 녹은 먼 산맥
     w = pa.layer_width(width, "horizon")
@@ -159,10 +181,21 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     band = br.edge_band(-20, w + 20, 640, 34, 21, 300, 10, down=False)
     cv.fill([band], body)
     x = 0.0
-    while x < w:
-        if rng.random() < 0.75:
+    while x < w:  # 능선 숲: 전나무 무리 사이에 미루나무 기둥과 둥근 활엽수가 섞인다(#158 — 톱니 한 줄이 단조로웠다)
+        r_ = rng.random()
+        if r_ < 0.55:
             fir(cv, rng, x, 650 + rng.uniform(-14, 14), rng.uniform(40, 90), fogged(col(40, 36, 74), "far"))
             x += rng.uniform(14, 40)
+        elif r_ < 0.7:
+            ph = rng.uniform(70, 120)
+            cv.fill([br.blob(x, 652 - ph * 0.5, ph * 0.1, ph * 0.5, rng.randint(0, 9999), 0.15, 40, flat_bottom=652)],
+                    fogged(col(38, 34, 72), "far"))
+            x += rng.uniform(16, 30)
+        elif r_ < 0.82:
+            rr = rng.uniform(22, 40)
+            cv.fill([br.blob(x, 652 - rr * 0.8, rr * 1.2, rr * 0.8, rng.randint(0, 9999), 0.25, 48, flat_bottom=654)],
+                    fogged(col(42, 38, 76), "far"))
+            x += rng.uniform(40, 80)
         else:
             x += rng.uniform(150, 420)
     for vx in (lx(1500, "far"), lx(5600, "far")):
@@ -171,6 +204,8 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
             hx = vx + k * 34 + rng.uniform(-6, 6)
             hh = rng.uniform(20, 34)
             houses.append([(hx, 648), (hx, 648 - hh), (hx + 13, 648 - hh - 14), (hx + 26, 648 - hh), (hx + 26, 648)])
+        sp = vx + 7 * 34 + 10  # 마을 끝 첨탑
+        houses.append([(sp, 648), (sp, 600), (sp + 9, 560), (sp + 18, 600), (sp + 18, 648)])
         cv.fill(houses, fogged(col(40, 36, 70), "far"))
         lamp_glow(cv, vx + 120, 630, 150, 0.6, int(vx))
         wins = [br.blob(vx + rng.uniform(6, 230), 632 - rng.uniform(0, 14), 2.6, 3, rng.randint(0, 99), 0.05, 10) for _ in range(8)]
@@ -187,11 +222,24 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
             lambda xx, yy, a: fogged(col(34, 30, 60), "hills", xx, hgx2))
     trees = []
     x = rng.uniform(40, 200)
-    while x < w:
+    while x < w:  # 둑 나무: 둥근 것·늘어진 버들·미루나무를 무리 지어(#158)
+        kind = rng.choices(["round", "poplar"], [0.7, 0.3])[0]
         r = rng.uniform(30, 60)
-        trees.append(br.blob(x, 700 - r * 0.7, r, r * 0.8, rng.randint(0, 9999), 0.3, 56))
-        trees.append(br.tapered([(x, 704), (x + rng.uniform(-4, 4), 700 - r * 0.6)], 7, 4))
-        x += rng.uniform(110, 360)
+        if kind == "round":
+            for _ in range(rng.randint(2, 4)):
+                trees.append(br.blob(x + rng.uniform(-0.6, 0.6) * r, 700 - r * rng.uniform(0.6, 1.0), r * rng.uniform(0.5, 0.8),
+                                     r * rng.uniform(0.45, 0.7), rng.randint(0, 9999), 0.3, 48))
+            trees.append(br.tapered([(x, 704), (x + rng.uniform(-4, 4), 700 - r * 0.6)], 7, 4))
+        elif kind == "willow":
+            trees.append(br.blob(x, 700 - r * 0.95, r * 0.9, r * 0.45, rng.randint(0, 9999), 0.25, 48))
+            for k in range(int(r * 0.7)):  # 늘어진 가지
+                sx = x + rng.uniform(-0.95, 0.95) * r
+                trees.append(br.tapered([(sx, 700 - r * 0.9), (sx + rng.uniform(-3, 3), 700 - rng.uniform(4, r * 0.4))], 2.4, 0.6))
+            trees.append(br.tapered([(x, 704), (x, 700 - r * 0.7)], 6, 4))
+        else:
+            ph = rng.uniform(110, 170)
+            trees.append(br.blob(x, 702 - ph * 0.5, ph * 0.11, ph * 0.48, rng.randint(0, 9999), 0.15, 40, flat_bottom=702))
+        x += rng.uniform(60, 140) if rng.random() < 0.5 else rng.uniform(200, 420)
     cv.fill(trees, lambda xx, yy, a: fogged(col(34, 30, 62), "hills", xx, hgx2))
     # 다리 저편: 강 건너에서 이어지던 철교의 남은 반쪽. 안개에 거의 지워졌다.
     b0, b1 = lx(break_x + 700, "hills"), lx(break_x + 2600, "hills")
@@ -275,16 +323,54 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill([br.blob(break_x + 260, 1000, 520, 150, 12, 0.25)], mix(MIST_WARM, GLOW_HOT, 0.3), 0.55, blur=60)
     cv.fill([br.blob(break_x + 220, 990, 260, 70, 13, 0.3)], GLOW_HOT, 0.35, blur=40)
     mist_band(cv, 1010, 90, 0.35, 7, x0=-200, x1=break_x + 600)
-    # 거더: X자 격자
-    lattice = [member([(-20, 840), (break_x - 50, 840)], 8), member([(-20, 896), (break_x - 110, 896)], 8)]
+    # 거더(#158 — 납작하던 X자 격자에 두께를 준다): 뒤쪽 거더(어둡고 안개에 묻힌 두 번째 격자) → 앞 거더의
+    # 위·아래 플랜지(윗면이 노을을 받는다) → X자 사재와 수직재 → 이음판(마디마다 네모 판)과 리벳 줄 → 녹물 줄기.
+    gbot = 900.0
+    back = [member([(-20, 846), (break_x - 70, 846)], 6), member([(-20, gbot - 2), (break_x - 120, gbot - 2)], 6)]
+    x = 30.0
+    while x < break_x - 150:
+        back.append(member([(x, 848), (x + 60, gbot - 4)], 4))
+        back.append(member([(x + 60, 848), (x, gbot - 4)], 4))
+        x += 60
+    cv.fill(back, lambda xx, yy, a: toward_fog(mix(col(40, 30, 46), MIST, 0.35), xx))
+    lattice = []
     x = 0.0
     while x < break_x - 120:
-        lattice.append(member([(x, 842), (x + 60, 894)], 5))
-        lattice.append(member([(x + 60, 842), (x, 894)], 5))
-        lattice.append(member([(x, 842), (x, 894)], 4))
+        lattice.append(member([(x, 846), (x + 60, gbot - 6)], 6))
+        lattice.append(member([(x + 60, 846), (x, gbot - 6)], 6))
+        lattice.append(member([(x, 844), (x, gbot - 4)], 7))
         x += 60
-    lattice.append(member([(break_x - 110, 896), (break_x - 70, 940)], 6, 3))  # 휘어 내려간 거더 끝
-    cv.fill(lattice, lambda xx, yy, a: toward_fog(col(44, 30, 38) * (0.9 + 0.3 * br.noise2(xx, yy, 30, 8, 61, 2))[..., None], xx))
+    lattice.append(member([(break_x - 110, gbot), (break_x - 70, 944)], 6, 3))  # 휘어 내려간 거더 끝
+
+    def girder_col(xx, yy, a):
+        n = br.noise2(xx, yy, 30, 8, 61, 2)
+        c = col(50, 32, 40) * (0.85 + 0.3 * n)[..., None]
+        c = mix(c, col(120, 66, 48), (smooth(0.62, 0.78, br.noise2(xx, yy, 5, 30, 62, 2)) * 0.4)[..., None])  # 녹
+        return toward_fog(c, xx)
+    cv.fill(lattice, girder_col)
+    flanges = [member([(-20, 840), (break_x - 50, 840)], 11), member([(-20, gbot), (break_x - 110, gbot)], 11)]
+    cv.fill(flanges, girder_col)
+    flange_lit = [member([(-20, 835.5), (break_x - 50, 835.5)], 2.5), member([(-20, gbot - 4.5), (break_x - 110, gbot - 4.5)], 2.5)]
+    cv.fill(flange_lit, lambda xx, yy, a: (toward_fog(mix(RUST_LIT, GLOW, 0.3), xx), 0.75))
+    cv.fill([br.edge_band(-20, break_x - 110, gbot + 6, 1.5, 63, 80, 8, down=False, far=gbot + 22)],
+            col(20, 16, 30), 0.45, blur=4)  # 거더 아래 그늘
+    plates, rivets_g = [], []
+    x = 0.0
+    while x < break_x - 120:
+        for py in (840, gbot):
+            plates.append([(x - 13, py - 9), (x + 13, py - 9), (x + 13, py + 9), (x - 13, py + 9)])
+            for dx in (-7, 0, 7):
+                rivets_g.append(br.blob(x + dx, py, 1.8, 1.8, int(x + dx + py) % 991, 0.05, 8))
+        x += 60
+    cv.fill(plates, lambda xx, yy, a: toward_fog(col(62, 40, 46), xx))
+    for k, xx0 in enumerate(np.arange(-20, break_x - 110, 9)):
+        rivets_g.append(br.blob(xx0, 840, 1.4, 1.4, k, 0.05, 8))
+    cv.fill(rivets_g, col(140, 92, 72), 0.8)
+    drips_g = []
+    for _ in range(int(break_x / 50)):
+        dx = rng.uniform(0, break_x - 160)
+        drips_g.append(br.tapered([(dx, 846), (dx + rng.uniform(-1, 1), 846 + rng.uniform(12, 50))], rng.uniform(2, 3.5), 0.4))
+    cv.fill(drips_g, col(150, 80, 48), 0.45)
     # 철판 바닥: 녹물 결, 판 이음, 위 가장자리는 노을을 받는다
     deck = br.edge_band(-20, break_x - 140, 792, 0.6, 71, 60, 6, down=False, far=840)
     jag = [(break_x - 140, 840), (break_x - 120, 792), (break_x - 70, 796), (break_x - 40, 788), (break_x - 10, 804),
@@ -302,6 +388,14 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill([deck, jag], deck_col)
     seams = [member([(x, 798), (x + 1, 836)], 2) for x in np.arange(60, break_x - 160, 120)]
     cv.fill(seams, col(50, 32, 34), 0.7)
+    # 철판 앞 가장자리(두께): 어두운 띠 + 리벳 줄, 판마다 녹물이 흘러내린 얼룩
+    lip = [member([(-20, 832), (break_x - 150, 832)], 8)]
+    cv.fill(lip, lambda xx, yy, a: toward_fog(col(56, 34, 38), xx))
+    lip_r = [br.blob(x, 832, 1.6, 1.6, int(x) % 997, 0.05, 8) for x in np.arange(10, break_x - 160, 24)]
+    cv.fill(lip_r, col(150, 96, 70), 0.8)
+    stains = [br.blob(x + rng.uniform(-30, 30), 818, rng.uniform(10, 26), rng.uniform(6, 12), rng.randint(0, 999), 0.3, 24)
+              for x in np.arange(80, break_x - 200, 120) if rng.random() < 0.6]
+    cv.fill(stains, col(140, 74, 44), 0.35, blur=2)
     rails = []
     for ry in (796, 814):
         rails.append(member([(-20, ry), (break_x - 60, ry + 2)], 4))
@@ -457,13 +551,8 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "front")
     cv = br.Canvas(w, "front")
     rng = br.rng_for("bridge", "front")
-    fend = lx(break_x, "front") - 300
-    polys = []
-    x = 700.0
-    while x < fend:
-        polys.append(br.tapered([(x, -20), (x + 4, H + 20)], 46, 40))
-        x += 1500
-    cv.fill(polys, col(18, 12, 20), 0.9, blur=10)
+    # 예전 앞 층의 굵은 세로 트러스 기둥은 걷었다(#158 — 하윤 위를 가로질러 거슬렸다). 앞 층은 강둑 갈대와 땅 안개뿐이라
+    # 장소 씬 Fx_Sway(LayerSway)로 흔들 수 있다.
     reeds = []
     x = lx(bank_top, "front") + 500
     while x < w:
