@@ -246,10 +246,11 @@ def viaduct(cv: br.Canvas, x0: float, x1: float, top: float, base: float, layer:
     cv.fill([box(x0 - 6, top - 6, x1 + 6, top + 4, 2, 0.5)], solid(body * 1.08, layer, 12, rim=1.0, r=2))
 
 
-def stratus(cv: br.Canvas, rng, sx: float, sy: float, n: int, y0: float, y1: float):
-    """길게 누운 노을 구름: 윗면은 라벤더 그늘, 해 쪽 아랫면이 불타듯 물든다."""
+def stratus(cv: br.Canvas, rng, sx: float, sy: float, n: int, y0: float, y1: float, heat_const=None, wrap=False):
+    """길게 누운 노을 구름: 윗면은 라벤더 그늘, 해 쪽 아랫면이 불타듯 물든다.
+    heat_const가 있으면 해와의 거리 대신 그 값을 쓴다(흐르는 띠, #158). wrap이면 띠 양 끝이 이어진다."""
     for _ in range(n):
-        cx = rng.uniform(-200, cv.w + 200)
+        cx = rng.uniform(0, cv.w) if wrap else rng.uniform(-200, cv.w + 200)
         cy = rng.uniform(y0, y1)
         rx = rng.uniform(220, 640) * (0.6 + 0.6 * (cy - y0) / (y1 - y0 + 1))
         ry = rng.uniform(16, 42)
@@ -260,8 +261,11 @@ def stratus(cv: br.Canvas, rng, sx: float, sy: float, n: int, y0: float, y1: flo
         seed = rng.randint(0, 9999)
 
         def f(xx, yy, a, cy=cy, ry=ry, seed=seed):
-            d = np.hypot((xx - sx) / 1.6, yy - sy)
-            heat = np.exp(-d / 900)
+            if heat_const is None:
+                d = np.hypot((xx - sx) / 1.6, yy - sy)
+                heat = np.exp(-d / 900)
+            else:   # 띠: 아래(지평선 쪽) 구름일수록 노을에 더 물든다
+                heat = heat_const * (0.55 + 0.45 * smooth(y0, y1, yy))
             v = np.clip((yy - (cy - ry * 1.6)) / (ry * 2.6), 0, 1)
             n = br.noise2(xx, yy, 60, 14, seed, 3)
             c = mix(col(150, 98, 150), col(198, 118, 140), heat[..., None])
@@ -270,7 +274,7 @@ def stratus(cv: br.Canvas, rng, sx: float, sy: float, n: int, y0: float, y1: flo
             c = mix(c, mix(col(255, 150, 110), LIGHT_HOT, heat[..., None] * 0.6), under[..., None])
             edge = np.clip(a * (1 - _shift(a, 0, 4)), 0, 1) * (0.4 + 0.6 * heat)
             return mix(c, LIGHT_HOT, (edge * 0.8)[..., None]), 0.6 + 0.4 * smooth(0, 0.4, v)
-        cv.fill(polys, f, 0.92, blur=2.5)
+        cv.fill(br.wrapped(polys, cv.w) if wrap else polys, f, 0.92, blur=2.5)
 
 
 def birds(cv: br.Canvas, rng, x: float, y: float, n: int, color, alpha: float = 0.8):
@@ -442,6 +446,20 @@ def station_house(cv: br.Canvas, x: float, rng):
         stain = br.noise2(xx, yy, 14, 120, 103, 2)  # 빗물 자국(세로)
         c = mix(col(200, 156, 128), col(226, 186, 150), n[..., None])
         c = c * (0.92 + 0.12 * stain)[..., None]
+        # 회반죽이 떨어져 벽돌이 드러난 곳(가장자리에 회반죽 턱 그늘)
+        pn = br.noise2(xx, yy, 90, 46, 190, 3)
+        bare = smooth(0.68, 0.72, pn) * (yy < 636)
+        lip = np.clip(smooth(0.64, 0.68, pn) - bare, 0, 1)
+        row = np.floor((yy - eave) / 15)
+        bu = ((xx + (row % 2) * 17) % 34) / 34
+        bv = ((yy - eave) % 15) / 15
+        mortar = 1 - np.minimum(smooth(0.0, 0.09, bu) * smooth(1.0, 0.91, bu), smooth(0.0, 0.14, bv))
+        tone = (np.sin(np.floor((xx + (row % 2) * 17) / 34) * 12.9 + row * 7.7) * 43758.5) % 1.0
+        brick = mix(col(150, 74, 60), col(178, 98, 74), tone[..., None]) * (0.9 + 0.15 * n)[..., None]
+        brick = mix(brick, col(196, 170, 150), mortar[..., None] * 0.8)
+        c = mix(c * (1 - 0.18 * lip)[..., None], brick, bare[..., None])
+        damp = smooth(540, 636, yy) * (0.5 + 0.5 * br.noise2(xx, yy, 40, 20, 191, 3))   # 올라온 습기
+        c = c * (1 - 0.2 * damp)[..., None]
         plinth = smooth(640, 648, yy)
         stone = mix(col(126, 92, 84), col(160, 122, 106), br.noise2(xx, yy, 22, 14, 104, 3)[..., None])
         c = mix(c, stone, plinth[..., None])
@@ -480,6 +498,7 @@ def station_house(cv: br.Canvas, x: float, rng):
     # 아치 창: 덧문이 닫혀 있다(하나는 경첩이 빠져 비스듬히)
     for k, wx in enumerate((x - 500, x - 300, x + 230)):
         frame = arch_poly(wx - 8, wx + 138, 372, 606, 120 + k)
+        cv.fill([[(px - 8, py + 7) for px, py in frame]], col(60, 30, 44), 0.35, blur=4)   # 창틀이 벽에 지는 그늘
         cv.fill([frame], solid(col(150, 110, 96), "props", 121, rim=0.8))
         glass = arch_poly(wx + 6, wx + 124, 386, 594, 122 + k)
 
@@ -510,6 +529,10 @@ def station_house(cv: br.Canvas, x: float, rng):
         cv.fill([box(wx - 14, 606, wx + 144, 626, 134, 0.6)], solid(col(120, 70, 52), "props", 135, rim=0.6))
         cv.fill(fl[:10], col(64, 84, 54))
         cv.fill(fl[10:], col(214, 76, 70))
+        cv.fill([br.tapered([(wx + 6, 388), (wx + 6, 594)], 7, 7), box(wx + 6, 386, wx + 124, 394, 136 + k, 0.4)],
+                col(40, 22, 34), 0.35, blur=2)   # 창 안쪽 깊이(위·왼쪽 그늘)
+    ivy(cv, bx0 + 34, SURFACE_Y - 10, 440, 301)   # 담쟁이가 모서리를 타고 오른다
+    ivy(cv, bx1 - 30, SURFACE_Y - 10, 300, 302)
     # 잠긴 문(3-2): 두 짝 널문, 빛바랜 청록, 사슬과 자물쇠. 위에 빈 간판.
     d0, d1 = x - 90, x + 90
     cv.fill([arch_poly(d0 - 14, d1 + 14, 520, SURFACE_Y, 140)], solid(col(120, 86, 78), "props", 141, rim=0.5))
@@ -761,7 +784,6 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     rng = br.rng_for("station", "sky")
     cv.fill([br.blob(sx, sy, 1500, 520, 1, 0.05)], col(255, 170, 110), 0.5, blur=200)
     cv.fill([br.blob(sx, sy, 520, 260, 2, 0.05)], LIGHT, 0.6, blur=110)
-    stratus(cv, rng, sx, sy, int(w / 260), 150, 560)
     rays = []
     for k in range(9):
         a = math.radians(200 + k * 17 + rng.uniform(-5, 5))
@@ -775,9 +797,13 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill(rays, ray, 0.08, blur=24)
     cv.fill([br.blob(sx, sy, 150, 120, 3, 0.05)], LIGHT_HOT, 0.6, blur=40)
     cv.fill([br.blob(sx, sy, 54, 54, 4, 0.01, 80)], col(255, 246, 222), 1.0, blur=1.5)
-    for _ in range(4):
-        birds(cv, rng, rng.uniform(200, w - 200), rng.uniform(260, 460), rng.randint(4, 8), col(70, 44, 72), 0.75)
     layers["sky"] = cv.layer(0.0, 1)
+
+    # ---------------- 흐르는 노을 구름(#158): 하늘 그림에서 빼고 띠로 낸다(Fx_Clouds가 민다). 해 앞을 지날 때도
+    # 너무 튀지 않게 열기는 고르게 두고, 아래(지평선 쪽) 구름일수록 노을에 물든다.
+    cv = br.Canvas(3600, "fx_clouds")
+    stratus(cv, br.rng_for("station", "clouds"), 0, 0, 13, 150, 560, heat_const=0.55, wrap=True)
+    layers["fx_clouds"] = cv.layer(0.0, 11)
 
     # ---------------- 지평선: 먼 산맥. 해 쪽은 거의 빛에 녹는다.
     w = pa.layer_width(width, "horizon")
@@ -982,9 +1008,30 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         warm = sun_near(xx, "ground", 2000) * smooth(H, SURFACE_Y, yy)  # 3-4 쪽이 노을에 물든다
         streak = smooth(0.55, 0.8, br.noise2(xx * 0.25 + yy * 1.2, yy, 260, 26, 74, 2))  # 낮게 깔린 빛 줄
         c = mix(c, LIGHT, (warm * 0.3 + streak * (0.12 + 0.2 * warm) * smooth(H, SURFACE_Y, yy))[..., None])
+        crack = smooth(0.006, 0.0, np.abs(br.noise2(xx, yy, 120, 60, 75, 1) - 0.5)) * smooth(0.74, 0.84, br.noise2(xx, yy, 400, 160, 76, 2))
+        c = c * (1 - 0.3 * crack)[..., None]   # 돌판 금(드물게)
+        line = smooth(SURFACE_Y + 6, SURFACE_Y + 10, yy) * smooth(SURFACE_Y + 24, SURFACE_Y + 20, yy)   # 닳은 노란 선
+        wear = smooth(0.35, 0.6, br.noise2(xx, yy, 18, 4, 77, 3))
+        c = mix(c, col(206, 170, 96), (line * wear * 0.45)[..., None])
+        pool = np.exp(-((to_world(xx, "ground") - X_SUN) / 700) ** 2) * smooth(SURFACE_Y, SURFACE_Y + 160, yy) * smooth(H, 900, yy)
+        c = mix(c, LIGHT_HOT, (pool * 0.5)[..., None])   # 해 앞(3-4) 바닥에 고인 빛
         c = mix(c, c * 0.62, smooth(900, H, yy)[..., None])
         return c
     cv.fill([box(-20, SURFACE_Y, door_x + 30, H + 10, 69, 0.0)], flags)
+    lrng = br.rng_for("station", "leaves")
+    leaves_d, leaves_l = [], []
+    for _ in range(int(door_x / 60)):   # 흩어진 낙엽(벤치·꽃상자 둘레에 몰린다). 바닥에 누워 납작하게 보인다
+        lxp = lrng.uniform(0, door_x - 40)
+        if lrng.random() < 0.6:
+            lxp = lrng.choice((key_x, x33, 1120.0, 4420.0, 7060.0)) + lrng.gauss(0, 90)
+        ly = lrng.uniform(SURFACE_Y + 14, H - 40)
+        sz = lrng.uniform(14, 22) * (0.8 + 0.4 * (ly - SURFACE_Y) / (H - SURFACE_Y))
+        lf = br.leaf(lxp, ly, sz, math.radians(lrng.choice((lrng.uniform(-30, 30), lrng.uniform(150, 210)))), 0.42)
+        lf = [(px, ly + (py - ly) * 0.55) for px, py in lf]
+        (leaves_l if lrng.random() < 0.45 else leaves_d).append(lf)
+    cv.fill([[(px + 2, py + 3) for px, py in q] for q in leaves_d + leaves_l], col(60, 36, 50), 0.3, blur=1.5)
+    cv.fill(leaves_d, col(124, 74, 60), 0.8)
+    cv.fill(leaves_l, col(196, 126, 72), 0.8)
 
     def boards(xx, yy, a):
         n = br.noise2(xx, yy, 60, 5, 70, 3)
@@ -1027,7 +1074,6 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         cv.fill([box(fx - 60, SURFACE_Y - 34, fx + 60, SURFACE_Y, int(fx), 0.6)], solid(col(110, 66, 50), "props", int(fx) + 1, rim=0.8))
         weeds(cv, br.rng_for("box", fx), fx - 50, fx + 50, 8, SURFACE_Y - 30, SURFACE_Y - 24, 0.4, 1.4)
     waiting_room(cv, door_x, w, rng)
-    motes(cv, br.rng_for("motes", "focal"), X_SUN - 900, X_SUN + 900, 300, 780, 60, 0.8)
     layers["props"] = cv.layer(0.0, 8)
 
     # ---------------- 앞: 화면 아래 웃자란 풀(초점이 나가 흐리다, 듬성듬성)

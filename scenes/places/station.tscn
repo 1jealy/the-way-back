@@ -21,6 +21,12 @@
 [ext_resource type="Script" path="res://scripts/game/bench_sit.gd" id="16_xfxxh"]
 [ext_resource type="Script" path="res://scripts/game/memory_scene.gd" id="mem_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="3_dk5eq"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/station/fx_station_clouds.png" id="4_r8moy"]
+[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="5_g44ca"]
+[ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="15_48aal"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="16_0b5nq"]
+[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="19_4g3m8"]
 
 [node name="Station" unique_id=83172775 instance=ExtResource("1_tpl")]
 place_id = &"station"
@@ -200,3 +206,80 @@ script = ExtResource("moment_script")
 dog_to = 600.0
 dog_hold = 1.6
 dog_look = -1
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" unique_id=1140866366]
+script = ExtResource("3_dk5eq")
+texture = ExtResource("4_r8moy")
+speed = -7.0
+
+[node name="Fx_Birds" type="Node2D" parent="Layers/Sky" unique_id=1160817170]
+script = ExtResource("5_g44ca")
+y_range = Vector2(220, 460)
+color = Color(0.27, 0.16, 0.27, 0.8)
+first_delay = 3.0
+
+[node name="Fx_Smoke_Chimney" type="Node2D" parent="Layers/Props" unique_id=194769278]
+position = Vector2(1695, 80)
+script = ExtResource("15_48aal")
+rate = 1.1
+rise = 20.0
+drift = -12.0
+life = 8.0
+size = Vector2(8, 40)
+color = Color(0.86, 0.72, 0.72, 0.3)
+seed = 21
+
+[node name="Fx_Lamp_4750" type="Node2D" parent="Layers/Props" unique_id=1520392713]
+script = ExtResource("16_0b5nq")
+area = Rect2(4750, 420, 0, 0)
+count = 1
+color = Color(1, 0.72, 0.42, 0.45)
+mode = "glow"
+size = Vector2(46, 46)
+period = Vector2(2.6, 2.6)
+duty = 1.0
+flicker = 0.7
+seed = 31
+
+[node name="Fx_Lamp_6400" type="Node2D" parent="Layers/Props" unique_id=56026632]
+script = ExtResource("16_0b5nq")
+area = Rect2(6400, 420, 0, 0)
+count = 1
+color = Color(1, 0.72, 0.42, 0.38)
+mode = "glow"
+size = Vector2(40, 40)
+period = Vector2(3.4, 3.4)
+duty = 1.0
+flicker = 0.9
+seed = 32
+
+[node name="Fx_Motes" type="Node2D" parent="Layers/Props" unique_id=1303320524]
+script = ExtResource("16_0b5nq")
+area = Rect2(2900, 300, 1800, 480)
+count = 55
+color = Color(1, 0.86, 0.62, 0.85)
+size = Vector2(2.5, 6)
+period = Vector2(3, 7)
+duty = 0.7
+wander = 16.0
+seed = 33
+
+[node name="Fx_RoomDust" type="Node2D" parent="Layers/Props" unique_id=891985610]
+script = ExtResource("16_0b5nq")
+area = Rect2(7950, 220, 1600, 560)
+count = 40
+color = Color(1, 0.84, 0.6, 0.7)
+size = Vector2(2, 4.5)
+period = Vector2(4, 8)
+duty = 0.65
+wander = 10.0
+seed = 34
+
+[node name="Fx_Sway" type="Node" parent="Layers/Front" unique_id=387388910]
+script = ExtResource("19_4g3m8")
+amp = 8.0
+speed = 1.2
+wavelength = 280.0
+root_y = 1110.0
+reach = 260.0
+lean = 0.3
