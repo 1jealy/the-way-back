@@ -1,4 +1,4 @@
-"""1. 산 아래 할아버지 집 (#155에서 새로 그림 — docs/design.md "배경 화풍 기준", 붓 _brush.py).
+"""1. 산 아래 할아버지 집 (#155에서 예전 배치 없이 새로 그림 — docs/design.md "배경 화풍 기준", 붓 _brush.py).
 
 느낄 것: 장례가 끝난 빈집. 늦가을 오후 햇빛은 따뜻한데 아무도 없다. 따뜻함과 빈자리가 함께.
 빛은 왼쪽(서쪽) 창에서 낮게 들어와 바닥에 길게 눕는다. 명암 세 단: 창·햇빛 자국·열린 현관 밖이 가장 밝고,
@@ -35,11 +35,23 @@ LIGHT = col(255, 224, 170)       # 늦가을 오후 햇빛
 LIGHT_HOT = col(255, 240, 210)
 HAZE = col(236, 214, 190)        # 바깥 먼 공기(옅은 금빛)
 SHADE = col(96, 84, 112)         # 그늘에 섞는 보랏빛
-YARD_X = 4750.0                  # 여기까지 집 안, 그다음 마당
+YARD_X = 4720.0                  # 여기까지 집 안, 그다음 마당
 CEIL = 150.0                     # 천장 아래 끝
 RAIL = 560.0                     # 판벽 위 끝
 FLOOR = 792.0                    # 벽이 바닥과 만나는 곳
-WINDOWS = [(110.0, 300.0, 630.0, 620.0), (2380.0, 300.0, 2620.0, 560.0), (4040.0, 300.0, 4320.0, 600.0)]
+# 방 넷(#155에서 예전 배치를 버리고 장면표만 보고 새로 짰다). 방마다 천장 높이·벽·바닥이 다르다.
+#   거실  벽난로(위에 영정 둘)·안락의자·라디오·소파와 앨범 탁자, 세이지빛 다마스크 벽지, 나무 바닥
+#   식당  작은 둥근 식탁의 흰 백합, 흰 회벽에 드러난 나무 뼈대, 테라코타 타일
+#   서재  낮은 천장, 짙은 판벽과 황토 줄무늬 벽지, 책장, 책상(서랍), 가족사진, 괘종시계
+#   현관  돌바닥, 검은 외투와 검은 구두 줄, 열린 현관문
+ROOMS = [
+    {"name": "living", "x0": -20.0, "x1": 2580.0, "ceil": 150.0, "rail": 610.0},
+    {"name": "dining", "x0": 2580.0, "x1": 2980.0, "ceil": 176.0, "rail": None},
+    {"name": "study", "x0": 2980.0, "x1": 3940.0, "ceil": 226.0, "rail": 580.0},
+    {"name": "entry", "x0": 3940.0, "x1": YARD_X, "ceil": 176.0, "rail": None},
+]
+WINDOWS = [(110.0, 280.0, 560.0, 650.0), (1700.0, 300.0, 1940.0, 640.0), (2660.0, 320.0, 2880.0, 580.0), (3560.0, 330.0, 3720.0, 540.0)]
+CHIMNEY = (1150.0, 1530.0)       # 영정 1245·1435(y 280~480)가 걸리는 굴뚝 벽
 SUN_DX = 0.55                    # 햇빛이 아래로 1 내려갈 때 오른쪽으로 가는 양(왼쪽 위에서 비친다)
 
 FOG = {"horizon": 0.55, "far": 0.4, "hills": 0.24, "mid": 0.12, "near": 0.04}
@@ -257,30 +269,54 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "ground")
     cv = br.Canvas(w, "ground")
     rng = br.rng_for("house", "ground")
-    # 널: 아래(앞)로 올수록 널이 넓어진다(원근)
+    # 널·타일 줄: 아래(앞)로 올수록 넓어진다(원근)
     plank_y = [FLOOR]
     while plank_y[-1] < H:
         plank_y.append(plank_y[-1] + 14 + (plank_y[-1] - FLOOR) * 0.16)
+    py_arr = np.asarray(plank_y)
 
-    def floor(xx, yy, a):
-        idx = np.searchsorted(plank_y, yy, side="right") - 1
-        row_seed = (idx * 7919) % 97
-        g = br.noise2(xx + row_seed * 311, yy, 220, 3 + idx * 0.6, 31, 3)
-        base = mix(col(150, 98, 62), col(176, 120, 76), ((row_seed % 5) / 4.0)[..., None] * 0.6)
-        c = base * (0.86 + 0.28 * g)[..., None]
-        py = np.asarray(plank_y)
-        top = py[np.clip(idx, 0, len(py) - 1)]
-        c = c * (1 - 0.35 * smooth(2.2, 0, yy - top))[..., None]  # 널 사이 틈
-        seam = (np.mod(xx + row_seed * 53, 260 + (idx % 3) * 70) < 2.2)
-        c = c * np.where(seam, 0.7, 1.0)[..., None]
-        c = c * (1 - 0.28 * smooth(FLOOR + 70, FLOOR, yy))[..., None]   # 벽 밑 그늘
-        c = c * (1 - 0.3 * smooth(900, H, yy))[..., None]              # 앞으로 올수록 어둡게
-        return c
-    cv.fill([[(-20, FLOOR - 2), (YARD_X + 4, FLOOR - 2), (YARD_X + 4, H + 10), (-20, H + 10)]], floor)
-    # 러그(1-1 붉은, 1-3 푸른, 서재 갈색)
-    for rx0, rx1, base, accent in ((140, 760, col(150, 56, 48), col(226, 176, 110)),
-                                   (1950, 2520, col(60, 84, 120), col(214, 196, 150)),
-                                   (3020, 3620, col(118, 82, 56), col(214, 170, 110))):
+    def common(c, yy):
+        c = c * (1 - 0.3 * smooth(FLOOR + 70, FLOOR, yy))[..., None]   # 벽 밑 그늘
+        return c * (1 - 0.32 * smooth(900, H, yy))[..., None]          # 앞으로 올수록 어둡게
+
+    def planks(base0, base1, seed):
+        def f(xx, yy, a):
+            idx = np.searchsorted(py_arr, yy, side="right") - 1
+            row_seed = (idx * 7919) % 97
+            g = br.noise2(xx + row_seed * 311, yy, 220, 3 + idx * 0.6, seed, 3)
+            c = mix(base0, base1, ((row_seed % 5) / 4.0)[..., None] * 0.6) * (0.86 + 0.28 * g)[..., None]
+            top = py_arr[np.clip(idx, 0, len(py_arr) - 1)]
+            c = c * (1 - 0.35 * smooth(2.2, 0, yy - top))[..., None]
+            seam = np.mod(xx + row_seed * 53, 260 + (idx % 3) * 70) < 2.2
+            return common(c * np.where(seam, 0.7, 1.0)[..., None], yy)
+        return f
+
+    def tiles(c0, c1, seed, stone=False):
+        def f(xx, yy, a):
+            idx = np.searchsorted(py_arr, yy, side="right") - 1
+            top = py_arr[np.clip(idx, 0, len(py_arr) - 1)]
+            hgt = py_arr[np.clip(idx + 1, 0, len(py_arr) - 1)] - top
+            tw = 34 + hgt * 1.4  # 앞쪽 타일이 넓다
+            col_i = np.floor((xx + (idx % 2) * tw * 0.5) / tw)
+            checker = ((col_i + idx) % 2 == 0)
+            n = br.noise2(xx, yy, 30 if stone else 14, 8, seed, 3)
+            c = np.where(checker[..., None], c0, c1) if not stone else mix(c0, c1, ((col_i * 37 + idx * 11) % 7 / 6.0)[..., None])
+            c = c * (0.9 + 0.2 * n)[..., None]
+            grout = (np.mod(xx + (idx % 2) * tw * 0.5, tw) < 2.0) | (yy - top < 1.6)
+            return common(np.where(grout[..., None], c * 0.72, c) * 0.88, yy)
+        return f
+
+    floors = {"living": planks(col(150, 98, 62), col(176, 120, 76), 31),
+              "dining": tiles(col(168, 92, 62), col(186, 116, 80), 32),
+              "study": planks(col(112, 72, 46), col(132, 86, 54), 33),
+              "entry": tiles(col(118, 110, 100), col(146, 136, 122), 34, stone=True)}
+    for r in ROOMS:
+        cv.fill([[(r["x0"], FLOOR - 2), (r["x1"], FLOOR - 2), (r["x1"], H + 10), (r["x0"], H + 10)]], floors[r["name"]])
+    for r in ROOMS[1:]:  # 문턱
+        cv.fill([rrect(r["x0"] - 30, FLOOR - 2, r["x0"] + 30, FLOOR + 12, 3)], wood_fill(col(110, 74, 48), r["x0"] - 30, r["x0"] + 30, FLOOR, FLOOR + 12, 35, 0.1, 0.2, 0.5))
+    # 러그: 벽난로 앞(하윤이 깨어나는 자리), 서재 책상 밑
+    for rx0, rx1, base, accent in ((260, 1020, col(150, 56, 48), col(226, 176, 110)),
+                                   (3060, 3560, col(70, 84, 72), col(206, 180, 120))):
         poly = [(rx0 + 30, 806), (rx1 - 30, 806), (rx1 + 40, 900), (rx0 - 40, 900)]
 
         def rug(xx, yy, a, rx0=rx0, rx1=rx1, base=base, accent=accent):
@@ -290,7 +326,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
             n = br.noise2(xx, yy, 18, 6, int(rx0), 2)
             c = base * (0.86 + 0.25 * n)[..., None]
             dmd = np.abs(np.mod((xx + v * 70) / 46, 1) - 0.5) * 2 + np.abs(np.mod((yy - 806) / 31, 1) - 0.5) * 2
-            pat = ((dmd > 0.78) & (dmd < 0.98) | (dmd < 0.18)) & (edge > 22)  # 마름모 무늬
+            pat = ((dmd > 0.78) & (dmd < 0.98) | (dmd < 0.18)) & (edge > 22)
             c = np.where((border | pat)[..., None], mix(c, accent, 0.55), c)
             return c * (1 - 0.25 * v)[..., None]
         cv.fill([poly], rug)
@@ -344,7 +380,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "front")
     cv = br.Canvas(w, "front")
     rng = br.rng_for("house", "front")
-    for wx in (1720.0, 3920.0):  # 방과 방 사이 문틀(화면 가장자리를 잠깐 스친다)
+    for wx in (2580.0, 3940.0):  # 방과 방 사이 문틀(화면 가장자리를 잠깐 스친다)
         fx = lx(wx, "front")
         cv.fill([rrect(fx - 14, -20, fx + 14, H + 20, 4)], wood_fill(col(62, 40, 30), fx - 14, fx + 14, -20, H, 7, 0.1, 0.1, 0.1, True), 0.9)
     fx = lx(mk("1-6", 5190) + 160, "front")
@@ -365,214 +401,310 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
 # ---------------------------------------------------------------- 집 안
 
 
-def paint_interior(cv: br.Canvas, rng, mk):
-    holes = WINDOWS
+def _in_any(xx, yy, rects):
+    m = np.zeros_like(xx, dtype=bool)
+    for x0, y0, x1, y1 in rects:
+        m |= (xx >= x0) & (xx <= x1) & (yy >= y0) & (yy <= y1)
+    return m
 
-    def in_window(xx, yy):
-        m = np.zeros_like(xx, dtype=bool)
-        for x0, y0, x1, y1 in holes:
-            m |= (xx >= x0) & (xx <= x1) & (yy >= y0) & (yy <= y1)
-        return m
 
-    # 벽(회벽 + 판벽): 창 자리는 뚫는다(알파 0)
-    def wall(xx, yy, a):
+def _light_near(xx):
+    """창에서 가까울수록 1: 벽이 창 옆은 밝고 멀어질수록 어스름하다."""
+    near = np.zeros_like(xx)
+    for x0, y0, x1, y1 in WINDOWS:
+        near = np.maximum(near, np.exp(-((xx - (x0 + x1) / 2 - 180) / (520 + (x1 - x0))) ** 2))
+    return near
+
+
+def room_wall(r):
+    """방마다 다른 벽: 거실 다마스크 벽지 + 칠한 판벽, 식당·현관 흰 회벽, 서재 황토 줄무늬 + 짙은 판벽."""
+    name, ceil, rail = r["name"], r["ceil"], r["rail"]
+
+    def f(xx, yy, a):
         n = br.noise2(xx, yy, 40, 40, 61, 4)
-        plaster = mix(col(226, 196, 150), col(240, 214, 170), n[..., None])
-        flower = (np.mod(xx, 64) < 2) & (np.mod(yy + (np.floor(xx / 64) % 2) * 32, 64) < 2)  # 잔무늬
-        plaster = np.where(flower[..., None], plaster * 0.9, plaster)
-        stripe = (np.mod(xx, 64) < 26)
-        plaster = np.where(stripe[..., None], plaster * 0.97, plaster)
-        g = br.noise2(xx, yy, 6, 140, 62, 3)
-        panel_w = 170
-        pu = np.mod(xx, panel_w)
-        wood = col(128, 82, 52) * (0.85 + 0.25 * g)[..., None]
-        inset = (pu > 14) & (pu < panel_w - 14) & (yy > RAIL + 26) & (yy < FLOOR - 50)
-        wood = np.where(inset[..., None], wood * 1.06, wood)
-        edge_l = (pu > 14) & (pu < 18) & (yy > RAIL + 26) & (yy < FLOOR - 50)
-        edge_r = (pu > panel_w - 18) & (pu < panel_w - 14) & (yy > RAIL + 26) & (yy < FLOOR - 50)
-        wood = np.where(edge_l[..., None], mix(wood, LIGHT, 0.25), wood)
-        wood = np.where(edge_r[..., None], wood * 0.7, wood)
-        c = np.where((yy < RAIL)[..., None], plaster, wood)
-        near = np.zeros_like(xx)
-        for x0, y0, x1, y1 in holes:  # 창 가까이는 밝고 멀어질수록 어스름(빛이 창에서 온다)
-            near = np.maximum(near, np.exp(-((xx - (x0 + x1) / 2 - 200) / (600 + (x1 - x0))) ** 2))
-        c = c * (0.72 + 0.36 * near)[..., None]
-        c = c * (1 - 0.32 * smooth(CEIL + 160, CEIL, yy))[..., None]   # 천장 밑 그늘
-        c = c * (1 - 0.3 * smooth(FLOOR - 120, FLOOR, yy))[..., None]  # 바닥 쪽 그늘
-        return c, np.where(in_window(xx, yy), 0.0, 1.0)
-    cv.fill([[(-20, CEIL - 2), (YARD_X, CEIL - 2), (YARD_X, FLOOR + 2), (-20, FLOOR + 2)]], wall)
-    cv.fill([[(-20, RAIL - 4), (YARD_X, RAIL - 4), (YARD_X, RAIL + 8), (-20, RAIL + 8)]],
-            wood_fill(col(96, 60, 40), 0, YARD_X, RAIL - 4, RAIL + 8, 5, 0.1, 0.3, 0.5))      # 판벽 위 몰딩
-    cv.fill([[(-20, FLOOR - 30), (YARD_X, FLOOR - 30), (YARD_X, FLOOR + 2), (-20, FLOOR + 2)]],
-            wood_fill(col(78, 50, 34), 0, YARD_X, FLOOR - 30, FLOOR, 6, 0.1, 0.3, 0.4))       # 걸레받이
-    # 천장과 들보
-    cv.fill([[(-20, -20), (YARD_X, -20), (YARD_X, CEIL), (-20, CEIL)]],
-            lambda xx, yy, a: col(92, 62, 44) * (0.8 + 0.3 * br.noise2(xx, yy, 200, 5, 63, 3))[..., None] * (0.75 + 0.35 * smooth(0, CEIL, yy))[..., None])
-    beams = [rrect(x, -20, x + 34, CEIL + 16, 3) for x in range(-10, int(YARD_X), 300)]
-    for b in beams:
-        bx0 = b[0][0] - 34
-        cv.fill([b], wood_fill(col(76, 50, 36), bx0, bx0 + 34, -20, CEIL + 16, 7, 0.12, 0.2, 0.2, True))
-    cv.fill([[(-20, CEIL - 4), (YARD_X, CEIL - 4), (YARD_X, CEIL + 18), (-20, CEIL + 18)]],
-            wood_fill(col(84, 56, 40), 0, YARD_X, CEIL - 4, CEIL + 18, 8, 0.1, 0.2, 0.3))
-    # 창: 틀, 살, 창턱, 커튼, 그리고 벽에 번지는 빛
-    for i, (x0, y0, x1, y1) in enumerate(holes):
-        cv.fill([[(x0 - 30, y0 - 40), (x1 + 160, y0 - 40), (x1 + 260, y1 + 120), (x0 - 30, y1 + 60)]], LIGHT, 0.18, blur=50)
-        t = 14
-        frame = [[(x0 - t, y0 - t), (x1 + t, y0 - t), (x1 + t, y0), (x0 - t, y0)],
-                 [(x0 - t, y0), (x0, y0), (x0, y1), (x0 - t, y1)],
-                 [(x1, y0), (x1 + t, y0), (x1 + t, y1), (x1, y1)]]
-        mx = (x0 + x1) / 2
-        my = y0 + (y1 - y0) * 0.42
-        mull = [[(mx - 4, y0), (mx + 4, y0), (mx + 4, y1), (mx - 4, y1)], [(x0, my - 4), (x1, my - 4), (x1, my + 4), (x0, my + 4)]]
-        cv.fill(frame + mull, wood_fill(col(236, 226, 206), x0 - t, x1 + t, y0 - t, y1, 9 + i, 0.05, 0.2, 0.2))
-        cv.fill([[(x0 + 10, y1 - 10), (x0 + 60, y0 + 10), (x0 + 90, y0 + 10), (x0 + 40, y1 - 10)]], col(255, 255, 255), 0.14, blur=3)  # 유리 반사
-        sill = rrect(x0 - 26, y1, x1 + 26, y1 + 20, 4)
-        wall_shadow(cv, [sill], 18, 10, 0.25, 8)
-        cv.fill([sill], wood_fill(col(236, 226, 206), x0 - 26, x1 + 26, y1, y1 + 20, 10 + i, 0.05, 0.3, 0.6))
-        ccol = [col(170, 58, 48), col(80, 112, 84), col(170, 58, 48)][i]
-        cv.fill([rrect(x0 - 60, y0 - 62, x1 + 60, y0 - 52, 3)], col(70, 46, 34))       # 커튼봉
+        if name == "living":
+            base = mix(col(150, 160, 128), col(164, 172, 138), n[..., None])
+            cx_ = np.mod(xx, 56) - 28
+            cy_ = np.mod(yy + 28 * (np.floor(xx / 56) % 2), 56) - 28
+            mot = (np.abs(cx_) / 10 + np.abs(cy_) / 16) < 1.0                       # 작은 마름모 꽃무늬(옅게)
+            upper = np.where(mot[..., None], base * 1.05, base)
+            g = br.noise2(xx, yy, 6, 140, 62, 3)
+            pu = np.mod(xx, 190)
+            lower = col(104, 116, 92) * (0.92 + 0.12 * g)[..., None]
+            inset = (pu > 16) & (pu < 174) & (yy > rail + 30) & (yy < FLOOR - 52)
+            lower = np.where(inset[..., None], lower * 1.07, lower)
+            lower = np.where(((pu > 16) & (pu < 20) & inset)[..., None], mix(lower, LIGHT, 0.25), lower)
+            c = np.where((yy < rail)[..., None], upper, lower)
+        elif name == "study":
+            base = mix(col(188, 140, 80), col(204, 156, 92), n[..., None])
+            stripe = np.mod(xx, 46) < 14
+            upper = np.where(stripe[..., None], base * 0.9, base)
+            g = br.noise2(xx, yy, 6, 140, 63, 3)
+            pu = np.mod(xx, 150)
+            lower = col(84, 64, 46) * (0.88 + 0.2 * g)[..., None]
+            inset = (pu > 12) & (pu < 138) & (yy > rail + 24) & (yy < FLOOR - 46)
+            lower = np.where(inset[..., None], lower * 1.1, lower)
+            c = np.where((yy < rail)[..., None], upper, lower)
+        else:  # 흰 회벽(뼈대는 따로 그린다)
+            c = mix(col(232, 222, 202), col(244, 236, 218), n[..., None])
+        c = c * (0.7 + 0.38 * _light_near(xx))[..., None]
+        c = c * (1 - 0.34 * smooth(ceil + 170, ceil, yy))[..., None]
+        c = c * (1 - 0.3 * smooth(FLOOR - 130, FLOOR, yy))[..., None]
+        return c, np.where(_in_any(xx, yy, WINDOWS), 0.0, 1.0)
+    return f
+
+
+def window(cv: br.Canvas, rng, x0, y0, x1, y1, curtain, lace=False, arch=False):
+    """창: 틀·살·창턱·커튼, 바닥까지 비스듬한 빛줄기와 먼지."""
+    cv.fill([[(x0 - 30, y0 - 40), (x1 + 160, y0 - 40), (x1 + 260, y1 + 120), (x0 - 30, y1 + 60)]], LIGHT, 0.16, blur=50)
+    t = 14
+    frame = [[(x0 - t, y0 - t), (x1 + t, y0 - t), (x1 + t, y0), (x0 - t, y0)],
+             [(x0 - t, y0), (x0, y0), (x0, y1), (x0 - t, y1)], [(x1, y0), (x1 + t, y0), (x1 + t, y1), (x1, y1)]]
+    mx = (x0 + x1) / 2
+    cols = [x0 + (x1 - x0) * k / 3 for k in (1, 2)] if x1 - x0 > 300 else [mx]
+    mull = [[(c - 4, y0), (c + 4, y0), (c + 4, y1), (c - 4, y1)] for c in cols]
+    my = y0 + (y1 - y0) * 0.36
+    mull.append([(x0, my - 4), (x1, my - 4), (x1, my + 4), (x0, my + 4)])
+    cv.fill(frame + mull, wood_fill(col(236, 228, 210), x0 - t, x1 + t, y0 - t, y1, int(x0), 0.05, 0.2, 0.2))
+    cv.fill([[(x0 + 12, y1 - 12), (x0 + 70, y0 + 12), (x0 + 96, y0 + 12), (x0 + 38, y1 - 12)]], col(255, 255, 255), 0.13, blur=3)
+    sill = rrect(x0 - 26, y1, x1 + 26, y1 + 20, 4)
+    wall_shadow(cv, [sill], 18, 10, 0.25, 8)
+    cv.fill([sill], wood_fill(col(236, 228, 210), x0 - 26, x1 + 26, y1, y1 + 20, int(x0) + 1, 0.05, 0.3, 0.6))
+    if lace:  # 아래 절반 레이스 가리개
+        lp = [(x0, my + 8), (x1, my + 8), (x1, y1), (x0, y1)]
+        cv.fill([lp], lambda xx, yy, a: (np.broadcast_to(col(252, 248, 238), xx.shape + (3,)),
+                                         0.45 + 0.25 * ((np.sin(xx / 4) * np.sin(yy / 4)) > 0.2)), 1.0)
+    if curtain is not None:
+        cv.fill([rrect(x0 - 60, y0 - 62, x1 + 60, y0 - 52, 3)], col(70, 46, 34))
         for side in (-1, 1):
             cx0 = x0 - 54 if side < 0 else x1 + 8
             cx1 = x0 - 8 if side < 0 else x1 + 54
             drape = [(cx0, y0 - 56), (cx1, y0 - 56), (cx1 + side * 6, y1 + 40), (cx0 + side * 10, y1 + 60)]
             wall_shadow(cv, [drape], 16, 6, 0.3, 10)
 
-            def cloth(xx, yy, a, cx0=cx0, ccol=ccol):
+            def cloth(xx, yy, a, cx0=cx0):
                 fold = 0.5 + 0.5 * np.sin((xx - cx0) / 6.5)
-                c = ccol * (0.72 + 0.4 * fold)[..., None]
-                return mix(c, mix(ccol, LIGHT_HOT, 0.4), (smooth(cx0 + 40, cx0, xx) * 0.3)[..., None])
+                c = curtain * (0.72 + 0.4 * fold)[..., None]
+                return mix(c, mix(curtain, LIGHT_HOT, 0.4), (smooth(cx0 + 40, cx0, xx) * 0.3)[..., None])
             cv.fill([drape], cloth)
-    # 창으로 드는 빛줄기(바닥까지 비스듬히) — 빛줄기 속 먼지
-    for x0, y0, x1, y1 in holes:
-        poly = [(x0, y0), (x1, y0), (x1 + (FLOOR + 40 - y1) * SUN_DX + 200, FLOOR + 40), (x0 + (FLOOR + 40 - y1) * SUN_DX + 120, FLOOR + 40)]
+    poly = [(x0, y0), (x1, y0), (x1 + (FLOOR + 40 - y1) * SUN_DX + 200, FLOOR + 40), (x0 + (FLOOR + 40 - y1) * SUN_DX + 120, FLOOR + 40)]
 
-        def beam(xx, yy, a, y0=y0):
-            return np.broadcast_to(LIGHT_HOT, xx.shape + (3,)), 0.5 + 0.5 * smooth(FLOOR + 40, y0, yy)
-        cv.fill([poly], beam, 0.13, blur=26)
-        dust = [br.blob(rng.uniform(x0, x1 + 300), rng.uniform(y0, FLOOR), r, r, rng.randint(0, 9999), 0.05, 12)
-                for r in [rng.uniform(1.2, 2.4) for _ in range(int((x1 - x0) / 8))]]
-        cv.fill(dust, LIGHT_HOT, 0.75)
-    # 매달린 등
-    for lxp in (900.0, 2260.0, 3000.0, 4500.0):
-        cv.fill([br.tapered([(lxp, CEIL), (lxp, CEIL + 70)], 3, 3)], col(60, 40, 30))
-        shade = [(lxp - 34, CEIL + 104), (lxp - 14, CEIL + 70), (lxp + 14, CEIL + 70), (lxp + 34, CEIL + 104)]
-        cv.fill([shade], wood_fill(col(214, 160, 96), lxp - 34, lxp + 34, CEIL + 70, CEIL + 104, 11, 0.04, 0.3, 0.4))
-        if lxp == 2260.0:  # 켜진 등
-            cv.fill([br.blob(lxp, CEIL + 108, 26, 8, 4, 0.05)], LIGHT_HOT)
-            cv.fill([br.blob(lxp, CEIL + 120, 90, 50, 5, 0.05)], col(255, 214, 140), 0.35, blur=24)
+    def beam(xx, yy, a, y0=y0):
+        return np.broadcast_to(LIGHT_HOT, xx.shape + (3,)), 0.5 + 0.5 * smooth(FLOOR + 40, y0, yy)
+    cv.fill([poly], beam, 0.13, blur=26)
+    dust = [br.blob(rng.uniform(x0, x1 + 300), rng.uniform(y0, FLOOR), r, r, rng.randint(0, 9999), 0.05, 12)
+            for r in [rng.uniform(1.2, 2.4) for _ in range(int((x1 - x0) / 8))]]
+    cv.fill(dust, LIGHT_HOT, 0.75)
 
-    dark = col(70, 46, 34)
+
+def timber(cv: br.Canvas, x0, x1, ceil, seed):
+    """흰 회벽에 드러난 나무 뼈대: 기둥, 가운데 띠, 가새."""
+    beams = []
+    for x in np.arange(x0 + 20, x1, 180):
+        beams.append(rrect(x, ceil, x + 22, FLOOR, 2))
+    beams.append(rrect(x0, 470, x1, 490, 2))
+    for x in np.arange(x0 + 42, x1 - 160, 360):
+        beams.append(br.tapered([(x, 470), (x + 150, ceil + 10)], 16, 16))
+    wall_shadow(cv, beams, 6, 6, 0.25, 6)
+    cv.fill(beams, wood_fill(col(96, 66, 46), x0, x1, ceil, FLOOR, seed, 0.15, 0.1, 0.2, True))
+
+
+def ceiling(cv: br.Canvas, r, seed):
+    x0, x1, c = r["x0"], r["x1"], r["ceil"]
+    cv.fill([[(x0, -20), (x1, -20), (x1, c), (x0, c)]],
+            lambda xx, yy, a: col(80, 56, 42) * (0.8 + 0.3 * br.noise2(xx, yy, 200, 5, seed, 3))[..., None] * (0.7 + 0.4 * smooth(0, c, yy))[..., None])
+    if r["name"] == "living":  # 드러난 들보
+        for x in np.arange(x0 + 60, x1, 260):
+            cv.fill([rrect(x, -20, x + 36, c + 18, 3)], wood_fill(col(70, 46, 34), x, x + 36, -20, c + 18, seed + int(x), 0.12, 0.2, 0.2, True))
+    elif r["name"] == "study":  # 낮은 격자 천장
+        for x in np.arange(x0 + 40, x1, 120):
+            cv.fill([rrect(x, c - 40, x + 14, c, 2)], col(60, 42, 32))
+    cv.fill([[(x0, c - 4), (x1, c - 4), (x1, c + 16), (x0, c + 16)]], wood_fill(col(84, 56, 40), x0, x1, c - 4, c + 16, seed + 1, 0.1, 0.2, 0.3))
+
+
+def partition(cv: br.Canvas, x, seed):
+    """방 사이 벽 단면: 두꺼운 기둥과 문 위 인방(사람 키보다 위)."""
+    cv.fill([rrect(x - 30, -20, x + 30, FLOOR + 4, 3)], wood_fill(col(88, 60, 42), x - 30, x + 30, -20, FLOOR, seed, 0.12, 0.15, 0.2, True))
+    cv.fill([rrect(x - 30, -20, x - 22, FLOOR + 4, 2)], mix(col(88, 60, 42), LIGHT, 0.25))
+
+
+def paint_interior(cv: br.Canvas, rng, mk):
+    for i, r in enumerate(ROOMS):
+        cv.fill([[(r["x0"], r["ceil"] - 2), (r["x1"], r["ceil"] - 2), (r["x1"], FLOOR + 2), (r["x0"], FLOOR + 2)]], room_wall(r))
+        ceiling(cv, r, 100 + i)
+        if r["rail"] is not None:
+            cv.fill([[(r["x0"], r["rail"] - 4), (r["x1"], r["rail"] - 4), (r["x1"], r["rail"] + 8), (r["x0"], r["rail"] + 8)]],
+                    wood_fill(col(96, 62, 42), r["x0"], r["x1"], r["rail"] - 4, r["rail"] + 8, 110 + i, 0.1, 0.3, 0.5))
+        else:
+            timber(cv, r["x0"], r["x1"], r["ceil"], 120 + i)
+        cv.fill([[(r["x0"], FLOOR - 28), (r["x1"], FLOOR - 28), (r["x1"], FLOOR + 2), (r["x0"], FLOOR + 2)]],
+                wood_fill(col(76, 50, 34), r["x0"], r["x1"], FLOOR - 28, FLOOR, 130 + i, 0.1, 0.3, 0.4))
+
+    dark = col(64, 42, 32)
     wood = col(140, 92, 58)
-    # ---- 1-1 방: 빈 안락의자(햇빛 속), 라디오 장, 책장
-    ax = 300.0
-    armchair(cv, ax, col(150, 66, 54), 1, wide=False)
-    rx = mk("1-1", 570) + 220
-    cab = rrect(rx - 130, 640, rx + 130, FLOOR, 4)
-    floor_shadow(cv, rx - 130, rx + 130)
-    wall_shadow(cv, [cab], 30, 10, 0.25, 16)
-    cv.fill([cab], wood_fill(wood, rx - 130, rx + 130, 640, FLOOR, 12))
-    cv.fill([rrect(rx - 116, 670, rx - 6, 776, 3), rrect(rx + 6, 670, rx + 116, 776, 3)], wood_fill(wood * 0.9, rx - 116, rx + 116, 670, 776, 13, 0.1, 0.2, 0.2))
-    radio = rrect(rx - 90, 548, rx + 90, 640, 24)
-    wall_shadow(cv, [radio], 24, 8, 0.28, 12)
-    cv.fill([radio], wood_fill(col(124, 74, 44), rx - 90, rx + 90, 548, 640, 14, 0.15, 0.25, 0.4))
-    cv.fill([rrect(rx - 74, 566, rx - 8, 626, 10)], lambda xx, yy, a: col(222, 200, 160) * (0.9 + 0.12 * np.sin(yy / 3))[..., None])
-    cv.fill([rrect(rx + 8, 574, rx + 72, 596, 4)], col(250, 226, 170))
-    cv.fill([br.blob(rx + 30, 610, 8, 8, 1, 0.02, 16), br.blob(rx + 58, 610, 8, 8, 2, 0.02, 16)], col(70, 46, 34))
-    cv.fill([br.tapered([(rx + 60, 552), (rx + 104, 480)], 3, 1.5)], dark)
-    cv.fill([br.blob(rx + 20, 586, 60, 30, 3, 0.1)], col(255, 214, 140), 0.25, blur=14)   # 라디오 다이얼 불빛
-    bookshelf(cv, rng, 860, 1000, 330)
-    # ---- 1-2 빈집: 영정 자리(비움) 아래 선반·촛불, 검은 구두 줄, 식탁과 흰 백합
-    x = mk("1-2", 1340)
-    shelf = rrect(1120, 516, 1560, 532, 3)
-    wall_shadow(cv, [shelf], 10, 12, 0.3, 8)
-    cv.fill([shelf], wood_fill(col(96, 62, 40), 1120, 1560, 516, 532, 15, 0.1, 0.3, 0.5))
-    for cx in (1190, 1490):
-        cv.fill([br.blob(cx, 430, 90, 110, cx, 0.05)], col(255, 200, 120), 0.22, blur=40)   # 촛불 번짐
-        cv.fill([rrect(cx - 7, 466, cx + 7, 516, 3)], flat_fill(col(244, 236, 216), cx - 7, cx + 7, 466, 516, 0.2, 0.3))
-        cv.fill([br.blob(cx, 452, 5, 11, cx + 1, 0.05, 20)], col(255, 214, 120))
-        cv.fill([br.blob(cx, 454, 2.5, 6, cx + 2, 0.05, 16)], LIGHT_HOT)
-    for i in range(6):  # 현관 쪽 검은 구두 줄
-        sx = x - 270 + i * 64
-        for dx in (0, 26):
-            sh = [(sx + dx, FLOOR + 4), (sx + dx + 2, FLOOR - 12), (sx + dx + 14, FLOOR - 16), (sx + dx + 26, FLOOR - 6), (sx + dx + 30, FLOOR + 4)]
-            cv.fill([sh], lambda xx, yy, a: mix(col(24, 20, 22), col(110, 100, 100), smooth(FLOOR - 8, FLOOR - 16, yy)[..., None] * 0.6))
-    tx = x + 420
-    floor_shadow(cv, tx - 150, tx + 150, 0.4)
-    top = rrect(tx - 150, 676, tx + 150, 694, 3)
-    legs = [rrect(lx_ - 8, 694, lx_ + 8, FLOOR, 2) for lx_ in (tx - 126, tx + 118)]
-    wall_shadow(cv, [top] + legs, 30, 10, 0.25, 14)
-    cv.fill(legs, wood_fill(dark, tx - 140, tx + 140, 694, FLOOR, 16, 0.1, 0.3, 0.0, True))
-    cv.fill([top], wood_fill(wood, tx - 150, tx + 150, 676, 694, 17, 0.12, 0.2, 0.6))
-    cloth = [(tx - 128, 676), (tx + 128, 676), (tx + 112, 708), (tx + 60, 702), (tx, 710), (tx - 60, 702), (tx - 112, 708)]
-    cv.fill([cloth], lambda xx, yy, a: mix(col(244, 238, 226), col(200, 190, 186), smooth(680, 708, yy)[..., None] * 0.5))
-    for cx, d in ((tx - 110, -1), (tx + 110, 1)):  # 의자
-        chair = [rrect(cx - 30, 716, cx + 30, 730, 3), rrect(cx - 30 * d - 4, 600, cx - 30 * d + 4, FLOOR, 2),
-                 rrect(cx + 30 * d - 4, 730, cx + 30 * d + 4, FLOOR, 2)]
-        cv.fill(chair, wood_fill(dark, cx - 34, cx + 34, 600, FLOOR, 18, 0.1, 0.2, 0.2))
-    vase = [(tx - 14, 676), (tx + 14, 676), (tx + 10, 640), (tx + 6, 630), (tx - 6, 630), (tx - 10, 640)]
-    cv.fill([vase], lambda xx, yy, a: mix(col(200, 214, 220), col(250, 252, 252), smooth(tx + 4, tx - 10, xx)[..., None]))
-    cv.fill([br.tapered([(tx, 632), (tx + 3, 600), (tx + 6, 562)], 3, 2), br.leaf(tx + 3, 600, 24, -0.4, 0.3)], col(100, 130, 70))
-    lily(cv, tx + 6, 558)
-    cv.fill([br.blob(tx + 6, 560, 60, 60, 4, 0.05)], LIGHT_HOT, 0.2, blur=20)
-    # ---- 1-3 거실: 소파, 낮은 탁자와 앨범, 스탠드 불빛
-    x = mk("1-3", 2220)
-    armchair(cv, x - 180, col(88, 110, 122), 2, wide=True)
-    lamp_x = x + 40   # 탁자 위 매단 등이 켜져 있다(앨범을 비춘다)
-    cv.fill([br.blob(lamp_x, 520, 260, 260, 5, 0.05)], col(255, 206, 130), 0.22, blur=70)
-    cv.fill([[(lamp_x - 60, 736), (lamp_x - 30, 360), (lamp_x + 30, 360), (lamp_x + 120, 736)]], col(255, 220, 150), 0.08, blur=30)
+    # ======== 거실 ========
+    window(cv, rng, *WINDOWS[0], curtain=col(160, 70, 54))
+    window(cv, rng, *WINDOWS[1], curtain=col(160, 70, 54))
+    # 1-1 안락의자와 라디오: 창빛 속, 벽난로를 향해
+    armchair(cv, 760, col(150, 66, 54), 1, wide=False)
+    rx = 960.0
+    tbl = [rrect(rx - 46, 650, rx + 46, 664, 3), rrect(rx - 6, 664, rx + 6, FLOOR - 14, 2), rrect(rx - 34, FLOOR - 14, rx + 34, FLOOR, 4)]
+    floor_shadow(cv, rx - 40, rx + 40, 0.35)
+    cv.fill(tbl, wood_fill(wood, rx - 46, rx + 46, 650, FLOOR, 140, 0.1, 0.2, 0.5))
+    radio = rrect(rx - 52, 574, rx + 52, 650, 20)
+    wall_shadow(cv, [radio], 20, 8, 0.28, 12)
+    cv.fill([radio], wood_fill(col(124, 74, 44), rx - 52, rx + 52, 574, 650, 141, 0.15, 0.25, 0.4))
+    cv.fill([rrect(rx - 42, 588, rx - 2, 636, 8)], lambda xx, yy, a: col(222, 200, 160) * (0.9 + 0.12 * np.sin(yy / 3))[..., None])
+    cv.fill([rrect(rx + 6, 592, rx + 44, 608, 3)], col(250, 226, 170))
+    cv.fill([br.blob(rx + 16, 624, 6, 6, 1, 0.02, 16), br.blob(rx + 36, 624, 6, 6, 2, 0.02, 16)], dark)
+    cv.fill([br.tapered([(rx + 34, 576), (rx + 70, 510)], 3, 1.5)], dark)
+    cv.fill([br.blob(rx + 20, 600, 50, 26, 3, 0.1)], col(255, 214, 140), 0.25, blur=12)
+    # 벽난로(불은 꺼져 있다) — 굴뚝 벽 위에 영정 둘(FuneralPortraits가 그린다), 선반에 촛불 둘
+    c0, c1 = CHIMNEY
+    breast = [[(c0, 150), (c1, 150), (c1, FLOOR), (c0, FLOOR)]]
+    wall_shadow(cv, breast, 22, 0, 0.3, 18)
+
+    def plaster(xx, yy, a):
+        n = br.noise2(xx, yy, 30, 30, 150, 4)
+        c = mix(col(214, 200, 176), col(230, 218, 196), n[..., None])
+        c = c * (0.86 + 0.18 * smooth(c1, c0, xx))[..., None]
+        return c * (1 - 0.3 * smooth(320, 150, yy))[..., None]
+    cv.fill(breast, plaster)
+    stones = []
+    for yy_ in np.arange(624, FLOOR, 26):
+        xx_ = c0 + 20 + (int(yy_ / 26) % 2) * 22
+        while xx_ < c1 - 30:
+            sw_ = rng.uniform(34, 54)
+            stones.append(br.blob(xx_ + sw_ / 2, yy_ + 12, sw_ / 2 - 2, 11, rng.randint(0, 9999), 0.12, 24))
+            xx_ += sw_
+    cv.fill([[(c0 + 16, 616), (c1 - 16, 616), (c1 - 16, FLOOR), (c0 + 16, FLOOR)]], col(110, 100, 92))
+    cv.fill(stones, lambda xx, yy, a: mix(col(150, 140, 128), col(196, 186, 170), br.noise2(xx, yy, 8, 8, 151, 2)[..., None]))
+    opening = [(c0 + 80, FLOOR), (c0 + 80, 700), (c0 + 110, 670), (c1 - 110, 670), (c1 - 80, 700), (c1 - 80, FLOOR)]
+    cv.fill([opening], lambda xx, yy, a: mix(col(40, 30, 28), col(14, 10, 10), smooth(700, FLOOR, yy)[..., None]))
+    cv.fill([br.blob((c0 + c1) / 2, FLOOR - 8, 90, 10, 152, 0.3)], col(150, 140, 130))   # 식은 재
+    logs = [br.tapered([((c0 + c1) / 2 - 70, FLOOR - 14), ((c0 + c1) / 2 + 60, FLOOR - 24)], 18, 16),
+            br.tapered([((c0 + c1) / 2 - 50, FLOOR - 26), ((c0 + c1) / 2 + 70, FLOOR - 12)], 16, 14)]
+    cv.fill(logs, col(60, 44, 36))
+    mantel = rrect(c0 - 20, 596, c1 + 20, 618, 4)
+    wall_shadow(cv, [mantel], 14, 12, 0.35, 8)
+    cv.fill([mantel], wood_fill(col(110, 72, 46), c0 - 20, c1 + 20, 596, 618, 153, 0.12, 0.3, 0.6))
+    for cx in (1190.0, 1490.0):
+        cv.fill([br.blob(cx, 520, 90, 110, int(cx), 0.05)], col(255, 200, 120), 0.22, blur=40)
+        cv.fill([rrect(cx - 8, 590, cx + 8, 596, 2)], col(180, 150, 80))
+        cv.fill([rrect(cx - 6, 540, cx + 6, 590, 3)], flat_fill(col(244, 236, 216), cx - 6, cx + 6, 540, 590, 0.2, 0.3))
+        cv.fill([br.blob(cx, 528, 5, 11, int(cx) + 1, 0.05, 20)], col(255, 214, 120))
+        cv.fill([br.blob(cx, 530, 2.5, 6, int(cx) + 2, 0.05, 16)], LIGHT_HOT)
+    # 1-3 소파와 앨범 탁자(위에 켜진 등)
+    armchair(cv, 2050, col(88, 110, 122), 2, wide=True)
+    x = mk("1-3", 2220) + 40
+    lamp_x = x
+    cv.fill([br.tapered([(lamp_x, 150), (lamp_x, 340)], 3, 3)], dark)
+    cv.fill([[(lamp_x - 46, 384), (lamp_x - 20, 340), (lamp_x + 20, 340), (lamp_x + 46, 384)]],
+            wood_fill(col(214, 160, 96), lamp_x - 46, lamp_x + 46, 340, 384, 160, 0.04, 0.3, 0.4))
+    cv.fill([br.blob(lamp_x, 388, 30, 8, 4, 0.05)], LIGHT_HOT)
+    cv.fill([br.blob(lamp_x, 520, 260, 240, 5, 0.05)], col(255, 206, 130), 0.2, blur=70)
+    cv.fill([[(lamp_x - 40, 390), (lamp_x + 40, 390), (lamp_x + 160, 740), (lamp_x - 160, 740)]], col(255, 220, 150), 0.1, blur=26)
     floor_shadow(cv, x - 120, x + 120, 0.35)
-    x = x + 20
     tbl = [rrect(x - 120, 738, x + 120, 752, 3)] + [rrect(lx_ - 5, 752, lx_ + 5, FLOOR, 2) for lx_ in (x - 106, x + 104)]
-    cv.fill(tbl, wood_fill(wood, x - 120, x + 120, 738, FLOOR, 19, 0.12, 0.2, 0.5))
-    cv.fill([rrect(x - 50, 722, x + 50, 738, 3)], wood_fill(col(140, 58, 50), x - 50, x + 50, 722, 738, 20, 0.05, 0.2, 0.5))   # 앨범
-    cv.fill([rrect(x - 46, 722, x + 46, 726, 2)], col(236, 226, 204))
-    cv.fill([br.blob(x, 730, 90, 30, 6, 0.1)], col(255, 214, 140), 0.22, blur=16)
-    # ---- 1-4·1-5 서재: 다락 계단(위에서 빛), 책상(잠긴 서랍), 가족사진, 괘종시계
-    stairs(cv, 2730)
-    x = mk("1-4", 3320)
+    cv.fill(tbl, wood_fill(wood, x - 120, x + 120, 738, FLOOR, 161, 0.12, 0.2, 0.5))
+    ax0 = mk("1-3", 2220)
+    cv.fill([rrect(ax0 - 50, 722, ax0 + 50, 738, 3)], wood_fill(col(140, 58, 50), ax0 - 50, ax0 + 50, 722, 738, 162, 0.05, 0.2, 0.5))   # 앨범
+    cv.fill([rrect(ax0 - 46, 722, ax0 + 46, 726, 2)], col(236, 226, 204))
+    cv.fill([br.blob(ax0, 730, 90, 30, 6, 0.1)], col(255, 214, 140), 0.22, blur=16)
+    # 벽의 작은 그림 둘(거실 빈 벽)
+    for fx0, fy0, fx1, fy1 in ((2330.0, 360.0, 2470.0, 460.0),):
+        wall_shadow(cv, [rrect(fx0, fy0, fx1, fy1, 3)], 12, 8, 0.3, 8)
+        cv.fill([rrect(fx0, fy0, fx1, fy1, 3)], wood_fill(col(160, 120, 60), fx0, fx1, fy0, fy1, 163, 0.1, 0.2, 0.5))
+        cv.fill([rrect(fx0 + 10, fy0 + 10, fx1 - 10, fy1 - 10, 2)], lambda xx, yy, a: mix(col(170, 196, 210), col(230, 210, 170), smooth(fy0, fy1, yy)[..., None]))
+        cv.fill([[(fx0 + 10, fy1 - 30), (fx0 + 60, fy0 + 40), (fx0 + 100, fy1 - 40), (fx1 - 10, fy0 + 50), (fx1 - 10, fy1 - 10), (fx0 + 10, fy1 - 10)]], col(120, 140, 90))
+    partition(cv, ROOMS[1]["x0"], 170)
+    # ======== 식당: 작은 둥근 식탁 위 흰 백합 한 송이(창빛이 닿는다) ========
+    window(cv, rng, *WINDOWS[2], curtain=None, lace=True)
+    tx = 2800.0
+    floor_shadow(cv, tx - 110, tx + 110, 0.4)
+    top = rrect(tx - 110, 672, tx + 110, 690, 6)
+    pedestal = [rrect(tx - 12, 690, tx + 12, FLOOR - 18, 4), rrect(tx - 60, FLOOR - 18, tx + 60, FLOOR, 6)]
+    wall_shadow(cv, [top] + pedestal, 26, 10, 0.25, 14)
+    cv.fill(pedestal, wood_fill(col(110, 72, 46), tx - 60, tx + 60, 690, FLOOR, 171, 0.1, 0.25, 0.2, True))
+    cv.fill([top], wood_fill(wood, tx - 110, tx + 110, 672, 690, 172, 0.12, 0.2, 0.6))
+    cloth = [(tx - 96, 672), (tx + 96, 672), (tx + 80, 712), (tx + 40, 704), (tx, 714), (tx - 40, 704), (tx - 80, 712)]
+    cv.fill([cloth], lambda xx, yy, a: mix(col(246, 240, 228), col(204, 194, 188), smooth(676, 712, yy)[..., None] * 0.5))
+    for cx, d in ((tx - 150, -1), (tx + 150, 1)):   # 빈 의자 둘
+        ch = [rrect(cx - 30, 716, cx + 30, 730, 3), rrect(cx - 30 * d - 4, 596, cx - 30 * d + 4, FLOOR, 2),
+              rrect(cx + 30 * d - 4, 730, cx + 30 * d + 4, FLOOR, 2), rrect(cx - 30 * d - 4, 620, cx - 30 * d + 4 + 0, 640, 2)]
+        cv.fill(ch, wood_fill(dark, cx - 34, cx + 34, 596, FLOOR, 173, 0.1, 0.2, 0.2))
+    vase = [(tx - 14, 672), (tx + 14, 672), (tx + 10, 636), (tx + 6, 626), (tx - 6, 626), (tx - 10, 636)]
+    cv.fill([vase], lambda xx, yy, a: mix(col(200, 214, 220), col(250, 252, 252), smooth(tx + 4, tx - 10, xx)[..., None]))
+    cv.fill([br.tapered([(tx, 628), (tx + 3, 596), (tx + 6, 560)], 3, 2), br.leaf(tx + 3, 598, 24, -0.4, 0.3)], col(100, 130, 70))
+    lily(cv, tx + 6, 556)
+    cv.fill([br.blob(tx + 6, 560, 70, 70, 4, 0.05)], LIGHT_HOT, 0.22, blur=22)
+    partition(cv, ROOMS[2]["x0"], 175)
+    # ======== 서재: 책장, 책상(잠긴 서랍 3220), 가족사진(3430), 작은 창, 괘종시계 ========
+    bookshelf(cv, rng, 3010, 3150, 260)
+    window(cv, rng, *WINDOWS[3], curtain=col(84, 104, 76))
+    x = mk("1-4", 3320) - 40   # 책상 가운데. 서랍이 3220 위에 온다
     floor_shadow(cv, x - 200, x + 200, 0.4)
-    desk = [rrect(x - 196, 636, x + 196, 656, 3), rrect(x - 186, 656, x - 20, FLOOR, 3), rrect(x + 158, 656, x + 184, FLOOR, 3)]
+    desk = [rrect(x - 196, 636, x + 196, 656, 3), rrect(x - 186, 656, x + 16, FLOOR, 3), rrect(x + 160, 656, x + 186, FLOOR, 3)]
     wall_shadow(cv, desk, 34, 10, 0.28, 16)
-    cv.fill(desk, wood_fill(wood, x - 196, x + 196, 636, FLOOR, 21))
-    cv.fill([rrect(x - 172, 672, x - 34, 722, 3), rrect(x - 172, 730, x - 34, 780, 3)], wood_fill(wood * 0.92, x - 172, x - 34, 672, 780, 22, 0.1, 0.2, 0.3))
-    cv.fill([br.blob(x - 100, 696, 7, 7, 1, 0.02, 16)], col(214, 180, 96))   # 서랍 자물쇠(1-5)
-    cv.fill([br.blob(x - 100, 698, 2.5, 4, 2, 0.02, 12)], col(60, 40, 30))
-    books = [rrect(x - 130, 604, x - 52, 620, 2), rrect(x - 124, 620, x - 58, 636, 2)]
-    cv.fill(books, wood_fill(col(150, 64, 50), x - 130, x - 52, 604, 636, 23, 0.05, 0.2, 0.5))
-    cv.fill([br.tapered([(x + 110, 636), (x + 96, 570), (x + 126, 540)], 6, 4)], dark)
-    cv.fill([[(x + 106, 530), (x + 158, 524), (x + 150, 552), (x + 122, 556)]], col(110, 132, 88))
-    cv.fill([br.blob(x + 136, 600, 70, 50, 7, 0.1)], col(255, 214, 140), 0.18, blur=20)
-    fx0, fx1, fy0, fy1 = x + 20, x + 200, 360, 480   # 가족사진 액자(1-4, 3430)
+    cv.fill(desk, wood_fill(col(124, 80, 50), x - 196, x + 196, 636, FLOOR, 180))
+    dx = 3220.0   # Look_1-5_Drawer 자리
+    cv.fill([rrect(dx - 70, 672, dx + 70, 722, 3), rrect(dx - 70, 730, dx + 70, 780, 3)], wood_fill(col(114, 74, 46), dx - 70, dx + 70, 672, 780, 181, 0.1, 0.2, 0.3))
+    cv.fill([br.blob(dx, 696, 7, 7, 1, 0.02, 16)], col(214, 180, 96))   # 서랍 자물쇠(1-5)
+    cv.fill([br.blob(dx, 698, 2.5, 4, 2, 0.02, 12)], dark)
+    books = [rrect(x - 40, 604, x + 40, 620, 2), rrect(x - 34, 620, x + 34, 636, 2)]
+    cv.fill(books, wood_fill(col(150, 64, 50), x - 40, x + 40, 604, 636, 182, 0.05, 0.2, 0.5))
+    cv.fill([br.tapered([(x + 130, 636), (x + 116, 570), (x + 146, 540)], 6, 4)], dark)    # 책상 등
+    cv.fill([[(x + 126, 530), (x + 178, 524), (x + 170, 552), (x + 142, 556)]], col(110, 132, 88))
+    cv.fill([br.blob(x + 156, 600, 80, 56, 7, 0.1)], col(255, 214, 140), 0.2, blur=22)
+    fc = 3430.0
+    fx0, fx1, fy0, fy1 = fc - 90, fc + 90, 360.0, 480.0   # 가족사진 액자(1-4, 3430)
     wall_shadow(cv, [rrect(fx0, fy0, fx1, fy1, 3)], 14, 10, 0.32, 10)
-    cv.fill([rrect(fx0, fy0, fx1, fy1, 3)], wood_fill(col(110, 76, 44), fx0, fx1, fy0, fy1, 24, 0.1, 0.2, 0.5))
+    cv.fill([rrect(fx0, fy0, fx1, fy1, 3)], wood_fill(col(150, 110, 56), fx0, fx1, fy0, fy1, 183, 0.1, 0.2, 0.6))
     cv.fill([rrect(fx0 + 12, fy0 + 12, fx1 - 12, fy1 - 12, 2)], lambda xx, yy, a: mix(col(214, 196, 166), col(236, 222, 196), smooth(fy1, fy0, yy)[..., None]))
-    for hx, hy, r in ((fx0 + 50, fy0 + 58, 13), (fx0 + 90, fy0 + 50, 16), (fx0 + 132, fy0 + 64, 10)):  # 사진 속 세 사람(흐릿)
+    for hx, hy, r in ((fx0 + 50, fy0 + 58, 13), (fx0 + 90, fy0 + 50, 16), (fx0 + 132, fy0 + 64, 10)):
         cv.fill([br.blob(hx, hy, r, r * 1.1, int(hx), 0.05), [(hx - r * 1.4, fy1 - 12), (hx - r * 1.1, hy + r * 1.4), (hx + r * 1.1, hy + r * 1.4), (hx + r * 1.4, fy1 - 12)]],
                 col(150, 128, 104), 0.85, blur=1)
-    clock(cv, 3740)
-    # ---- 현관: 우산꽂이·모자걸이·외투, 열린 현관문 너머 마당 빛
-    cv.fill([rrect(4440, 700, 4500, FLOOR, 6)], flat_fill(col(110, 120, 96), 4440, 4500, 700, FLOOR, 0.3, 0.3))
-    cv.fill([br.tapered([(4456, 700), (4446, 600)], 5, 3)], dark)
-    cv.fill([rrect(4574, 420, 4586, FLOOR, 3), rrect(4550, FLOOR - 8, 4610, FLOOR, 3)], dark)
-    coat = [(4560, 450), (4600, 450), (4626, 640), (4610, 700), (4550, 700), (4536, 640)]
-    wall_shadow(cv, [coat], 20, 8, 0.3, 12)
-    cv.fill([coat], lambda xx, yy, a: mix(col(30, 28, 32), col(70, 66, 72), smooth(4590, 4540, xx)[..., None] * 0.5))  # 검은 외투(장례)
-    cv.fill([br.blob(4580, 446, 26, 12, 9, 0.1)], col(36, 34, 38))
-    # 열린 현관문: 문틀 안은 비워 마당(뒤 층)이 보인다. 바닥으로 바깥 빛이 쏟아진다.
-    dx0, dx1 = YARD_X - 210, YARD_X - 30
-    jamb = [rrect(dx0 - 24, 236, dx0, FLOOR, 2), rrect(dx1, 236, dx1 + 30, FLOOR, 2), rrect(dx0 - 24, 216, dx1 + 30, 240, 2)]
-    cv.fill(jamb, wood_fill(col(96, 62, 40), dx0 - 24, dx1 + 30, 216, FLOOR, 25, 0.1, 0.2, 0.4))
-    leaf_door = [(dx0 - 150, 270), (dx0 - 26, 244), (dx0 - 26, FLOOR), (dx0 - 150, FLOOR - 14)]
-    cv.fill([leaf_door], wood_fill(col(128, 84, 52), dx0 - 150, dx0 - 26, 244, FLOOR, 26, 0.15, 0.25, 0.2, True))
-    cv.fill([[(dx0 - 138, 300), (dx0 - 40, 282), (dx0 - 40, 420), (dx0 - 138, 434)]], col(214, 220, 214), 0.75)  # 문짝 유리
-    # 문틀 안쪽을 뚫는다: 벽을 지워 마당이 보이게
+    clock(cv, 3830)
+    partition(cv, ROOMS[3]["x0"], 185)
+    # ======== 현관: 거울, 검은 외투들, 검은 구두 줄, 우산꽂이, 열린 현관문 ========
+    mx0 = 4010.0
+    wall_shadow(cv, [rrect(mx0, 330, mx0 + 110, 500, 50)], 14, 8, 0.3, 10)
+    cv.fill([rrect(mx0, 330, mx0 + 110, 500, 50)], wood_fill(col(150, 110, 56), mx0, mx0 + 110, 330, 500, 190, 0.1, 0.2, 0.6))
+    cv.fill([rrect(mx0 + 10, 340, mx0 + 100, 490, 44)], lambda xx, yy, a: mix(col(200, 210, 214), col(150, 160, 170), smooth(340, 490, yy)[..., None]))
+    cv.fill([[(mx0 + 20, 480), (mx0 + 70, 350), (mx0 + 86, 350), (mx0 + 36, 480)]], col(255, 255, 255), 0.25, blur=3)
+    rail = rrect(4150, 420, 4420, 434, 3)
+    cv.fill([rail], wood_fill(wood, 4150, 4420, 420, 434, 191, 0.1, 0.2, 0.5))
+    for k, cxp in enumerate((4190.0, 4280.0, 4370.0)):   # 검은 외투(장례)
+        coat = [(cxp - 22, 436), (cxp + 22, 436), (cxp + 44, 640), (cxp + 30, 690 + k * 10), (cxp - 30, 690 + k * 10), (cxp - 42, 640)]
+        wall_shadow(cv, [coat], 18, 8, 0.3, 12)
+        cv.fill([coat], lambda xx, yy, a, cxp=cxp: mix(col(28, 26, 30), col(70, 66, 72), smooth(cxp + 20, cxp - 40, xx)[..., None] * 0.5))
+        cv.fill([[(cxp - 6, 440), (cxp + 6, 440), (cxp + 16, 560), (cxp - 2, 560)]], col(70, 66, 74), 0.6)       # 깃 접힌 자리
+        cv.fill([br.tapered([(cxp + 10, 560), (cxp + 18, 680)], 2, 2), br.tapered([(cxp - 20, 600), (cxp - 26, 690)], 2, 2)], col(14, 12, 16), 0.7)  # 주름
+        cv.fill([br.blob(cxp + 8, 600 + j * 30, 3, 3, k * 9 + j, 0.05, 10) for j in range(3)], col(90, 86, 90))  # 단추
+        cv.fill([br.blob(cxp, 434, 8, 8, k, 0.05, 16)], col(150, 120, 70))
+    for i in range(7):  # 검은 구두 줄
+        sx = 4130 + i * 52
+        for d_ in (0, 22):
+            sh = [(sx + d_, FLOOR + 4), (sx + d_ + 2, FLOOR - 12), (sx + d_ + 12, FLOOR - 16), (sx + d_ + 22, FLOOR - 6), (sx + d_ + 26, FLOOR + 4)]
+            cv.fill([sh], lambda xx, yy, a: mix(col(24, 20, 22), col(110, 100, 100), smooth(FLOOR - 8, FLOOR - 16, yy)[..., None] * 0.6))
+    cv.fill([rrect(4470, 700, 4520, FLOOR, 6)], flat_fill(col(110, 120, 96), 4470, 4520, 700, FLOOR, 0.3, 0.3))
+    cv.fill([br.tapered([(4482, 700), (4472, 600)], 5, 3), br.tapered([(4506, 700), (4512, 620)], 4, 3)], dark)
+    # 열린 현관문: 문틀 안은 뚫어 마당(뒤 층)이 보인다. 바깥 빛이 바닥으로 쏟아진다.
+    dx0, dx1 = YARD_X - 170, YARD_X - 20
+    jamb = [rrect(dx0 - 24, 236, dx0, FLOOR, 2), rrect(dx1, 236, dx1 + 24, FLOOR, 2), rrect(dx0 - 24, 216, dx1 + 24, 240, 2)]
+    cv.fill(jamb, wood_fill(col(96, 62, 40), dx0 - 24, dx1 + 24, 216, FLOOR, 192, 0.1, 0.2, 0.4))
+    leaf_door = [(dx0 - 140, 270), (dx0 - 26, 244), (dx0 - 26, FLOOR), (dx0 - 140, FLOOR - 14)]
+    cv.fill([leaf_door], wood_fill(col(46, 84, 70), dx0 - 140, dx0 - 26, 244, FLOOR, 193, 0.12, 0.25, 0.2, True))   # 초록 칠한 문
+    cv.fill([[(dx0 - 128, 300), (dx0 - 40, 284), (dx0 - 40, 420), (dx0 - 128, 432)]], col(214, 220, 214), 0.75)
+    cv.fill([br.blob(dx0 - 50, 560, 7, 7, 5, 0.02, 16)], col(214, 180, 96))
     hole = [(dx0, 240), (dx1, 240), (dx1, FLOOR + 4), (dx0, FLOOR + 4)]
     m = cv.mask([hole])
     if m is not None:
-        x0, y0, a = m
-        reg = cv.p[y0:y0 + a.shape[0], x0:x0 + a.shape[1]]
-        reg *= (1 - a)[..., None]
-    cv.fill([[(dx0, 250), (dx1, 250), (dx1 + 320, FLOOR + 40), (dx0 + 40, FLOOR + 40)]], LIGHT_HOT, 0.22, blur=30)
+        x0_, y0_, a_ = m
+        cv.p[y0_:y0_ + a_.shape[0], x0_:x0_ + a_.shape[1]] *= (1 - a_)[..., None]
+    cv.fill([[(dx0, 250), (dx1, 250), (dx1 + 320, FLOOR + 40), (dx0 + 40, FLOOR + 40)]], LIGHT_HOT, 0.2, blur=30)
+    # 첫 방 왼쪽 끝 벽 단면
+    cv.fill([rrect(-40, -20, 24, FLOOR + 4, 2)], wood_fill(col(88, 60, 42), -40, 24, -20, FLOOR, 199, 0.1, 0.1, 0.2, True))
 
 
 def armchair(cv: br.Canvas, x, base, seed, wide=False):
@@ -619,28 +751,6 @@ def bookshelf(cv: br.Canvas, rng, x0, x1, top):
             cv.fill([rrect(bx, r1 - 8 - bh, bx + bw, r1 - 8, 1.5)], wood_fill(c, bx, bx + bw, r1 - 8 - bh, r1 - 8, rng.randint(0, 999), 0.05, 0.1, 0.4))
             bx += bw + rng.uniform(0.5, 2)
         cv.fill([rrect(x0 + 6, r1 - 8, x1 - 6, r1, 1)], wood_fill(col(124, 82, 52), x0, x1, r1 - 8, r1, 32, 0.1, 0.2, 0.6))
-
-
-def stairs(cv: br.Canvas, x0, steps: int = 11):
-    """다락으로 오르는 나무 계단(오른쪽 위로). 다락 입구에서 빛이 내려온다."""
-    sw, sh = 30, 56
-    top = (x0 + steps * sw, FLOOR - steps * sh)
-    cv.fill([[(top[0] - 10, top[1] - 150), (top[0] + 200, top[1] - 150), (top[0] + 200, top[1]), (x0 + 60, FLOOR), (x0, FLOOR)]],
-            col(80, 54, 38), 0.35, blur=10)  # 계단 밑 그늘
-    for k in range(steps):
-        sx = x0 + k * sw
-        sy = FLOOR - (k + 1) * sh
-        cv.fill([[(sx, sy), (sx + sw + 2, sy), (sx + sw + 2, FLOOR), (sx, FLOOR)]], wood_fill(col(124, 82, 52), sx, sx + sw, sy, FLOOR, 40 + k, 0.1, 0.35, 0.0, True))
-        cv.fill([rrect(sx - 2, sy - 2, sx + sw + 4, sy + 7, 2)], wood_fill(col(170, 118, 76), sx, sx + sw, sy, sy + 7, 50 + k, 0.05, 0.2, 0.7))
-    stringer = [(x0 - 4, FLOOR), (top[0] + 4, top[1] + 4), (top[0] + 4, top[1] + 40), (x0 + 60, FLOOR)]
-    cv.fill([stringer], wood_fill(col(100, 66, 44), x0, top[0], top[1], FLOOR, 61, 0.1, 0.1, 0.3))
-    rail = br.tapered([(x0, FLOOR - 130), (top[0], top[1] - 130)], 10, 10)
-    posts = [br.tapered([(x0 + k * sw + 10, FLOOR - (k + 1) * sh), (x0 + k * sw + 10, FLOOR - (k + 1) * sh - 126)], 5, 5) for k in range(0, steps, 2)]
-    cv.fill(posts + [rail], col(80, 52, 36))
-    cv.fill([rrect(top[0] - 14, top[1] - 170, top[0] + 210, top[1] + 8, 3)], wood_fill(col(110, 76, 50), top[0] - 14, top[0] + 210, top[1] - 170, top[1], 60, 0.1, 0.2, 0.3))
-    cv.fill([rrect(top[0] - 4, top[1] - 160, top[0] + 200, top[1], 2)],
-            lambda xx, yy, a: mix(col(196, 150, 100), col(70, 48, 34), smooth(top[1] - 160, top[1], yy)[..., None]))   # 다락 입구(위에서 희미한 빛)
-    cv.fill([[(top[0], top[1] - 150), (top[0] + 190, top[1] - 150), (top[0] + 80, FLOOR + 30), (top[0] - 160, FLOOR + 30)]], LIGHT_HOT, 0.14, blur=30)
 
 
 def clock(cv: br.Canvas, x):
