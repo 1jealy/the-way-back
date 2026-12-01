@@ -2093,7 +2093,7 @@ def prop_thicket() -> Image.Image:
     cv = br.Canvas(w, "thicket")
     rng = random.Random("thicket")
     off = H - h  # 캔버스는 높이 1080, 아래 h만 쓴다
-    mass = br.blob(w / 2, off + h * 0.62, w * 0.44, h * 0.42, 5, 0.16, 80, flat_bottom=H - 2)
+    mass = br.blob(w / 2, off + h * 0.74, w * 0.47, h * 0.34, 5, 0.24, 80, flat_bottom=H - 2)  # 땅에 앉은 둔덕(기둥처럼 서지 않게)
 
     def f(xx, yy, a):
         n = br.noise2(xx, yy, 40, 34, 77, 4)
@@ -2104,11 +2104,11 @@ def prop_thicket() -> Image.Image:
     for _ in range(220):
         ang = rng.uniform(0, math.tau)
         r = rng.uniform(0.2, 1.05)
-        px, py = w / 2 + math.cos(ang) * w * 0.44 * r, off + h * 0.62 + math.sin(ang) * h * 0.42 * r
+        px, py = w / 2 + math.cos(ang) * w * 0.47 * r, off + h * 0.74 + math.sin(ang) * h * 0.34 * r
         if py > H - 6:
             continue
         lf = br.leaf(px, py, rng.uniform(12, 22), rng.uniform(0, math.tau))
-        (lit if (py < off + h * 0.45 and rng.random() < 0.3) else dark).append(lf)
+        (lit if (py < off + h * 0.55 and rng.random() < 0.3) else dark).append(lf)
     for _ in range(7):  # 잎 사이로 비치는 가시 가지(짧게, 덩어리 안에서)
         x0, y0 = rng.uniform(50, w - 50), rng.uniform(off + 200, H - 80)
         thorns.append(br.tapered([(x0, y0), (x0 + rng.uniform(-24, 24), y0 - rng.uniform(20, 40))], 4, 1))
