@@ -26,6 +26,10 @@
 
 받기 전에 라이선스를 읽는다. **"AI 관련 사용 금지" 조항부터**, 그다음 상업 사용 가능 여부. 받은 것은 `CREDITS.md`에 적는다.
 
+## 할아버지 휘파람 (#122)
+
+`music/`의 휘파람(`mus_phrase_1~4`, `mus_theme_full`, `pos_house_radio`, 미니게임 메아리 한 음 `sfx_whistle_<MIDI>`)은 사람이 분 휘파람 녹음 한 음(`tools/sound_src/soft_whistle.ogg`, 공용 도메인)을 높낮이별로 늘여 만든다. 선율(`scripts/game/whistle_tune.gd`)을 고치면 `python3 tools/whistle_sound.py`로 다시 만든다. `PhraseGame.make_whistle`은 `sfx_whistle_<MIDI>`가 있으면 그것을 쓴다(없으면 코드로 만든다). 사람이 직접 분 녹음이 오면 이 파일들을 바꾼다.
+
 ## 지금 들어 있는 임시 소리
 
 `placeholder/`의 소리는 진짜 소리가 오기 전까지 쓰는 **코드로 만든 임시 소리**다(`tools/placeholder_sound.py`). 외부 에셋이 아니다.

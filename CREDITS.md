@@ -23,6 +23,9 @@
 | 파일 | 원본 | 라이선스 |
 | --- | --- | --- |
 | `assets/audio/placeholder/*.ogg` | 코드로 만든 임시 소리(`tools/placeholder_sound.py`). 외부 에셋 아님 | 이 프로젝트 것 |
+| `assets/audio/music/mus_phrase_1~4`, `mus_theme_full`, `pos_house_radio`, `sfx_whistle_*` (할아버지 휘파람) | "Soft Whistle", stilgar (pdsounds.org) — [위키미디어 공용](https://commons.wikimedia.org/wiki/File:Soft_whistle.ogg). 원본 `tools/sound_src/soft_whistle.ogg`의 한 음(2.00~2.92초)을 높낮이별로 늘여 선율을 만들고 울림을 더했다(`tools/whistle_sound.py`) | 공용 도메인(지은이가 권리 포기). 출처 표시 의무 없음, 감사로 적는다 |
+
+- 라이선스 확인(2026-12-02, 휘파람): 공용 도메인, 상업 사용 가능. 파일 설명 페이지에 AI 관련 사용 금지 조항 없음.
 
 ## 그림
 
