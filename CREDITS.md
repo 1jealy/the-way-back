@@ -26,6 +26,11 @@
 | `assets/audio/music/mus_phrase_1~4`, `mus_theme_full`, `pos_house_radio`, `sfx_whistle_*` (할아버지 휘파람) | "Soft Whistle", stilgar (pdsounds.org) — [위키미디어 공용](https://commons.wikimedia.org/wiki/File:Soft_whistle.ogg). 원본 `tools/sound_src/soft_whistle.ogg`의 한 음(2.00~2.92초)을 높낮이별로 늘여 선율을 만들고 울림을 더했다(`tools/whistle_sound.py`) | 공용 도메인(지은이가 권리 포기). 출처 표시 의무 없음, 감사로 적는다 |
 
 - 라이선스 확인(2026-12-02, 휘파람): 공용 도메인, 상업 사용 가능. 파일 설명 페이지에 AI 관련 사용 금지 조항 없음.
+| `assets/audio/ambience/*` (장소 환경음·숲 물소리·빗소리·트랙터) | [BigSoundBank](https://bigsoundbank.com) 현장 녹음: Joseph SARDIN — Sound Atmosphere in a House, Whistling of the Wind #1, Wind in Tall Grass, Campaign Morning, Evening Birds, Wind in Shrub, Campaign at Night #4, Forest Wind in the Trees, Owls, Small Stream #4, Strong Wind #4, Creaking Metallic Door, Pontoon Marina, Mini Waterfall, Rain on Puddle, Tractor and Baler / Joseph SARDIN & Axeline T. — Rope / Pierre SIBANARCO — Cluster Chimes #1 / Dorian CLAIR — Masts Whistling #1. 페이지 주소는 `tools/ambience_sound.py`의 `SOURCES`. 가장 고른 구간을 골라 끝과 처음을 겹쳐 40초 반복으로, 겹치고 거르고 크기를 맞췄다 | CC0 1.0 (BigSoundBank 모든 소리). 출처 표시 의무 없음, 감사로 적는다 |
+| `assets/audio/sfx/*` (발소리·효과음) | [Kenney](https://kenney.nl) "Impact Sounds"·"RPG Audio" / OpenGameArt: Fantozzi "Footsteps (Grass/Sand & Stone)"(qubodup 자름), TinyWorlds "Different steps on wood, stone, leaves, gravel and mud", Ali_6868 "Gravel Footsteps"(congusbongus 묶음의 gravel), laleksic "Various Sound Effects", Cough-E "Door Lock Sounds", qubodup "20 Rustles of dry leaves", rubberduck "100 CC0 SFX #2", remaxim "Short wind sound", Vehicle(Jan Schupke) "Tinysized SFX", ezwa "6 Short water splashes"(qubodup 자름), Brandon Morris "Dog barking mono", Julie Damsgaard(Spring Spring) "Opening and Closing a Map Sounds" / 위키미디어 공용: Doitashimashite "Holga shuttersound". 다듬은 방법은 `tools/sfx_sound.py`(발소리는 어른 신발이라 +1~2반음 높이고 낮은 소리를 덜었다) | CC0 1.0 또는 공용 도메인. 출처 표시 의무 없음, 감사로 적는다 |
+
+- 라이선스 확인(2026-12-02, 환경음·효과음): 모두 CC0 1.0 또는 공용 도메인, 상업 사용 가능. 각 페이지·묶음의 라이선스 글에 AI 관련 사용 금지 조항 없음. CC-BY·SA·NC 소리는 쓰지 않았다.
+- 아직 임시 소리: 하늘이 발톱 `sfx_dog_claw`(맞는 무료 녹음을 못 찾았다), 미니게임에서 코드로 만드는 피리·헛바람·연줄·물방울 소리.
 
 ## 그림
 

@@ -505,7 +505,8 @@ def main() -> int:
             continue
         save_ogg(name, fn(np.random.default_rng(sum(map(ord, name)))))
     for name, x in ({} if only else make_steps(np.random.default_rng(7))).items():
-        save_ogg(name, x)
+        if name not in real:
+            save_ogg(name, x)
     return 0
 
 

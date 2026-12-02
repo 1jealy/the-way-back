@@ -8,7 +8,7 @@ const ART := "res://assets/art/placeholder/station/bg_station_%s.png"
 const LAYERS := [["sky", 420.0], ["far", 300.0], ["mid", 220.0], ["ground_01", 160.0]]
 const FADE_IN := 1.4
 const FADE_OUT := 0.7
-const AMBIENCE := "res://assets/audio/placeholder/amb_station.ogg"
+const AMBIENCE := "res://assets/audio/ambience/amb_station.ogg"
 const AMBIENCE_DB := -16.0
 
 const DIM := Color(0.92, 0.88, 0.80, 0.5)
