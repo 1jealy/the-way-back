@@ -26,6 +26,12 @@
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
 [ext_resource type="Script" path="res://scripts/game/light_motes.gd" id="motes_script"]
 [ext_resource type="Script" path="res://scripts/game/bench_sit.gd" id="sit_script"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
+[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="fx_birds"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_twinkles"]
+[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="fx_sway"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/fx_forest_clouds.png" id="fx_clouds_tex"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/fx_forest_mist.png" id="fx_mist_tex"]
 
 [node name="Forest" unique_id=2086477153 instance=ExtResource("1_tpl")]
 place_id = &"forest"
@@ -250,3 +256,42 @@ requires_flag = &"map_circle_3"
 position = Vector2(6120, 810)
 script = ExtResource("clearing_script")
 sit = NodePath("../Sit_4-3")
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky"]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_clouds_tex")
+speed = -7.0
+
+[node name="Fx_Mist" type="Node2D" parent="Layers/Hills"]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_mist_tex")
+speed = -11.0
+bob = 6.0
+bob_seconds = 17.0
+
+[node name="Fx_LeafGlints" type="Node2D" parent="Layers/Mid"]
+script = ExtResource("fx_twinkles")
+area = Rect2(0, 20, 6500, 170)
+count = 60
+color = Color(1, 0.93, 0.7, 0.65)
+size = Vector2(3, 7)
+period = Vector2(2.5, 6)
+duty = 0.3
+seed = 11
+
+[node name="Fx_Fireflies" type="Node2D" parent="Layers/Near"]
+script = ExtResource("fx_twinkles")
+area = Rect2(0, 600, 8000, 170)
+count = 26
+color = Color(0.95, 1, 0.6, 0.75)
+size = Vector2(4, 7)
+period = Vector2(3, 7)
+duty = 0.5
+wander = 28.0
+seed = 21
+
+[node name="Fx_Sway" type="Node" parent="Layers/Front"]
+script = ExtResource("fx_sway")
+amp = 5.0
+speed = 1.1
+reach = 520.0

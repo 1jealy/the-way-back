@@ -2085,21 +2085,37 @@ def prop_key() -> Image.Image:
 
 
 def prop_thicket() -> Image.Image:
-    """4-2 갈림길 끝에서 길을 막는 덤불(하윤 앞에 그린다, Gate.art). 그림 아래 가운데가 땅."""
+    """4-2 갈림길 끝에서 길을 막는 덤불(하윤 앞에 그린다, Gate.art). 그림 아래 가운데가 땅.
+    숲 덤불 벽(tools/painters/forest.py thicket_wall)과 같은 붓으로 그린다(#154)."""
+    sys.path.insert(0, str(ROOT / "tools/painters"))
+    import _brush as br
     w, h = 200, 560  # 폭 200: 벽(입구 셋 끝 +200)에 가운데를 두면 셋째 입구를 가리지 않는다
-    L = Layer(w)
+    cv = br.Canvas(w, "thicket")
     rng = random.Random("thicket")
-    for _ in range(40):
-        cx, cy, r = rng.uniform(50, w - 50), rng.uniform(140, h - 40), rng.uniform(36, 60)
-        L.ellipse((cx - r, cy - r * 0.85, cx + r, cy + r * 0.85), rgba(20, 40, 36))
-    for _ in range(30):
-        cx, cy, r = rng.uniform(40, w - 40), rng.uniform(120, h - 60), rng.uniform(20, 46)
-        L.ellipse((cx - r, cy - r * 0.8, cx + r, cy + r * 0.8), rgba(44, 82, 60))
-    for _ in range(14):  # 가시 가지
-        x0, y0 = rng.uniform(30, w - 30), rng.uniform(140, h - 40)
-        L.line([(x0, y0), (x0 + rng.uniform(-60, 60), y0 - rng.uniform(30, 80))], rgba(30, 30, 24), 4)
-    L.rect(20, h - 60, w - 20, h, rgba(20, 40, 36))
-    return L.render()[0].crop((0, 0, w, h))
+    off = H - h  # 캔버스는 높이 1080, 아래 h만 쓴다
+    mass = br.blob(w / 2, off + h * 0.74, w * 0.47, h * 0.34, 5, 0.24, 80, flat_bottom=H - 2)  # 땅에 앉은 둔덕(기둥처럼 서지 않게)
+
+    def f(xx, yy, a):
+        n = br.noise2(xx, yy, 40, 34, 77, 4)
+        c = br.mix(br.col(14, 32, 30), br.col(36, 70, 52), n[..., None])
+        return br.mix(c, br.col(84, 116, 70), (br.smooth(off + 160, off + 40, yy) * br.smooth(0.5, 0.8, n) * 0.7)[..., None])
+    cv.fill([mass], f)
+    dark, lit, thorns = [], [], []
+    for _ in range(220):
+        ang = rng.uniform(0, math.tau)
+        r = rng.uniform(0.2, 1.05)
+        px, py = w / 2 + math.cos(ang) * w * 0.47 * r, off + h * 0.74 + math.sin(ang) * h * 0.34 * r
+        if py > H - 6:
+            continue
+        lf = br.leaf(px, py, rng.uniform(12, 22), rng.uniform(0, math.tau))
+        (lit if (py < off + h * 0.55 and rng.random() < 0.3) else dark).append(lf)
+    for _ in range(7):  # 잎 사이로 비치는 가시 가지(짧게, 덩어리 안에서)
+        x0, y0 = rng.uniform(50, w - 50), rng.uniform(off + 200, H - 80)
+        thorns.append(br.tapered([(x0, y0), (x0 + rng.uniform(-24, 24), y0 - rng.uniform(20, 40))], 4, 1))
+    cv.fill(dark, br.col(26, 54, 42), 0.85)
+    cv.fill(lit, br.col(96, 130, 76), 0.9)
+    cv.fill(thorns, br.col(40, 34, 26))
+    return cv.image(grain=0).crop((0, off, w, H))
 
 
 def prop_deer() -> Image.Image:
@@ -2187,9 +2203,19 @@ def build(place_id: str) -> None:
     layers = painter_for(place_id)(width, markers)
     out = OUT_DIR / place_id
     out.mkdir(parents=True, exist_ok=True)
-    for old in out.glob(f"bg_{place_id}_*.png"):
+    for old in [*out.glob(f"bg_{place_id}_*.png"), *out.glob(f"fx_{place_id}_*.png")]:
         old.unlink()
     for name, layer in layers.items():
+        if name.startswith("fx_"):
+            # 움직이는 띠(구름·안개, #158): fx_<장소>_<이름>.png 한 장. 가로로 이어 되풀이하므로
+            # 양 끝이 맞닿게 그린다. 장소 씬의 DriftLayer가 쓴다(그림 가져오기 도구는 bg_만 넣는다).
+            img = layer.render()
+            if len(img) != 1:
+                sys.exit(f"{place_id} {name}: 움직이는 띠는 한 장({MAX_TILE_W}px 이하)이어야 한다")
+            path = out / f"fx_{place_id}_{name[3:]}.png"
+            img[0].save(path, optimize=True)
+            print(f"{path.relative_to(ROOT)}  {img[0].width}x{img[0].height}  {path.stat().st_size // 1024} KB")
+            continue
         tiles = layer.render()
         for i, tile in enumerate(tiles):
             suffix = f"_{i + 1:02d}" if len(tiles) > 1 else ""

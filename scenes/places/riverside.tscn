@@ -4,7 +4,9 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_sky.png" id="2_51hdf"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_far.png" id="3_0jycl"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_horizon.png" id="3_2ao41"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="3_ufpx7"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_mid.png" id="4_fnntt"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/fx_riverside_clouds.png" id="4_u7gyp"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_ground.png" id="5_862vo"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_hills.png" id="5_aruyk"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_props.png" id="6_sws2n"]
@@ -12,9 +14,13 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_near.png" id="7_w1di5"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_front_02.png" id="8_q62ua"]
 [ext_resource type="Script" path="res://scripts/dog/ask_spot.gd" id="9_fnntt"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/fx_riverside_mist.png" id="9_nmdxk"]
 [ext_resource type="Script" path="res://scripts/game/interactable.gd" id="10_862vo"]
+[ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="10_emwwu"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/amb_riverside.ogg" id="11_862vo"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="11_ev1qu"]
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="12_sws2n"]
+[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="17_iokv5"]
 [ext_resource type="Script" path="res://scripts/game/memory_scene.gd" id="mem_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
 [ext_resource type="Script" path="res://scripts/game/water_reflection.gd" id="reflection_script"]
@@ -33,6 +39,11 @@ footstep_surface = &"pebble"
 [node name="bg_riverside_sky" type="Sprite2D" parent="Layers/Sky/Art" index="0" unique_id=358864750]
 texture = ExtResource("2_51hdf")
 centered = false
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" index="1" unique_id=1359758516]
+script = ExtResource("3_ufpx7")
+texture = ExtResource("4_u7gyp")
+speed = -7.0
 
 [node name="Art" type="Node2D" parent="Layers/Horizon" index="0" unique_id=848619168]
 
@@ -58,6 +69,79 @@ centered = false
 texture = ExtResource("4_fnntt")
 centered = false
 
+[node name="Fx_Mist" type="Node2D" parent="Layers/Mid" index="1" unique_id=613090229]
+script = ExtResource("3_ufpx7")
+texture = ExtResource("9_nmdxk")
+speed = -5.0
+y = 606.0
+bob = 4.0
+
+[node name="Fx_MillSmoke" type="Node2D" parent="Layers/Mid" index="2" unique_id=406276757]
+position = Vector2(3431, 458)
+script = ExtResource("10_emwwu")
+rate = 1.1
+rise = 16.0
+drift = -9.0
+life = 9.0
+size = Vector2(6, 30)
+color = Color(0.74, 0.74, 0.86, 0.32)
+
+[node name="Fx_MillWindows" type="Node2D" parent="Layers/Mid" index="3" unique_id=327812702]
+script = ExtResource("11_ev1qu")
+area = Rect2(3330, 584, 120, 0)
+count = 3
+color = Color(1, 0.72, 0.4, 0.38)
+mode = "glow"
+size = Vector2(26, 34)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.55
+seed = 11
+
+[node name="Fx_MillLamp" type="Node2D" parent="Layers/Mid" index="4" unique_id=1319531474]
+script = ExtResource("11_ev1qu")
+area = Rect2(3421, 616, 0, 0)
+count = 1
+color = Color(1, 0.78, 0.45, 0.5)
+mode = "glow"
+size = Vector2(36, 36)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.7
+seed = 12
+
+[node name="Fx_GlowGlints" type="Node2D" parent="Layers/Mid" index="5" unique_id=1418430420]
+script = ExtResource("11_ev1qu")
+area = Rect2(1300, 660, 500, 150)
+count = 40
+color = Color(1, 0.86, 0.72, 0.75)
+mode = "streak"
+size = Vector2(10, 34)
+period = Vector2(1.2, 3)
+duty = 0.4
+seed = 13
+
+[node name="Fx_MoonGlints" type="Node2D" parent="Layers/Mid" index="6" unique_id=1178443588]
+script = ExtResource("11_ev1qu")
+area = Rect2(4300, 660, 300, 170)
+count = 34
+color = Color(0.92, 0.95, 1, 0.8)
+mode = "streak"
+size = Vector2(10, 30)
+period = Vector2(1, 2.6)
+duty = 0.4
+seed = 14
+
+[node name="Fx_WindowGlints" type="Node2D" parent="Layers/Mid" index="7" unique_id=1554210484]
+script = ExtResource("11_ev1qu")
+area = Rect2(3310, 660, 140, 90)
+count = 10
+color = Color(1, 0.82, 0.55, 0.8)
+mode = "streak"
+size = Vector2(8, 22)
+period = Vector2(0.9, 2)
+seed = 15
+
 [node name="Art" type="Node2D" parent="Layers/Near" index="0" unique_id=1896047783]
 
 [node name="bg_riverside_near" type="Sprite2D" parent="Layers/Near/Art" index="0" unique_id=711602983]
@@ -70,11 +154,44 @@ centered = false
 texture = ExtResource("5_862vo")
 centered = false
 
+[node name="Fx_ShallowGlints" type="Node2D" parent="Layers/Ground" index="1" unique_id=1710140572]
+script = ExtResource("11_ev1qu")
+area = Rect2(1660, 802, 700, 74)
+count = 26
+color = Color(1, 0.88, 0.78, 0.7)
+mode = "streak"
+size = Vector2(12, 40)
+period = Vector2(1.4, 3.2)
+duty = 0.4
+seed = 17
+
+[node name="Fx_MoonPath" type="Node2D" parent="Layers/Ground" index="2" unique_id=1376370824]
+script = ExtResource("11_ev1qu")
+area = Rect2(6660, 884, 600, 190)
+count = 44
+color = Color(0.9, 0.94, 1, 0.85)
+mode = "streak"
+size = Vector2(16, 60)
+period = Vector2(1, 2.8)
+duty = 0.4
+seed = 18
+
 [node name="Art" type="Node2D" parent="Layers/Props" index="0" unique_id=1230112573]
 
 [node name="bg_riverside_props" type="Sprite2D" parent="Layers/Props/Art" index="0" unique_id=158951649]
 texture = ExtResource("6_sws2n")
 centered = false
+
+[node name="Fx_Fireflies" type="Node2D" parent="Layers/Props" index="1" unique_id=693836890]
+script = ExtResource("11_ev1qu")
+area = Rect2(0, 600, 7680, 190)
+count = 60
+color = Color(0.82, 1, 0.55, 0.85)
+size = Vector2(4, 8)
+period = Vector2(2.2, 5)
+duty = 0.5
+wander = 22.0
+seed = 16
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=60158465]
 
@@ -86,6 +203,13 @@ centered = false
 position = Vector2(4568, 0)
 texture = ExtResource("8_q62ua")
 centered = false
+
+[node name="Fx_Sway" type="Node" parent="Layers/Front" index="1" unique_id=1711925200]
+script = ExtResource("17_iokv5")
+amp = 7.0
+speed = 1.1
+wavelength = 300.0
+reach = 460.0
 
 [node name="5-1" type="Marker2D" parent="Markers" index="0" unique_id=557079851]
 position = Vector2(840, 810)
@@ -160,6 +284,7 @@ position = Vector2(6390, 810)
 script = ExtResource("skip_script")
 hop_lengths = PackedFloat32Array(210, 150, 110, 80, 60)
 hop_heights = PackedFloat32Array(70, 46, 30, 20, 12)
+phrase_id = &"riverside"
 
 [node name="AskSpot_5-4_Pebble" type="Area2D" parent="." index="14" unique_id=1050095152]
 position = Vector2(6050, 810)

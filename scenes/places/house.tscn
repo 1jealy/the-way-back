@@ -18,6 +18,11 @@
 [ext_resource type="Script" path="res://scripts/game/opening.gd" id="opening_script"]
 [ext_resource type="Script" path="res://scripts/game/funeral_portraits.gd" id="portraits_script"]
 [ext_resource type="Script" path="res://scripts/game/shake_drop.gd" id="shake_script"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
+[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="fx_birds"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_twinkles"]
+[ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="fx_smoke"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/house/fx_house_clouds.png" id="fx_clouds_tex"]
 
 [node name="House" unique_id=721323629 instance=ExtResource("1_tpl")]
 place_id = &"house"
@@ -161,3 +166,58 @@ script = ExtResource("opening_script")
 [node name="Portraits_1-2" type="Node2D" parent="." index="12" unique_id=1776216442]
 position = Vector2(1340, 810)
 script = ExtResource("portraits_script")
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky"]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_clouds_tex")
+speed = -9.0
+
+[node name="Fx_Birds" type="Node2D" parent="Layers/Sky"]
+script = ExtResource("fx_birds")
+interval = Vector2(10, 22)
+y_range = Vector2(120, 360)
+color = Color(0.32, 0.24, 0.24, 0.7)
+first_delay = 4.0
+
+[node name="Fx_Smoke" type="Node2D" parent="Layers/Mid"]
+position = Vector2(3867, 452)
+script = ExtResource("fx_smoke")
+rate = 2.6
+rise = 20.0
+drift = -16.0
+life = 9.0
+size = Vector2(10, 52)
+color = Color(1, 0.98, 0.95, 0.8)
+
+[node name="Fx_Embers" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_twinkles")
+area = Rect2(1290, 770, 100, 12)
+count = 3
+color = Color(1, 0.5, 0.22, 0.3)
+mode = "glow"
+size = Vector2(46, 72)
+period = Vector2(2.4, 4.2)
+duty = 1.0
+flicker = 0.8
+
+[node name="Fx_CandleL" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_twinkles")
+area = Rect2(1190, 526, 0, 0)
+count = 1
+color = Color(1, 0.78, 0.45, 0.4)
+mode = "glow"
+size = Vector2(26, 26)
+duty = 1.0
+flicker = 0.6
+seed = 2
+
+[node name="Fx_CandleR" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_twinkles")
+area = Rect2(1490, 526, 0, 0)
+count = 1
+color = Color(1, 0.78, 0.45, 0.4)
+mode = "glow"
+size = Vector2(26, 26)
+duty = 1.0
+flicker = 0.6
+seed = 5

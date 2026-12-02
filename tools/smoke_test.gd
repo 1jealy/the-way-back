@@ -149,6 +149,7 @@ func _run() -> void:
 	await _hold(&"move_right", 2.0)
 	await _wait(1.2)
 	_check(state.current_place == &"ferry", "나루터는 끝이라 그 자리에 머문다")
+	await _check_fx()
 
 	if _failures == 0:
 		print("스모크 검사 통과")
@@ -496,3 +497,37 @@ func _check_audio(main: Node) -> void:
 	_check(lib.ok(), "소리가 규칙과 장소 씬에 맞다 (아니면 tools/audio_import.gd를 돌린다)")
 	var amb: AudioStreamPlayer = main.current_place().get_node_or_null("Sound/Ambience")
 	_check(amb != null and amb.playing, "장소에 들어오면 환경음이 돈다")
+
+
+## 움직이는 배경(#158): 장소마다 scripts/fx/ 부품이 실제로 움직이는지 본다.
+## 구름 띠는 흐르고, 흔들리는 층은 Art 조각에 재질이 걸리고, 반짝이·새·연기는 돈다.
+func _check_fx() -> void:
+	var drifts := 0
+	for file in DirAccess.get_files_at("res://scenes/places"):
+		if not file.ends_with(".tscn") or file == "place_template.tscn":
+			continue
+		var place: Node2D = load("res://scenes/places/" + file).instantiate()
+		place.position.y = 100000.0  # 끝 지점·막는 벽이 하윤을 건드리지 않게 멀리
+		root.add_child(place)
+		var parts: Array = []
+		for n in place.find_children("*", "", true, false):
+			if _script_path(n).begins_with("res://scripts/fx/"):
+				parts.append({"node": n, "before": n.get("offset")})
+		await _wait(0.4)
+		for q in parts:
+			var n: Node = q.node
+			var what := "%s %s" % [file.get_basename(), n.name]
+			match _script_path(n).get_file():
+				"drift_layer.gd":
+					drifts += 1
+					_check(n.texture != null, what + ": 움직이는 띠에 그림이 있다")
+					if n.texture != null and n.speed != 0.0:
+						_check(not is_equal_approx(n.offset, q.before), what + ": 띠가 흐른다")
+				"layer_sway.gd":
+					_check(not n.materials.is_empty(), what + ": 흔들리는 층의 그림에 재질이 걸렸다")
+				"twinkles.gd":
+					_check(n._pts.size() == n.count, what + ": 반짝이 점이 다 있다")
+		place.queue_free()
+		await _wait(0.05)
+	_check(drifts > 0, "흐르는 구름·안개 띠가 하나 이상 있다")
+

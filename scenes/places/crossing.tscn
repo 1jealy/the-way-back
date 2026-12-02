@@ -13,6 +13,10 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/bg_crossing_front_01.png" id="7_7cx6f"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/bg_crossing_front_02.png" id="8_owuat"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/amb_crossing.ogg" id="11_8slwj"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_tw"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_clouds.png" id="fx_tex_clouds"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_mist.png" id="fx_tex_mist"]
 
 [node name="Crossing" unique_id=2130968916 instance=ExtResource("1_tpl")]
 place_id = &"crossing"
@@ -89,3 +93,55 @@ script = ExtResource("2_ride")
 [node name="Ambience" type="AudioStreamPlayer" parent="Sound" index="0" unique_id=1795031172]
 stream = ExtResource("11_8slwj")
 autoplay = true
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky"]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_clouds")
+speed = -7.0
+
+[node name="Fx_MistFar" type="Node2D" parent="Layers/Far"]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_mist")
+speed = -9.0
+y = -50.0
+bob = 3.0
+tint = Color(1, 1, 1, 0.8)
+
+[node name="Fx_Mist" type="Node2D" parent="Layers/Mid"]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_mist")
+speed = -15.0
+bob = 5.0
+
+[node name="Fx_Glints" type="Node2D" parent="Layers/Mid"]
+script = ExtResource("fx_tw")
+area = Rect2(4150, 700, 1200, 330)
+count = 90
+color = Color(1, 0.97, 0.86, 0.85)
+mode = "streak"
+size = Vector2(10, 40)
+period = Vector2(1.2, 3.2)
+duty = 0.35
+seed = 51
+
+[node name="Fx_GlintsNear" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("fx_tw")
+area = Rect2(6150, 850, 1550, 220)
+count = 60
+color = Color(1, 0.96, 0.84, 0.8)
+mode = "streak"
+size = Vector2(16, 52)
+period = Vector2(1.4, 3.4)
+duty = 0.3
+seed = 52
+
+[node name="Fx_GlintsWide" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("fx_tw")
+area = Rect2(0, 850, 7680, 220)
+count = 120
+color = Color(1, 1, 0.96, 0.45)
+mode = "streak"
+size = Vector2(10, 30)
+period = Vector2(2, 5)
+duty = 0.25
+seed = 53

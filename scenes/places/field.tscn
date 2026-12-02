@@ -25,6 +25,34 @@
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
 [ext_resource type="Script" path="res://scripts/game/tractor_pass.gd" id="tractor_script"]
 [ext_resource type="Script" path="res://scripts/game/grass_field.gd" id="grass_script"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="3_k1rvr"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/fx_field_wisps.png" id="4_0magg"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/fx_field_clouds.png" id="5_6iqol"]
+[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="6_cm4ft"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_sails.png" id="10_drh65"]
+[ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="11_1h1os"]
+[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="21_50qao"]
+
+[sub_resource type="Animation" id="Animation_k1rvr"]
+length = 16.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Fx_WindmillSails:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 16),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, -6.283185307179586]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_0magg"]
+_data = {
+&"spin": SubResource("Animation_k1rvr")
+}
 
 [node name="Field" unique_id=1157741106 instance=ExtResource("1_tpl")]
 place_id = &"field"
@@ -282,3 +310,60 @@ push_radius = 120.0
 push_px = 50.0
 front_push = 0.55
 seed_text = "deep"
+
+[node name="Fx_Wisps" type="Node2D" parent="Layers/Sky" unique_id=1737855619]
+script = ExtResource("3_k1rvr")
+texture = ExtResource("4_0magg")
+speed = -4.0
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" unique_id=584069513]
+script = ExtResource("3_k1rvr")
+texture = ExtResource("5_6iqol")
+speed = -9.0
+
+[node name="Fx_Birds" type="Node2D" parent="Layers/Sky" unique_id=1694985317]
+script = ExtResource("6_cm4ft")
+interval = Vector2(10, 22)
+y_range = Vector2(180, 430)
+color = Color(0.36, 0.28, 0.34, 0.75)
+first_delay = 4.0
+
+[node name="Fx_WindmillSails" type="Sprite2D" parent="Layers/Hills" unique_id=1593738681]
+position = Vector2(2640, 445)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("10_drh65")
+
+[node name="Fx_WindmillSailsSpin" type="AnimationPlayer" parent="Layers/Hills" unique_id=142673908]
+libraries/ = SubResource("AnimationLibrary_0magg")
+autoplay = &"spin"
+
+[node name="Fx_Smoke_Farm1" type="Node2D" parent="Layers/Hills" unique_id=1918784741]
+position = Vector2(2164, 513)
+script = ExtResource("11_1h1os")
+rate = 0.9
+rise = 9.0
+drift = -6.0
+life = 9.0
+size = Vector2(3, 16)
+color = Color(0.94, 0.88, 0.84, 0.4)
+seed = 11
+
+[node name="Fx_Smoke_Farm2" type="Node2D" parent="Layers/Hills" unique_id=1956899563]
+position = Vector2(4279, 536)
+script = ExtResource("11_1h1os")
+rate = 0.9
+rise = 9.0
+drift = -6.0
+life = 9.0
+size = Vector2(3, 16)
+color = Color(0.94, 0.88, 0.84, 0.4)
+seed = 12
+
+[node name="Fx_Sway" type="Node" parent="Layers/Front" unique_id=414639585]
+script = ExtResource("21_50qao")
+amp = 9.0
+speed = 1.1
+wavelength = 320.0
+root_y = 1110.0
+reach = 380.0
+lean = 0.3
