@@ -24,6 +24,10 @@
 [ext_resource type="Script" path="res://scripts/game/bridge_whistle.gd" id="bridge_whistle_script"]
 [ext_resource type="Script" path="res://scripts/game/keepsake.gd" id="keepsake_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
+[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
 
 [node name="Bridge" unique_id=943413289 instance=ExtResource("1_tpl")]
 place_id = &"bridge"
@@ -256,3 +260,76 @@ art_offset = Vector2(0, -16)
 art_rotation = -10.0
 prompt = "호루라기 줍기"
 lines = PackedStringArray()
+
+[node name="Fx_Ripples" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("fx_rings")
+area = Rect2(4500, 975, 3100, 90)
+interval = Vector2(1.4, 3.2)
+color = Color(0.86, 0.8, 0.95, 0.4)
+max_radius = 40.0
+flatten = 0.22
+fish = 0.12
+seed = 61
+
+[node name="Fx_Moths1" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(4600, 462, 100, 90)
+count = 3
+kind = "moth"
+color = Color(1, 0.93, 0.8, 1)
+size = 4.0
+speed = 46.0
+seed = 62
+
+[node name="Fx_Moths2" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(6696, 492, 90, 80)
+count = 2
+kind = "moth"
+color = Color(1, 0.93, 0.8, 1)
+size = 4.0
+speed = 42.0
+seed = 63
+
+[node name="Fx_Leaves" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_leaves")
+area = Rect2(4300, 380, 3300, 200)
+ground_y = 806.0
+rate = 0.35
+colors = Array[Color]([Color(0.56, 0.42, 0.38, 1), Color(0.68, 0.5, 0.4, 1), Color(0.46, 0.38, 0.42, 1)])
+fall = 30.0
+wind = -18.0
+seed = 64
+
+[node name="Fx_Sign" type="Node2D" parent="Layers/Props"]
+position = Vector2(7030, 608)
+script = ExtResource("fx_swing")
+amp = 5.0
+period = 2.8
+lean = -3.0
+gust = 0.7
+seed = 65
+
+[node name="Chains" type="Line2D" parent="Layers/Props/Fx_Sign"]
+points = PackedVector2Array(-22, 0, -22, 18, 22, 18, 22, 0)
+width = 2.0
+default_color = Color(0.32, 0.28, 0.34, 1)
+
+[node name="Board" type="Polygon2D" parent="Layers/Props/Fx_Sign"]
+color = Color(0.2, 0.16, 0.22, 1)
+polygon = PackedVector2Array(-34, 16, 34, 18, 33, 54, -35, 52)
+
+[node name="Lit" type="Line2D" parent="Layers/Props/Fx_Sign"]
+points = PackedVector2Array(-34, 17, 34, 19, 33, 54)
+width = 2.0
+default_color = Color(0.82, 0.58, 0.52, 0.7)
+
+[node name="Paint1" type="Line2D" parent="Layers/Props/Fx_Sign"]
+points = PackedVector2Array(-24, 30, -4, 30.5, 10, 30)
+width = 3.0
+default_color = Color(0.46, 0.38, 0.44, 0.55)
+
+[node name="Paint2" type="Line2D" parent="Layers/Props/Fx_Sign"]
+points = PackedVector2Array(-14, 41, 6, 41.5, 22, 41)
+width = 3.0
+default_color = Color(0.46, 0.38, 0.44, 0.45)

@@ -414,15 +414,59 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     def shore_y(x):
         return float(np.interp(x, wxs[::-1], wys[::-1]))
     def bank_col(xx, yy, a):
+        # 흙 둑(#163 — 평평한 어두운 덩어리였다): 윗길은 밟혀 밝고, 그 아래로 흙 켜(가로 결)와 뿌리 그늘,
+        # 물에 가까울수록 젖어 어둡다. 등불 쪽은 따뜻하게 물든다.
         n = br.noise2(xx, yy, 50, 16, 82, 3)
-        c = mix(col(34, 32, 54), col(52, 46, 70), n[..., None])
-        path = smooth(798, 806, yy) * smooth(852, 842, yy)
-        c = mix(c, col(84, 74, 92), path[..., None] * 0.7)
+        grain = br.noise2(xx, yy, 140, 3.5, 84, 2)            # 흙 켜: 가로로 긴 결
+        clod = br.noise2(xx, yy, 14, 10, 85, 2)               # 흙덩이
+        c = mix(col(40, 36, 58), col(66, 56, 80), n[..., None])
+        c = mix(c, col(86, 70, 84), (smooth(0.58, 0.8, grain) * 0.55)[..., None])
+        c = mix(c, col(26, 24, 42), (smooth(0.62, 0.8, clod) * smooth(830, 870, yy) * 0.5)[..., None])
+        path = smooth(796, 802, yy) * smooth(846, 836, yy)
+        worn = br.noise2(xx, yy, 60, 6, 86, 2)
+        c = mix(c, mix(col(104, 92, 108), col(130, 116, 124), worn[..., None]), path[..., None] * 0.75)
+        rut = path * smooth(0.55, 0.7, br.noise2(xx, yy, 90, 2.2, 87, 2)) * 0.35   # 밟힌 자국
+        c = mix(c, col(58, 50, 70), rut[..., None])
         rim = smooth(800, 792, yy)[..., None]
-        c = mix(c, mix(col(150, 124, 150), GLOW, 0.3), rim * 0.6)
-        c = mix(c, col(22, 22, 40), smooth(880, 950, yy)[..., None] * 0.5)
+        c = mix(c, mix(col(160, 132, 150), GLOW, 0.35), rim * 0.7)
+        lampk = (np.exp(-((xx - echo_x - 40) / 360) ** 2) * smooth(880, 800, yy))[..., None]
+        c = mix(c, mix(c, LAMP, 0.6), lampk * 0.45)
+        c = mix(c, col(20, 22, 40), smooth(870, 948, yy)[..., None] * 0.55)
         return c
     cv.fill([bank], bank_col)
+    # 물가 진흙: 물에 닿는 띠가 젖어 하늘(노을빛 안개)을 비춘다. 물선을 따라 위로 갈수록 옅어진다.
+    mxs = np.arange(bank_top + 40, w + 30, 8)
+    mtop = [shore_y(x) - 22 - 6 * br.fbm1(np.array([x]), 89, 80, 2)[0] for x in mxs]
+    mud = list(zip(mxs.tolist(), mtop)) + [(x, shore_y(x) + 2) for x in mxs[::-1]]
+
+    def mud_f(xx, yy, a):
+        sy = np.interp(xx, wxs[::-1], wys[::-1])
+        t = smooth(sy - 24, sy, yy)
+        c = mix(col(40, 38, 64), mix(col(150, 130, 162), GLOW, 0.25), (t ** 2 * 0.6)[..., None])
+        return c, (0.25 + 0.65 * t) * smooth(bank_top + 40, bank_top + 160, xx)
+    cv.fill([mud], mud_f, blur=2.5)
+    # 둑 흙 속 잔돌과 뿌리, 길 위 잔돌(위쪽이 노을을 받는다)
+    pebs, peb_lit, roots = [], [], []
+    for _ in range(int((w - bank_top) / 9)):
+        px = rng.uniform(bank_top, w)
+        top_y = 806
+        py = rng.uniform(top_y, shore_y(px) - 18)
+        r = rng.uniform(2.5, 7) * (0.7 + (py - 800) / 220)
+        pebs.append(br.blob(px, py, r * 1.3, r * 0.75, rng.randint(0, 9999), 0.2, 14))
+        if py < 846 or rng.random() < 0.3:
+            peb_lit.append(br.blob(px - r * 0.2, py - r * 0.4, r * 0.8, r * 0.25, rng.randint(0, 9999), 0.1, 10))
+    for _ in range(int((w - bank_top) / 140)):
+        rx0 = rng.uniform(bank_top + 100, w)
+        ry0 = rng.uniform(850, 900)
+        pts = [(rx0 + 14 * t + rng.uniform(-3, 3), ry0 + 40 * t) for t in np.linspace(0, 1, 6)]
+        roots.append(br.tapered(pts, 3.2, 0.6))
+    cv.fill(pebs, lambda xx, yy, a: mix(col(70, 64, 88), col(46, 42, 64), smooth(810, 900, yy)[..., None]))
+    cv.fill(peb_lit, mix(col(170, 150, 170), GLOW, 0.3), 0.6)
+    cv.fill(roots, col(30, 26, 40), 0.7)
+    # 길 위 웅덩이 하나: 등불을 비춘다
+    pdx = echo_x + 520
+    cv.fill([br.blob(pdx, 822, 90, 9, 88, 0.25, 48)], col(60, 56, 92), 0.9, blur=1)
+    cv.fill([br.blob(pdx - 10, 821, 60, 4, 89, 0.3, 32)], mix(LAMP, GLOW, 0.4), 0.45, blur=2)
     # 물가 선과 등불이 물에 비친 빛
     edge = [br.tapered([(x, shore_y(x) - 2), (x + 60, shore_y(x + 60) - 2)], 3, 3) for x in np.arange(bank_top + 120, w, 60)]
     cv.fill(edge, mix(col(120, 110, 160), GLOW, 0.3), 0.45)
@@ -464,6 +508,24 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill(stones, col(62, 58, 80))
     cv.fill(blades, col(30, 34, 50))
     cv.fill(tips, mix(col(180, 160, 190), GLOW, 0.4), 0.7)
+    # 길가 들꽃(밤이라 하얗고 작게) — 무리 지어
+    flowers = []
+    for _ in range(int((w - bank_top) / 260)):
+        fx0 = rng.uniform(bank_top + 80, w)
+        for _ in range(rng.randint(4, 9)):
+            fxp, fyp = fx0 + rng.gauss(0, 22), rng.uniform(780, 800)
+            flowers.append(br.tapered([(fxp, fyp + 14), (fxp + rng.uniform(-3, 2), fyp)], 1.4, 0.6))
+            flowers.append(br.blob(fxp, fyp, 2.4, 2.0, rng.randint(0, 9999), 0.1, 10))
+    cv.fill(flowers, col(222, 214, 232), 0.85)
+    # 철판 이음매에 난 풀(사람이 안 다닌 지 오래)
+    deck_grass = []
+    for sx in np.arange(60, break_x - 200, 120):
+        if rng.random() < 0.55:
+            for _ in range(rng.randint(3, 7)):
+                bx = sx + rng.uniform(-6, 6)
+                hh = rng.uniform(8, 22)
+                deck_grass.append(br.tapered([(bx, 798), (bx + rng.uniform(-8, 2), 798 - hh)], 2.2, 0.4))
+    cv.fill(deck_grass, lambda xx, yy, a: toward_fog(mix(col(52, 58, 60), mix(col(150, 140, 130), GLOW, 0.3), smooth(796, 780, yy)[..., None] * 0.8), xx))
     # 메아리 자리 등불이 강둑 길에 떨어뜨린 빛
     cv.fill([br.blob(echo_x + 40, 812, 260, 26, 14, 0.25)], LAMP, 0.28, blur=18)
     mist_band(cv, 860, 70, 0.22, 8, x0=bank_top + 400, x1=w + 200)
@@ -526,6 +588,51 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         lamp_glow(cv, lxp + 46 * s, 798 - 290 * s, 220 * s, 0.9, int(lxp))
         cv.fill([br.blob(lxp + 46 * s, 798 - 292 * s, 7 * s, 6 * s, int(lxp) + 3, 0.05, 16)], col(255, 236, 190), 1.0)
         cv.fill([[(lxp + 38 * s, 798 - 292 * s), (lxp + 54 * s, 798 - 292 * s), (lxp + 140 * s, 800), (lxp - 50 * s, 800)]], LAMP, 0.08, blur=20)
+    # 철교 위 녹슨 신호기(#163): 철판 가에 선 가는 기둥, 사다리, 꺼진 둥근 신호등 둘. 안개 쪽이라 반쯤 녹는다.
+    sgx = 1460.0
+    sig = [br.tapered([(sgx, 798), (sgx, 520)], 9, 7),
+           [(sgx - 26, 520), (sgx + 26, 520), (sgx + 26, 600), (sgx - 26, 600)],          # 신호판
+           br.tapered([(sgx - 30, 518), (sgx + 30, 518)], 4, 4)]
+    ladder = [br.tapered([(sgx + 12, 798), (sgx + 12, 610)], 2.4, 2.4), br.tapered([(sgx + 26, 798), (sgx + 26, 610)], 2.4, 2.4)]
+    for ly in np.arange(620, 796, 18):
+        ladder.append(br.tapered([(sgx + 12, ly), (sgx + 26, ly)], 2, 2))
+    cv.fill(sig + ladder, lambda xx, yy, a: toward_fog(mix(col(40, 28, 34), col(84, 50, 44), br.noise2(xx, yy, 8, 20, 95, 2)[..., None]), xx))
+    for k, (lyy, lc) in enumerate(((542, col(120, 40, 36)), (578, col(70, 76, 54)))):
+        cv.fill([br.blob(sgx, lyy, 11, 11, 96 + k, 0.04, 24)], lc)
+        cv.fill([br.blob(sgx - 3, lyy - 4, 4, 3, 98 + k, 0.1, 12)], mix(lc, GLOW_HOT, 0.6), 0.6)
+    cv.fill([member([(sgx + 9, 520), (sgx + 9, 796)], 2.5)], lambda xx, yy, a: (toward_fog(mix(RUST_LIT, GLOW, 0.35), xx), 0.7))
+    # 철판 위에 버려진 낡은 등(꺼짐, 옆으로 쓰러짐)
+    llx = 2380.0
+    cv.fill([[(llx - 16, 796), (llx + 16, 796), (llx + 13, 774), (llx - 13, 774)],
+             br.tapered([(llx - 10, 774), (llx, 764), (llx + 10, 774)], 3, 3)], col(46, 34, 38))
+    cv.fill([[(llx - 9, 792), (llx + 9, 792), (llx + 8, 778), (llx - 8, 778)]], col(110, 96, 110), 0.7)  # 흐린 유리
+    cv.fill([member([(llx + 14, 794), (llx + 14, 776)], 2)], mix(RUST_LIT, GLOW, 0.4), 0.7)
+    # 강둑 끊긴 철망: 기울어진 말뚝과 늘어진 철사(바람에 흔들릴 것 같은)
+    fence_posts, wires = [], []
+    fx0 = echo_x + 700
+    posts = [(fx0 + i * 210, rng.uniform(-9, 7)) for i in range(5)]
+    for i, (px, tilt) in enumerate(posts):
+        if i == 3:
+            tilt = -24  # 하나는 크게 기울었다
+        top = (px + math.sin(math.radians(tilt)) * 120, 800 - math.cos(math.radians(tilt)) * 120)
+        fence_posts.append(br.tapered([(px, 804), top], 8, 6))
+        posts[i] = (px, tilt, top)
+    for k, dy in enumerate((0.25, 0.6)):
+        for i in range(len(posts) - 1):
+            if i == 2 and k == 0:
+                continue  # 끊긴 칸
+            (ax, _, at), (bx2, _, bt) = posts[i], posts[i + 1]
+            pa_ = (ax + (at[0] - ax) * (1 - dy), 804 + (at[1] - 804) * (1 - dy))
+            pb_ = (bx2 + (bt[0] - bx2) * (1 - dy), 804 + (bt[1] - 804) * (1 - dy))
+            mids = [(pa_[0] + (pb_[0] - pa_[0]) * t, pa_[1] + (pb_[1] - pa_[1]) * t + math.sin(t * math.pi) * 14) for t in np.linspace(0, 1, 12)]
+            wires.append(br.tapered(mids, 1.4, 1.4))
+    (ax, _, at) = posts[2]
+    wires.append(br.tapered([(at[0], at[1] + 18), (at[0] + 50, at[1] + 70), (at[0] + 70, 800)], 1.4, 1.2))  # 끊겨 늘어진 철사
+    cv.fill(fence_posts, col(36, 30, 42))
+    cv.fill(wires, mix(col(90, 80, 96), GLOW, 0.2), 0.8)
+    # 안개 속 표지판 기둥(판은 장소 씬 Fx_Sign이 매달아 흔든다)
+    spx = echo_x + 2380
+    cv.fill([br.tapered([(spx, 804), (spx + 2, 600)], 9, 7), br.tapered([(spx - 4, 606), (spx + 70, 606)], 5, 5)], col(34, 28, 40))
     # 강둑 갈대: 이삭이 노을에 빛난다
     reeds, heads = [], []
     x = bank_top + 160

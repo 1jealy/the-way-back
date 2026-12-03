@@ -791,6 +791,60 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill([br.tapered([(bx + 168, 806), (bx + 166, 760), (bx + 165, 700)], 12, 9)], col(70, 56, 52))
     rope = [(bx + 110 + 56 * t, 776 - 60 * t + 18 * math.sin(t * math.pi)) for t in np.linspace(0, 1, 10)]
     cv.fill([br.tapered(rope, 2.6, 2.0)], col(176, 156, 136))
+    # 물가 살림살이(#163): 하윤 뒤 길가에 작게. 게임 자리(5-2 물가, 5-3 물길, 조약돌 6050, 여울 6390)는 피한다.
+    wood, wood_lit = col(66, 54, 58), col(176, 150, 140)
+    # 꽂아 둔 낚싯대와 양동이(5-1 쪽)
+    fx_ = 640.0
+    cv.fill([br.tapered([(fx_, 806), (fx_ - 70, 700), (fx_ - 170, 588)], 5, 1.6)], wood)
+    line = [(fx_ - 170 + 6 * t, 588 + 200 * t * t + 10 * math.sin(t * 3)) for t in np.linspace(0, 1, 14)]
+    cv.fill([br.tapered(line, 1.0, 1.0)], col(190, 196, 220), 0.55)
+    cv.fill([br.blob(fx_ - 160, 790, 3, 2.4, 41, 0.1, 10)], col(220, 90, 70))  # 찌
+    bx_, by_ = 700.0, 806.0
+    bucket = [(bx_ - 18, by_ - 34), (bx_ + 18, by_ - 34), (bx_ + 14, by_), (bx_ - 14, by_)]
+    cv.fill([bucket], lambda xx, yy, a: mix(col(86, 96, 120), col(40, 46, 70), smooth(bx_ - 18, bx_ + 18, xx)[..., None] * 0.7))
+    cv.fill([[(bx_ - 19, by_ - 36), (bx_ + 19, by_ - 36), (bx_ + 19, by_ - 31), (bx_ - 19, by_ - 31)]], col(150, 158, 188))
+    cv.fill([br.tapered([(bx_ - 16, by_ - 34), (bx_ - 8, by_ - 52), (bx_ + 8, by_ - 52), (bx_ + 16, by_ - 34)], 1.6, 1.6)], col(130, 136, 164))
+    # 조약돌 탑(누가 쌓아 둔 돌 네 개)
+    cx_ = 1420.0
+    y = 806.0
+    for k, (rw, rh) in enumerate(((26, 11), (21, 9), (16, 8), (10, 7))):
+        rock(cv, rng, cx_ + rng.uniform(-3, 3), y, rw, rh * 1.6, col(80, 84, 110), col(184, 182, 206), wet=0.1)
+        y -= rh * 1.55
+    # 말뚝과 감긴 밧줄(5-2와 물길 사이)
+    mx_ = 2960.0
+    cv.fill([br.tapered([(mx_, 808), (mx_ + 2, 730)], 13, 11)], wood)
+    cv.fill([br.tapered([(mx_ + 5, 806), (mx_ + 6, 732)], 3, 3)], wood_lit, 0.5)
+    coils = [br.tapered([(mx_ - 30 + 60 * t, 802 - 6 * math.sin(t * math.pi) - k * 4) for t in np.linspace(0, 1, 10)], 3.2, 3.2) for k in range(3)]
+    coils.append(br.tapered([(mx_ - 6, 790), (mx_ - 2, 760), (mx_ + 4, 754)], 3, 3))
+    cv.fill(coils, col(170, 150, 128))
+    # 이끼 바위 위 개구리(5-4 앞 큰 바위)
+    fgx, fgy = 5440.0, 705.0
+    frog = [br.blob(fgx, fgy, 15, 9, 51, 0.08, 24), br.blob(fgx + 12, fgy - 7, 8, 6, 52, 0.08, 18),
+            br.blob(fgx - 10, fgy + 5, 9, 4, 53, 0.1, 14)]
+    cv.fill(frog, col(42, 60, 62))
+    cv.fill([br.blob(fgx + 15, fgy - 11, 2.4, 2.4, 54, 0.05, 10)], col(220, 214, 150))
+    cv.fill([br.blob(fgx + 2, fgy - 7, 10, 2.4, 55, 0.1, 12)], col(120, 150, 150), 0.6)
+    # 말려 둔 그물(장대 둘 사이에 늘어진 그물코) — 여울 지나 끝 쪽
+    n0, n1 = 7180.0, 7440.0
+    poles = [br.tapered([(n0, 808), (n0 - 4, 640)], 8, 6), br.tapered([(n1, 808), (n1 + 3, 650)], 8, 6)]
+    cv.fill(poles, wood)
+    mesh = []
+    tops = lambda t: 646 + 60 * math.sin(t * math.pi) * 0.9
+    for k in range(9):
+        t = k / 8
+        x = n0 + (n1 - n0) * t
+        mesh.append(br.tapered([(x, tops(t)), (x + rng.uniform(-4, 4), 700 + 50 * math.sin(t * math.pi))], 1.2, 1.2))
+    for row in range(5):
+        pts = [(n0 + (n1 - n0) * t, tops(t) + row * 12 + 8 * math.sin(t * math.pi) * row / 4) for t in np.linspace(0, 1, 14)]
+        mesh.append(br.tapered(pts, 1.2, 1.2))
+    cv.fill(mesh, col(52, 56, 84), 0.8)
+    cv.fill(mesh, col(170, 172, 200), 0.25)  # 젖은 그물에 하늘빛
+    cv.fill([br.tapered([(n0, 646), (n0 + 130, 700), (n1, 652)], 2.4, 2.4)], col(70, 62, 70))
+    corks = [br.blob(n0 + (n1 - n0) * t, tops(t) + 2, 5, 3.4, 60 + k, 0.1, 12) for k, t in enumerate(np.linspace(0.1, 0.9, 6))]
+    cv.fill(corks, col(196, 140, 96))
+    # 등불 매단 굽은 장대(등은 장소 씬 Fx_Lantern이 매달아 흔든다)
+    lpx = 6960.0
+    cv.fill([br.tapered([(lpx, 808), (lpx - 6, 640), (lpx + 8, 596)], 9, 6), br.tapered([(lpx + 6, 600), (lpx + 58, 604)], 5, 4)], col(48, 42, 54))
     layers["props"] = cv.layer(0.0, 8)
 
     # ------------------------------------------------ 앞: 흐린 갈대와 물가 바위의 실루엣(하윤을 가리지 않게 듬성듬성, 5-4 물은 비운다).
