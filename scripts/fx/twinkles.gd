@@ -16,6 +16,8 @@ extends Node2D
 @export var flicker := 0.0               ## glow가 불꽃처럼 떨리는 정도(0~1)
 @export var additive := true
 @export var seed := 1
+## 하윤이 다가오면 점들이 비켜 흩어졌다 천천히 돌아온다(반딧불·나방, #164). 0이면 반응하지 않는다.
+@export var scatter_radius := 0.0
 
 var _pts: Array = []
 var _t := 0.0
@@ -38,7 +40,7 @@ func _ready() -> void:
 			"per": rng.randf_range(period.x, period.y),
 			"ph": rng.randf(),
 			"wa": rng.randf() * TAU,
-			"ws": rng.randf_range(0.15, 0.45),
+			"ws": rng.randf_range(0.15, 0.45), "off": Vector2.ZERO, "ov": Vector2.ZERO,
 		})
 
 
@@ -73,6 +75,19 @@ func brightness(i: int) -> float:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if scatter_radius > 0.0:
+		var pl := get_tree().get_first_node_in_group("player") as Node2D
+		var pp := to_local(pl.global_position + Vector2(0, -150)) if pl else Vector2(INF, INF)
+		for q in _pts:
+			var cur: Vector2 = q.p + q.off
+			var d := cur.distance_to(pp)
+			var target := Vector2.ZERO
+			if d < scatter_radius:
+				target = q.off + (cur - pp).normalized() * (scatter_radius - d)
+			# 용수철: 밀리면 빨리, 돌아올 때는 천천히
+			var k := 18.0 if target != Vector2.ZERO else 1.5
+			q.ov += ((target - q.off) * k - q.ov * 3.0) * delta
+			q.off += q.ov * delta
 	queue_redraw()
 
 
@@ -82,7 +97,7 @@ func _draw() -> void:
 		var b := brightness(i)
 		if b <= 0.01:
 			continue
-		var p: Vector2 = q.p
+		var p: Vector2 = q.p + q.off
 		if wander > 0.0:
 			p += Vector2(sin(_t * q.ws + q.wa), cos(_t * q.ws * 0.8 + q.wa * 1.7)) * wander
 		var c := Color(color, color.a * b)

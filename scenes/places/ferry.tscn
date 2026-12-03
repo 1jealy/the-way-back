@@ -334,6 +334,7 @@ linger = 2.5
 seed = 63
 
 [node name="Fx_Sign" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(670, 612)
 script = ExtResource("fx_swing")
 amp = 3.0

@@ -12,8 +12,15 @@ extends Node2D
 @export var flatten := 0.28        ## 세로 납작함(물을 비스듬히 보니까)
 @export var fish := 0.15           ## 물결이 물고기 뛰는 것으로 시작할 몫
 @export var seed := 11
+## 발걸음 물결(#164): 하윤이 이 x 범위(이 노드 기준)를 걸으면 `step_every`px마다 발밑(`step_y`)에 물결이 퍼진다.
+## 얕은 물을 걷는 곳에만. x가 같으면(0, 0) 쓰지 않는다.
+@export var step_range := Vector2.ZERO
+@export var step_y := 812.0
+@export var step_every := 70.0
 
 var rings: Array = []
+var _walked := 0.0
+var _last_x := NAN
 var _wait := 0.5
 var _rng := RandomNumberGenerator.new()
 
@@ -28,6 +35,17 @@ func _process(delta: float) -> void:
 		_wait = _rng.randf_range(interval.x, interval.y)
 		var p := Vector2(area.position.x + _rng.randf() * area.size.x, area.position.y + _rng.randf() * area.size.y)
 		rings.append({"p": p, "age": 0.0, "fish": _rng.randf() < fish, "dir": -1.0 if _rng.randf() < 0.5 else 1.0})
+	if step_range.y > step_range.x:
+		var pl := get_tree().get_first_node_in_group("player") as CharacterBody2D
+		if pl:
+			var lp := to_local(pl.global_position)
+			if absf(pl.velocity.x) > 10.0 and lp.x >= step_range.x and lp.x <= step_range.y:
+				if not is_nan(_last_x):
+					_walked += absf(lp.x - _last_x)
+				if _walked >= step_every:
+					_walked = 0.0
+					rings.append({"p": Vector2(lp.x, step_y), "age": 0.0, "fish": false, "dir": 1.0})
+			_last_x = lp.x
 	for r in rings:
 		r.age += delta
 	rings = rings.filter(func(r): return r.age < life + 0.6)

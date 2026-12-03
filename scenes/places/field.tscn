@@ -37,6 +37,7 @@
 [ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="163_leaves"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_sign.png" id="163_sign"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_scarf.png" id="163_scarf"]
+[ext_resource type="Script" path="res://scripts/fx/ground_birds.gd" id="164_birds"]
 
 [sub_resource type="Animation" id="Animation_k1rvr"]
 length = 16.0
@@ -374,6 +375,7 @@ reach = 380.0
 lean = 0.3
 
 [node name="Fx_SignSwing" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(1562, 612)
 script = ExtResource("163_swing")
 amp = 9.0
@@ -387,6 +389,7 @@ texture = ExtResource("163_sign")
 centered = false
 
 [node name="Fx_ScarfSwing" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(3826, 562)
 script = ExtResource("163_swing")
 amp = 14.0
@@ -439,3 +442,11 @@ fall = 14.0
 wind = -34.0
 linger = 0.4
 seed = 34
+
+[node name="Fx_PathSparrows" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_birds")
+area = Rect2(8200, 0, 400, 0)
+count = 5
+color = Color(0.42, 0.32, 0.24, 1)
+belly = Color(0.78, 0.68, 0.52, 1)
+seed = 41

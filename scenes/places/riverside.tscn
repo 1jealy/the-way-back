@@ -28,6 +28,7 @@
 [ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
 [ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="164_rings"]
 
 [node name="Riverside" unique_id=22785897 instance=ExtResource("1_tpl")]
 place_id = &"riverside"
@@ -186,6 +187,7 @@ texture = ExtResource("6_sws2n")
 centered = false
 
 [node name="Fx_Fireflies" type="Node2D" parent="Layers/Props" index="1" unique_id=693836890]
+scatter_radius = 150.0
 script = ExtResource("11_ev1qu")
 area = Rect2(0, 600, 7680, 190)
 count = 60
@@ -338,6 +340,7 @@ speed = 44.0
 seed = 74
 
 [node name="Fx_Lantern" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(7012, 604)
 script = ExtResource("fx_swing")
 amp = 4.0
@@ -380,3 +383,12 @@ color = Color(1, 0.93, 0.8, 1)
 size = 4.0
 speed = 44.0
 seed = 77
+
+[node name="Fx_StepRings" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("164_rings")
+area = Rect2(1660, 812.0, 1, 1)
+interval = Vector2(9999, 9999)
+color = Color(0.92, 0.95, 1, 0.55)
+max_radius = 38.0
+step_range = Vector2(1660, 2420)
+step_y = 812.0

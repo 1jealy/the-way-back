@@ -12,6 +12,8 @@ extends Node2D
 @export var size := 7.0          ## 날개 한쪽 길이(px)
 @export var speed := 40.0        ## 떠도는 빠르기(px/초)
 @export var seed := 5
+## 하윤이 이만큼 다가오면 놀라 흩어졌다가 조금 뒤 돌아온다(#164). 0이면 반응하지 않는다.
+@export var flee_radius := 170.0
 
 var bugs: Array = []
 var _rng := RandomNumberGenerator.new()
@@ -21,7 +23,7 @@ func _ready() -> void:
 	_rng.seed = seed
 	for i in count:
 		var p := Vector2(area.position.x + _rng.randf() * area.size.x, area.position.y + _rng.randf() * area.size.y)
-		bugs.append({"p": p, "t": p, "ph": _rng.randf() * TAU, "wait": _rng.randf() * 1.5, "f": _rng.randf_range(0.85, 1.2), "dir": 1.0})
+		bugs.append({"p": p, "t": p, "ph": _rng.randf() * TAU, "wait": _rng.randf() * 1.5, "f": _rng.randf_range(0.85, 1.2), "dir": 1.0, "flee": 0.0})
 
 
 func _pick(b: Dictionary) -> void:
@@ -32,8 +34,26 @@ func _pick(b: Dictionary) -> void:
 	b.t = t
 
 
+func _player_local() -> Variant:
+	var pl := get_tree().get_first_node_in_group("player") as Node2D
+	if pl == null:
+		return null
+	return to_local(pl.global_position + Vector2(0, -150))  # 발이 아니라 몸 가운데
+
+
 func _process(delta: float) -> void:
+	var pp: Variant = _player_local() if flee_radius > 0.0 else null
 	for b in bugs:
+		if pp != null and b.flee <= 0.0 and (b.p as Vector2).distance_to(pp) < flee_radius:
+			var away: Vector2 = ((b.p as Vector2) - (pp as Vector2)).normalized()
+			b.t = (b.p as Vector2) + (away * 1.0 + Vector2(0, -0.8)).normalized() * flee_radius * 1.6
+			b.flee = 1.4
+			b.wait = 0.0
+		if b.flee > 0.0:
+			b.flee -= delta
+			if b.flee <= 0.0:
+				_pick(b)
+				b.wait = _rng.randf_range(0.6, 1.4)
 		b.ph += delta * (34.0 if kind == "dragonfly" else 14.0) * b.f
 		if b.wait > 0.0:
 			b.wait -= delta
@@ -41,8 +61,8 @@ func _process(delta: float) -> void:
 				b.p.y += sin(b.ph * 0.2) * 0.2
 			continue
 		var d: Vector2 = b.t - b.p
-		var v: float = speed * b.f * (2.6 if kind == "dragonfly" else 1.0)
-		if d.length() < 6.0:
+		var v: float = speed * b.f * (2.6 if kind == "dragonfly" else 1.0) * (3.0 if b.flee > 0.0 else 1.0)
+		if d.length() < 6.0 and b.flee <= 0.0:
 			_pick(b)
 			b.wait = _rng.randf_range(0.2, 1.6) if kind != "moth" else _rng.randf_range(0.0, 0.3)
 			continue

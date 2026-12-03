@@ -30,6 +30,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_shirt.png" id="tex_shirt"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_towel.png" id="tex_towel"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_socks.png" id="tex_socks"]
+[ext_resource type="Script" path="res://scripts/fx/ground_birds.gd" id="164_birds"]
+[ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
 
 [node name="House" unique_id=721323629 instance=ExtResource("1_tpl")]
 place_id = &"house"
@@ -253,6 +255,7 @@ speed = 30.0
 seed = 21
 
 [node name="Fx_Laundry1" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(4824, 227)
 script = ExtResource("fx_swing")
 amp = 4.0
@@ -267,6 +270,7 @@ texture = ExtResource("tex_shirt")
 centered = false
 
 [node name="Fx_Laundry2" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(4888, 211)
 script = ExtResource("fx_swing")
 amp = 5.0
@@ -281,6 +285,7 @@ texture = ExtResource("tex_towel")
 centered = false
 
 [node name="Fx_Laundry3" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(4942, 188)
 script = ExtResource("fx_swing")
 amp = 7.0
@@ -313,3 +318,16 @@ color = Color(1, 0.86, 0.4, 1)
 size = 8.0
 speed = 34.0
 seed = 51
+
+[node name="Fx_YardSparrows" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_birds")
+area = Rect2(4420, 0, 240, 0)
+count = 3
+color = Color(0.42, 0.32, 0.24, 1)
+belly = Color(0.78, 0.68, 0.52, 1)
+seed = 31
+
+[node name="Fx_YardKick" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_kick")
+x_range = Vector2(4300, 5300)
+seed = 33

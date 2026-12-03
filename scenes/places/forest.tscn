@@ -35,6 +35,7 @@
 [ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
 [ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
+[ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
 
 [node name="Forest" unique_id=2086477153 instance=ExtResource("1_tpl")]
 place_id = &"forest"
@@ -283,6 +284,7 @@ duty = 0.3
 seed = 11
 
 [node name="Fx_Fireflies" type="Node2D" parent="Layers/Near"]
+scatter_radius = 170.0
 script = ExtResource("fx_twinkles")
 area = Rect2(0, 600, 8000, 170)
 count = 26
@@ -369,3 +371,9 @@ life = 1.6
 flatten = 0.2
 fish = 0.0
 seed = 67
+
+[node name="Fx_PathKick" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_kick")
+x_range = Vector2(0, 9600)
+colors = Array[Color]([Color(0.55, 0.42, 0.2, 1), Color(0.42, 0.36, 0.18, 1), Color(0.68, 0.56, 0.28, 1)])
+seed = 61

@@ -163,6 +163,7 @@ flicker = 0.55
 seed = 23
 
 [node name="Fx_Fireflies" type="Node2D" parent="Layers/Props" index="3" unique_id=1968502872]
+scatter_radius = 150.0
 script = ExtResource("11_k31dc")
 area = Rect2(4400, 620, 3280, 170)
 count = 26
@@ -302,6 +303,7 @@ wind = -18.0
 seed = 64
 
 [node name="Fx_Sign" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(7030, 608)
 script = ExtResource("fx_swing")
 amp = 5.0

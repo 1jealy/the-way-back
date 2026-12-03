@@ -531,6 +531,8 @@ func _check_fx() -> void:
 					_check(n.bugs.size() == n.count, what + ": 떠도는 벌레가 다 있다")
 				"swing.gd":
 					_check(n.get_child_count() > 0, what + ": 흔들 그림이 매달려 있다")
+				"ground_birds.gd":
+					_check(n.birds.size() == n.count and not n.flying, what + ": 길가 새가 내려앉아 있다")
 		place.queue_free()
 		await _wait(0.05)
 	_check(drifts > 0, "흐르는 구름·안개 띠가 하나 이상 있다")

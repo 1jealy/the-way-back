@@ -32,6 +32,8 @@
 [ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="163_leaves"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/station/sprite_station_hang.png" id="163_hang"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/station/sprite_station_tail.png" id="163_tail"]
+[ext_resource type="Script" path="res://scripts/fx/ground_birds.gd" id="164_birds"]
+[ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
 
 [node name="Station" unique_id=83172775 instance=ExtResource("1_tpl")]
 place_id = &"station"
@@ -290,6 +292,7 @@ reach = 260.0
 lean = 0.3
 
 [node name="Fx_HangSign" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
 position = Vector2(2700, 462)
 script = ExtResource("163_swing")
 amp = 5.0
@@ -303,6 +306,7 @@ texture = ExtResource("163_hang")
 centered = false
 
 [node name="Fx_CatTail" type="Node2D" parent="Layers/Props"]
+excite_radius = 200.0
 position = Vector2(5822, 614)
 script = ExtResource("163_swing")
 amp = 16.0
@@ -347,3 +351,24 @@ fall = 30.0
 wind = -16.0
 linger = 3.0
 seed = 45
+
+[node name="Fx_PlatformPigeons" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_birds")
+area = Rect2(900, 0, 350, 0)
+count = 3
+color = Color(0.48, 0.48, 0.54, 1)
+belly = Color(0.66, 0.6, 0.66, 1)
+seed = 51
+
+[node name="Fx_PlatformSparrows" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_birds")
+area = Rect2(6000, 0, 350, 0)
+count = 4
+color = Color(0.42, 0.32, 0.24, 1)
+belly = Color(0.78, 0.68, 0.52, 1)
+seed = 52
+
+[node name="Fx_PlatformKick" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_kick")
+x_range = Vector2(4500, 7800)
+seed = 53
