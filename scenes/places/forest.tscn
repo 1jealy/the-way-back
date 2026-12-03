@@ -32,6 +32,9 @@
 [ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="fx_sway"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/fx_forest_clouds.png" id="fx_clouds_tex"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/fx_forest_mist.png" id="fx_mist_tex"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
 
 [node name="Forest" unique_id=2086477153 instance=ExtResource("1_tpl")]
 place_id = &"forest"
@@ -295,3 +298,74 @@ script = ExtResource("fx_sway")
 amp = 5.0
 speed = 1.1
 reach = 520.0
+
+[node name="Fx_Leaves" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_leaves")
+area = Rect2(0, 60, 9600, 320)
+ground_y = 804.0
+rate = 2.4
+colors = Array[Color]([Color(0.42, 0.56, 0.3, 1), Color(0.62, 0.66, 0.32, 1), Color(0.78, 0.6, 0.28, 1), Color(0.34, 0.46, 0.3, 1)])
+size = Vector2(5, 9)
+fall = 26.0
+wind = -10.0
+linger = 4.0
+seed = 61
+
+[node name="Fx_EntranceMoths" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(420, 540, 1300, 220)
+count = 3
+kind = "moth"
+color = Color(0.94, 0.92, 0.8, 1)
+size = 5.0
+speed = 30.0
+seed = 62
+
+[node name="Fx_ClearingButterflies" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(5700, 560, 1150, 210)
+count = 3
+color = Color(1, 0.98, 0.9, 1)
+size = 8.0
+speed = 32.0
+seed = 63
+
+[node name="Fx_PathButterfly" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(7000, 600, 1300, 180)
+count = 2
+color = Color(0.56, 0.72, 0.95, 1)
+size = 7.0
+speed = 36.0
+seed = 64
+
+[node name="Fx_Dragonfly" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(7700, 680, 420, 120)
+count = 1
+kind = "dragonfly"
+color = Color(0.3, 0.52, 0.62, 1)
+size = 9.0
+speed = 40.0
+seed = 65
+
+[node name="Fx_WebDew" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_twinkles")
+area = Rect2(2420, 650, 100, 80)
+count = 7
+color = Color(1, 0.96, 0.84, 0.75)
+size = Vector2(3, 5)
+period = Vector2(1.4, 3.2)
+duty = 0.4
+seed = 66
+
+[node name="Fx_PuddleRings" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("fx_rings")
+area = Rect2(7800, 840, 200, 10)
+interval = Vector2(1.4, 3.4)
+color = Color(1, 1, 0.94, 0.5)
+max_radius = 24.0
+life = 1.6
+flatten = 0.2
+fish = 0.0
+seed = 67

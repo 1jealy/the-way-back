@@ -387,6 +387,8 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     rng = br.rng_for("house", "props")
     paint_interior(cv, rng, mk)
     paint_yard(cv, rng, mk, width, w)
+    paint_details(cv, br.rng_for("house", "details"), mk)
+    _sprites()
     layers["props"] = cv.layer(0, 18)
 
     # ---------------- 앞: 가는 문틀(초점 나감), 마당의 사과나무 가지
@@ -779,7 +781,8 @@ def clock(cv: br.Canvas, x):
     cv.fill([br.blob(x, 462, 28, 28, 72, 0.01, 40)], col(240, 230, 204))
     cv.fill([br.tapered([(x, 462), (x + 2, 444)], 3, 1.5), br.tapered([(x, 462), (x + 14, 466)], 3, 1.5)], col(40, 30, 26))
     cv.fill([rrect(x - 22, 510, x + 22, 720, 3)], col(60, 38, 28))
-    cv.fill([br.tapered([(x, 510), (x + 4, 660)], 2, 2), br.blob(x + 4, 668, 13, 13, 73, 0.01, 30)], col(214, 176, 96))
+    # 추는 따로 된 그림(sprite_house_pendulum.png)이라 장소 씬 Fx_Pendulum(Swing)이 흔든다(#163).
+    cv.fill([br.blob(x, 516, 4, 4, 74, 0.01, 12)], col(160, 130, 70))
 
 
 def lily(cv: br.Canvas, x, y):
@@ -912,3 +915,164 @@ def paint_yard(cv: br.Canvas, rng, mk, width, w):
     door = [(gx + 22, 500), (gx + 100, 520), (gx + 100, FLOOR), (gx + 22, FLOOR)]
     cv.fill([door], wood_fill(col(150, 108, 68), gx + 22, gx + 100, 500, FLOOR, 91, 0.2, 0.3, 0.3, True))
     cv.fill([br.tapered([(gx + 40 + k * 22, 506 + k * 6), (gx + 40 + k * 22, FLOOR)], 3, 3) for k in range(3)], col(110, 76, 46))
+
+
+# ---------------------------------------------------------------- 작은 소품(#163)
+# 하윤이 지나가는 자리마다 사람이 살던 흔적: 창턱 제라늄, 뜨개 바구니, 벽 달력, 식탁 찻잔, 고양이 그릇,
+# 서재 바닥의 책 더미, 마당 물뿌리개·모이 그릇, 처마 밑 빨랫줄. 움직이는 것(빨래·시계 추·떨어지는 잎·나비)은
+# 장소 씬 Fx_* 가 맡고, 여기서는 매다는 줄과 그 자리만 그린다.
+
+LAUNDRY = [YARD_X + 104.0, YARD_X + 168.0, YARD_X + 222.0]   # 빨래 가운데 x(셔츠·행주·양말) — 장소 씬 Fx_Laundry* 와 같은 자리
+LINE_A = (YARD_X + 64.0, 232.0)    # 바깥벽 고리
+LINE_B = (YARD_X + 262.0, 166.0)   # 처마 밑판 고리
+LINE_SAG = 14.0
+
+
+def line_y(x: float) -> float:
+    """빨랫줄 높이(처진 줄)."""
+    t = (x - LINE_A[0]) / (LINE_B[0] - LINE_A[0])
+    return LINE_A[1] + (LINE_B[1] - LINE_A[1]) * t + LINE_SAG * 4 * t * (1 - t)
+
+
+def paint_details(cv: br.Canvas, rng, mk):
+    dark = col(64, 42, 32)
+    # --- 거실 큰 창턱: 빨간 제라늄 화분(햇빛 속)
+    wx0, wy0, wx1, wy1 = WINDOWS[0]
+    px = wx1 - 70
+    pot = [(px - 22, wy1 - 2), (px + 22, wy1 - 2), (px + 27, wy1 - 34), (px - 27, wy1 - 34)]
+    cv.fill([pot], lambda xx, yy, a: mix(col(150, 74, 50), col(214, 120, 80), smooth(px + 20, px - 24, xx)[..., None]))
+    cv.fill([rrect(px - 30, wy1 - 40, px + 30, wy1 - 32, 2)], col(196, 104, 70))
+    lv = [br.leaf(px + rng.uniform(-30, 30), wy1 - 42 - rng.uniform(0, 26), rng.uniform(14, 20),
+                  math.radians(rng.uniform(190, 350)), 0.7) for _ in range(12)]
+    cv.fill(lv, lambda xx, yy, a: mix(col(130, 160, 70), col(70, 104, 50), smooth(wy1 - 70, wy1 - 40, yy)[..., None]))
+    fl = [br.blob(px + rng.uniform(-20, 20), wy1 - 66 - rng.uniform(0, 20), 7, 6, rng.randint(0, 999), 0.25, 14) for _ in range(7)]
+    cv.fill(fl, col(214, 52, 46))
+    cv.fill([br.blob(px - 6 + k * 6, wy1 - 72, 3, 3, k, 0.1, 10) for k in range(3)], col(255, 140, 110), 0.8)
+    # --- 안락의자 옆 뜨개 바구니(털실 뭉치·바늘·풀린 실)
+    bx = 640.0
+    floor_shadow(cv, bx - 40, bx + 40, 0.35, 10)
+
+    def weave(xx, yy, a):
+        w = (np.sin(xx / 4.0 + np.floor(yy / 7.0) * 1.6) * 0.5 + 0.5)
+        c = mix(col(150, 104, 56), col(204, 160, 96), w[..., None] * 0.6)
+        return c * (0.75 + 0.3 * smooth(bx + 30, bx - 30, xx))[..., None]
+    cv.fill([br.blob(bx - 14, FLOOR - 50, 18, 16, 3, 0.08, 24)], col(176, 70, 76))     # 털실 뭉치(장미색)
+    cv.fill([br.blob(bx + 12, FLOOR - 48, 15, 14, 4, 0.08, 24)], col(110, 140, 170))   # 털실 뭉치(하늘색)
+    cv.fill([br.tapered([(bx + 4, FLOOR - 52), (bx + 30, FLOOR - 98)], 3, 2), br.tapered([(bx + 12, FLOOR - 50), (bx + 44, FLOOR - 90)], 3, 2)],
+            col(196, 168, 120))                                                     # 뜨개바늘
+    cv.fill([[(bx - 40, FLOOR - 40), (bx + 40, FLOOR - 40), (bx + 32, FLOOR), (bx - 32, FLOOR)]], weave)
+    cv.fill([rrect(bx - 42, FLOOR - 44, bx + 42, FLOOR - 38, 2)], col(130, 90, 50))
+    cv.fill([br.tapered([(bx - 30, FLOOR - 30), (bx - 52, FLOOR - 6), (bx - 90, FLOOR - 2)], 2.2, 1.5)], col(176, 70, 76), 0.9)  # 풀린 실
+    # --- 소파 위 벽: 한 장씩 뜯는 달력(어느 날짜에 동그라미)
+    cx0, cy0 = 1990.0, 340.0
+    wall_shadow(cv, [rrect(cx0, cy0, cx0 + 84, cy0 + 112, 2)], 10, 8, 0.3, 6)
+    cv.fill([rrect(cx0, cy0, cx0 + 84, cy0 + 112, 2)], col(240, 234, 220))
+    cv.fill([rrect(cx0, cy0, cx0 + 84, cy0 + 26, 2)], col(176, 60, 52))
+    cv.fill([br.blob(cx0 + 42, cy0 - 2, 4, 4, 5, 0.05, 12)], dark)
+    grid = []
+    for r_ in range(4):
+        for c_ in range(5):
+            gx, gy = cx0 + 10 + c_ * 15, cy0 + 40 + r_ * 17
+            grid.append(rrect(gx, gy, gx + 8, gy + 5, 1))
+    cv.fill(grid, col(120, 110, 104), 0.7)
+    ring = [(cx0 + 58 + math.cos(k / 17 * math.tau * 1.1) * 10, cy0 + 76 + math.sin(k / 17 * math.tau * 1.1) * 8) for k in range(18)]
+    cv.fill([br.tapered(ring, 2, 1.5)], col(200, 40, 40), 0.85)
+    # --- 식탁: 찻잔(김이 오른다)과 찻주전자(백합 옆)
+    tx = 2800.0
+    cxp = tx - 64.0
+    cv.fill([br.blob(cxp, 673, 22, 4, 6, 0.05, 20)], col(236, 232, 224))          # 받침
+    cv.fill([[(cxp - 12, 672), (cxp + 12, 672), (cxp + 14, 654), (cxp - 14, 654)]],
+            lambda xx, yy, a: mix(col(214, 220, 226), col(252, 252, 250), smooth(cxp + 10, cxp - 12, xx)[..., None]))
+    cv.fill([br.tapered([(cxp + 13, 658), (cxp + 22, 662), (cxp + 13, 668)], 3, 2)], col(220, 224, 228))
+    cv.fill([br.blob(cxp, 655, 13, 3, 7, 0.03, 16)], col(150, 96, 60))           # 식은 차
+    tp = tx + 66.0
+    body = br.blob(tp, 650, 24, 20, 8, 0.04, 40, flat_bottom=672)
+    cv.fill([br.tapered([(tp - 20, 654), (tp - 38, 638), (tp - 46, 630)], 6, 3)], col(120, 158, 176))
+    cv.fill([br.tapered([(tp + 20, 640), (tp + 34, 648), (tp + 20, 662)], 4, 3)], col(100, 140, 160))
+    cv.fill([body], lambda xx, yy, a: mix(col(110, 150, 170), col(196, 220, 230), smooth(tp + 18, tp - 22, xx)[..., None]))
+    cv.fill([br.blob(tp, 630, 10, 4, 9, 0.05, 16), br.blob(tp, 624, 4, 4, 10, 0.05, 12)], col(90, 128, 150))
+    # --- 식당 구석: 빈 고양이 그릇 둘
+    gx = 2925.0
+    for k, c in enumerate((col(70, 110, 150), col(200, 120, 70))):
+        bxk = gx + k * 34
+        cv.fill([br.blob(bxk, FLOOR - 2, 18, 5, 20 + k, 0.03, 20)], col(30, 20, 18), 0.35, blur=3)
+        cv.fill([[(bxk - 16, FLOOR - 2), (bxk + 16, FLOOR - 2), (bxk + 12, FLOOR - 14), (bxk - 12, FLOOR - 14)]],
+                lambda xx, yy, a, c=c, b=bxk: mix(c * 0.7, c, smooth(b + 12, b - 12, xx)[..., None]))
+        cv.fill([br.blob(bxk, FLOOR - 14, 12, 3, 22 + k, 0.03, 16)], c * 0.45)
+    # --- 서재: 책장 앞 바닥에 쌓인 책, 책상 위 돋보기
+    sx = 3085.0
+    cols_ = [col(140, 60, 50), col(60, 90, 110), col(160, 130, 70), col(80, 110, 70), col(120, 80, 110)]
+    floor_shadow(cv, sx - 44, sx + 44, 0.35, 10)
+    yb = FLOOR
+    for k in range(5):
+        h = rng.uniform(10, 16)
+        wv = rng.uniform(64, 84)
+        off = rng.uniform(-8, 8)
+        x0_, x1_ = sx - wv / 2 + off, sx + wv / 2 + off
+        cv.fill([rrect(x0_, yb - h, x1_, yb, 2)], wood_fill(cols_[k], x0_, x1_, yb - h, yb, 300 + k, 0.03, 0.3, 0.5))
+        cv.fill([rrect(x1_ - 6, yb - h + 2, x1_ - 1, yb - 2, 1)], col(236, 226, 204), 0.8)   # 종이 단면
+        yb -= h
+    dx = mk("1-4", 3320) - 40 + 60
+    cv.fill([br.tapered([(dx - 8, 634), (dx + 18, 624)], 3, 3)], col(60, 44, 34))
+    cv.fill([br.blob(dx - 18, 628, 11, 8, 30, 0.02, 24)], col(214, 230, 236), 0.6)
+    ring = [(dx - 18 + math.cos(k / 16 * math.tau) * 11, 628 + math.sin(k / 16 * math.tau) * 8) for k in range(17)]
+    cv.fill([br.tapered(ring, 2, 2)], col(160, 126, 70))
+    # --- 마당: 물뿌리개, 닭 모이 그릇과 흩어진 낟알
+    wx = YARD_X + 196.0
+    cv.fill([br.blob(wx, FLOOR + 2, 30, 5, 40, 0.05, 20)], col(60, 40, 30), 0.3, blur=4)
+    cv.fill([br.tapered([(wx + 14, FLOOR - 16), (wx + 40, FLOOR - 42), (wx + 52, FLOOR - 50)], 7, 4)], col(120, 150, 138))
+    cv.fill([br.blob(wx + 54, FLOOR - 52, 7, 4, 41, 0.05, 14)], col(140, 170, 156))
+    cv.fill([[(wx - 20, FLOOR), (wx + 20, FLOOR), (wx + 18, FLOOR - 40), (wx - 18, FLOOR - 40)]],
+            lambda xx, yy, a: mix(col(90, 120, 110), col(176, 200, 184), smooth(wx + 16, wx - 20, xx)[..., None]))
+    cv.fill([br.tapered([(wx - 16, FLOOR - 38), (wx - 2, FLOOR - 64), (wx + 16, FLOOR - 38)], 3, 3)], col(80, 104, 96))
+    fx_ = 5222.0
+    cv.fill([br.blob(fx_, FLOOR + 3, 26, 5, 42, 0.05, 20)], col(60, 40, 30), 0.3, blur=4)
+    cv.fill([[(fx_ - 24, FLOOR), (fx_ + 24, FLOOR), (fx_ + 20, FLOOR - 12), (fx_ - 20, FLOOR - 12)]], col(150, 144, 134))
+    cv.fill([br.blob(fx_, FLOOR - 12, 20, 4, 43, 0.03, 18)], col(214, 180, 96))
+    grains = [br.blob(fx_ + rng.gauss(0, 40), FLOOR + rng.uniform(2, 24), 2, 1.3, rng.randint(0, 999), 0.05, 8) for _ in range(26)]
+    cv.fill(grains, col(232, 200, 120), 0.9)
+    # --- 처마 밑 빨랫줄(빨래는 Fx_Laundry*가 매달려 흔들린다)
+    pts = [(LINE_A[0] + (LINE_B[0] - LINE_A[0]) * k / 20, line_y(LINE_A[0] + (LINE_B[0] - LINE_A[0]) * k / 20)) for k in range(21)]
+    cv.fill([br.tapered(pts, 2.2, 2.2)], col(230, 220, 200))
+    cv.fill([br.blob(*LINE_A, 4, 4, 44, 0.05, 12), br.blob(*LINE_B, 4, 4, 45, 0.05, 12)], dark)
+
+
+def _save_sprite(cv: br.Canvas, w: int, h: int, name: str) -> None:
+    out = pa.OUT_DIR / "house"
+    out.mkdir(parents=True, exist_ok=True)
+    cv.image(grain=0).crop((0, 0, w, h)).save(out / f"sprite_house_{name}.png", optimize=True)
+
+
+def _sprites() -> None:
+    """흔들리는 것들(#163): 위 가운데가 매단 점. 장소 씬 Fx_* (Swing) 아래 Sprite2D(offset = (-폭/2, 0))."""
+    # 괘종시계 추: 막대 + 놋쇠 원판(해 쪽 테)
+    cv = br.Canvas(40, "pendulum")
+    cv.fill([br.tapered([(20, 2), (20, 140)], 3, 3)], col(196, 160, 86))
+    cv.fill([br.blob(20, 150, 14, 14, 1, 0.01, 32)], lambda xx, yy, a: mix(col(170, 130, 60), col(250, 214, 130), smooth(30, 10, xx)[..., None]))
+    cv.fill([br.blob(16, 146, 4, 4, 2, 0.01, 12)], col(255, 240, 190), 0.8)
+    _save_sprite(cv, 40, 170, "pendulum")
+    # 빨래: 아이 셔츠(흰, 빨래집게 둘), 행주(파란 체크), 양말 한 켤레(빨강)
+    peg = col(196, 156, 100)
+    cv = br.Canvas(70, "shirt")
+    shirt = [(16, 4), (54, 4), (68, 20), (58, 30), (52, 24), (52, 82), (18, 82), (18, 24), (12, 30), (2, 20)]
+    cv.fill([shirt], lambda xx, yy, a: mix(col(206, 206, 200), col(250, 248, 240), smooth(60, 10, xx)[..., None]) * (1 - 0.15 * smooth(20, 82, yy))[..., None])
+    cv.fill([[(28, 4), (35, 14), (42, 4)]], col(180, 180, 176))
+    cv.fill([rrect(18, 0, 22, 12, 1), rrect(48, 0, 52, 12, 1)], peg)
+    _save_sprite(cv, 70, 86, "shirt")
+    cv = br.Canvas(56, "towel")
+
+    def check(xx, yy, a):
+        g = ((np.floor(xx / 9) + np.floor(yy / 9)) % 2)[..., None]
+        c = mix(col(232, 236, 240), col(120, 150, 196), g * 0.8)
+        return c * (0.85 + 0.2 * smooth(50, 6, xx))[..., None]
+    cv.fill([[(2, 4), (54, 4), (52, 70), (4, 72)]], check)
+    cv.fill([rrect(3, 62, 53, 70, 1)], col(200, 70, 60), 0.6)
+    cv.fill([rrect(8, 0, 12, 12, 1), rrect(44, 0, 48, 12, 1)], peg)
+    _save_sprite(cv, 56, 76, "towel")
+    cv = br.Canvas(44, "socks")
+    for ox in (2, 22):
+        sock = [(ox, 4), (ox + 14, 4), (ox + 14, 34), (ox + 20, 40), (ox + 16, 50), (ox + 4, 46), (ox, 36)]
+        cv.fill([sock], lambda xx, yy, a, ox=ox: mix(col(170, 50, 46), col(220, 80, 66), smooth(ox + 14, ox, xx)[..., None]))
+        cv.fill([rrect(ox, 4, ox + 14, 10, 1)], col(240, 230, 214))
+        cv.fill([rrect(ox + 5, 0, ox + 9, 12, 1)], peg)
+    _save_sprite(cv, 44, 54, "socks")
