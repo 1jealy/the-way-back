@@ -14,7 +14,7 @@ const SHADER := preload("res://shaders/sway.gdshader")
 @export var reach := 420.0
 @export var lean := 0.35
 
-## 스침(#164): 하윤이 지나가는 자리의 풀·갈대가 걷는 쪽으로 눕는다(그림 px). 0이면 반응하지 않는다.
+## 스침(#165): 하윤이 지나가는 자리의 풀·갈대가 걷는 쪽으로 눕는다(그림 px). 0이면 반응하지 않는다.
 @export var push := 22.0
 @export var push_width := 70.0
 

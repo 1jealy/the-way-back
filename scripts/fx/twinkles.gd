@@ -16,7 +16,7 @@ extends Node2D
 @export var flicker := 0.0               ## glow가 불꽃처럼 떨리는 정도(0~1)
 @export var additive := true
 @export var seed := 1
-## 하윤이 다가오면 점들이 비켜 흩어졌다 천천히 돌아온다(반딧불·나방, #164). 0이면 반응하지 않는다.
+## 하윤이 다가오면 점들이 비켜 흩어졌다 천천히 돌아온다(반딧불·나방, #165). 0이면 반응하지 않는다.
 @export var scatter_radius := 0.0
 
 var _pts: Array = []

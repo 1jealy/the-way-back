@@ -10,7 +10,7 @@ uniform float root_y = 1080.0;    // 이 높이에서 흔들림 0
 uniform float reach = 420.0;      // 뿌리에서 이만큼 위가 가장 크게
 uniform float x_offset = 0.0;     // 이 조각의 층 안 x (조각마다 물결이 이어지게)
 uniform float lean = 0.35;        // 바람 쪽(왼쪽)으로 늘 기운 정도(0~1)
-// 스침(#164): 하윤이 지나가는 자리(이 조각의 그림 px)만 걷는 쪽으로 크게 눕는다.
+// 스침(#165): 하윤이 지나가는 자리(이 조각의 그림 px)만 걷는 쪽으로 크게 눕는다.
 uniform float push_x = -100000.0;
 uniform float push_amount = 0.0;  // px, 부호 = 눕는 쪽
 uniform float push_w = 70.0;

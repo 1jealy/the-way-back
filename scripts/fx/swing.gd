@@ -9,7 +9,7 @@ extends Node2D
 @export var lean := -2.0            ## 바람 쪽(왼쪽)으로 늘 기운 각(도)
 @export var gust := 0.5             ## 가끔 세게 부는 바람의 세기(0~1)
 @export var seed := 13
-## 하윤이 이만큼 안으로 지나가면 크게 흔들린다(스치는 빨래·간판, 고양이 꼬리, #164). 0이면 반응하지 않는다.
+## 하윤이 이만큼 안으로 지나가면 크게 흔들린다(스치는 빨래·간판, 고양이 꼬리, #165). 0이면 반응하지 않는다.
 @export var excite_radius := 0.0
 @export var excite := 1.2
 

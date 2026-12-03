@@ -12,7 +12,7 @@ extends Node2D
 @export var flatten := 0.28        ## 세로 납작함(물을 비스듬히 보니까)
 @export var fish := 0.15           ## 물결이 물고기 뛰는 것으로 시작할 몫
 @export var seed := 11
-## 발걸음 물결(#164): 하윤이 이 x 범위(이 노드 기준)를 걸으면 `step_every`px마다 발밑(`step_y`)에 물결이 퍼진다.
+## 발걸음 물결(#165): 하윤이 이 x 범위(이 노드 기준)를 걸으면 `step_every`px마다 발밑(`step_y`)에 물결이 퍼진다.
 ## 얕은 물을 걷는 곳에만. x가 같으면(0, 0) 쓰지 않는다.
 @export var step_range := Vector2.ZERO
 @export var step_y := 812.0

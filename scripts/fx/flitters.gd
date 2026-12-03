@@ -12,7 +12,7 @@ extends Node2D
 @export var size := 7.0          ## 날개 한쪽 길이(px)
 @export var speed := 40.0        ## 떠도는 빠르기(px/초)
 @export var seed := 5
-## 하윤이 이만큼 다가오면 놀라 흩어졌다가 조금 뒤 돌아온다(#164). 0이면 반응하지 않는다.
+## 하윤이 이만큼 다가오면 놀라 흩어졌다가 조금 뒤 돌아온다(#165). 0이면 반응하지 않는다.
 @export var flee_radius := 170.0
 
 var bugs: Array = []
