@@ -527,6 +527,10 @@ func _check_fx() -> void:
 					_check(not n.materials.is_empty(), what + ": 흔들리는 층의 그림에 재질이 걸렸다")
 				"twinkles.gd":
 					_check(n._pts.size() == n.count, what + ": 반짝이 점이 다 있다")
+				"flitters.gd":
+					_check(n.bugs.size() == n.count, what + ": 떠도는 벌레가 다 있다")
+				"swing.gd":
+					_check(n.get_child_count() > 0, what + ": 흔들 그림이 매달려 있다")
 		place.queue_free()
 		await _wait(0.05)
 	_check(drifts > 0, "흐르는 구름·안개 띠가 하나 이상 있다")
