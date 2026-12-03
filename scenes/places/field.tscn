@@ -32,6 +32,11 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_sails.png" id="10_drh65"]
 [ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="11_1h1os"]
 [ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="21_50qao"]
+[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="163_swing"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="163_flit"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="163_leaves"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_sign.png" id="163_sign"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_scarf.png" id="163_scarf"]
 
 [sub_resource type="Animation" id="Animation_k1rvr"]
 length = 16.0
@@ -367,3 +372,70 @@ wavelength = 320.0
 root_y = 1110.0
 reach = 380.0
 lean = 0.3
+
+[node name="Fx_SignSwing" type="Node2D" parent="Layers/Props"]
+position = Vector2(1562, 612)
+script = ExtResource("163_swing")
+amp = 9.0
+period = 2.4
+lean = -4.0
+seed = 21
+
+[node name="Art" type="Sprite2D" parent="Layers/Props/Fx_SignSwing"]
+position = Vector2(-40, -2)
+texture = ExtResource("163_sign")
+centered = false
+
+[node name="Fx_ScarfSwing" type="Node2D" parent="Layers/Props"]
+position = Vector2(3826, 562)
+script = ExtResource("163_swing")
+amp = 14.0
+period = 1.7
+lean = 16.0
+gust = 0.8
+seed = 22
+
+[node name="Art" type="Sprite2D" parent="Layers/Props/Fx_ScarfSwing"]
+position = Vector2(-20, -4)
+texture = ExtResource("163_scarf")
+centered = false
+
+[node name="Fx_Butterflies_Hill" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_flit")
+area = Rect2(1100, 560, 1500, 150)
+count = 3
+color = Color(1, 0.84, 0.4, 1)
+size = 8.0
+speed = 36.0
+seed = 31
+
+[node name="Fx_Butterflies_Crow" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_flit")
+area = Rect2(3400, 540, 700, 160)
+count = 2
+color = Color(0.96, 0.96, 0.9, 1)
+size = 7.0
+speed = 32.0
+seed = 32
+
+[node name="Fx_Dragonflies_Stop" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_flit")
+area = Rect2(9500, 560, 1200, 140)
+count = 3
+kind = "dragonfly"
+color = Color(0.36, 0.3, 0.26, 1)
+size = 9.0
+speed = 45.0
+seed = 33
+
+[node name="Fx_Seeds" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_leaves")
+area = Rect2(0, 220, 11520, 300)
+ground_y = 760.0
+rate = 3.0
+colors = Array[Color]([Color(1, 0.98, 0.92, 0.85), Color(1, 0.94, 0.82, 0.7)])
+size = Vector2(2.5, 4.5)
+fall = 14.0
+wind = -34.0
+linger = 0.4
+seed = 34

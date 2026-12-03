@@ -205,6 +205,117 @@ def grass_tuft(cv: br.Canvas, rng, x, base, scale, dark, lit, n=14, lean=-0.25):
     cv.fill(tips, lit, 0.85)
 
 
+# ---------------------------------------------------------------- 길가 소품(#163)
+# 들풀(게임 풀숲)이 허리까지 덮으니, 보이려면 풀 위로 올라와야 한다. 매달린 것(간판·목도리)은 장소 씬 Swing이 흔든다.
+SIGN_X = 1500.0          # 갈림길 이정표(2-1 다음)
+SCARECROW_X = 3740.0     # 허수아비(2-2 기억과 2-3 날아간 지도 사이)
+CHURN_X = 9660.0         # 우유통 받침대(정류장 오른쪽)
+WOOD = col(92, 66, 52)
+
+
+def signpost(cv: br.Canvas, x: float) -> None:
+    """나무 이정표: 기울어진 기둥, 방향 판 둘(화살 끝), 팔에 매달린 깡통 판(Swing — 여기는 고리만)."""
+    base = GY + 6
+    post = br.tapered([(x, base), (x + 4, base - 300)], 13, 10)
+    boards = [
+        [(x - 92, base - 286), (x + 70, base - 290), (x + 92, base - 274), (x + 70, base - 258), (x - 92, base - 256)],
+        [(x + 86, base - 238), (x - 74, base - 236), (x - 96, base - 220), (x - 74, base - 204), (x + 86, base - 208)],
+    ]
+    arm = br.tapered([(x + 2, base - 192), (x + 70, base - 190)], 6, 5)
+    lit_shape(cv, [post, arm], WOOD, "near", dx=2.5, dy=-1, rim=0.75)
+    lit_shape(cv, boards, col(132, 96, 66), "near", dx=2, dy=-2, rim=0.7)
+    grains = []
+    for k, b in enumerate(boards):
+        y0 = b[0][1] + 10
+        for dy in (0, 9, 17):
+            grains.append(br.tapered([(b[0][0] + 10, y0 + dy), (b[2][0] - 18, y0 + dy + 1)], 1.2, 1.0))
+    cv.fill(grains, col(86, 60, 44), 0.6)
+    cv.fill([br.blob(x + 62, base - 186, 3.2, 3.2, 41, 0.05, 12)], col(60, 46, 40))   # 고리
+    grass_tuft(cv, br.rng_for("field", "signtuft"), x, base + 2, 0.7, col(150, 104, 48), col(252, 220, 140), 12)
+
+
+def scarecrow(cv: br.Canvas, x: float) -> None:
+    """허수아비: 십자 막대, 짚 머리에 낡은 모자, 헐렁한 외투(팔 끝에서 짚이 삐져나온다). 목도리는 Swing."""
+    base = GY + 8
+    body_c = col(84, 62, 58)
+    pole_ = br.tapered([(x, base), (x - 2, base - 330)], 10, 8)
+    arm = br.tapered([(x - 98, base - 236), (x + 98, base - 240)], 7, 6)
+    lit_shape(cv, [pole_, arm], WOOD, "near", dx=2, dy=-1, rim=0.7)
+    coat = [(x - 46, base - 250), (x + 44, base - 252), (x + 96, base - 246), (x + 96, base - 226), (x + 40, base - 222),
+            (x + 48, base - 120), (x + 20, base - 128), (x, base - 116), (x - 22, base - 128), (x - 50, base - 118),
+            (x - 40, base - 222), (x - 96, base - 226), (x - 96, base - 244)]
+    lit_shape(cv, [coat], body_c, "near", dx=3, dy=-2, rim=0.8)
+    patches = [br.blob(x - 18, base - 170, 12, 10, 42, 0.2, 14), br.blob(x + 26, base - 200, 9, 8, 43, 0.2, 14)]
+    cv.fill(patches, col(150, 92, 64), 0.85)
+    straw = []
+    rng = br.rng_for("field", "straw")
+    for sx, sy in ((x - 98, base - 236), (x + 98, base - 240), (x, base - 120)):
+        for _ in range(7):
+            a = rng.uniform(0, math.tau)
+            ln = rng.uniform(8, 18)
+            straw.append(br.tapered([(sx, sy), (sx + math.cos(a) * ln, sy + abs(math.sin(a)) * ln * 0.8)], 2, 0.6))
+    cv.fill(straw, col(236, 196, 112))
+    head = br.blob(x, base - 278, 26, 28, 44, 0.12, 40)
+    lit_shape(cv, [head], col(196, 150, 84), "near", dx=3, dy=-2, rim=0.9)
+    hat = [br.blob(x, base - 300, 46, 8, 45, 0.1, 30), br.blob(x + 2, base - 318, 24, 20, 46, 0.12, 30, flat_bottom=base - 302)]
+    lit_shape(cv, hat, col(70, 52, 50), "near", dx=3, dy=-2, rim=0.8)
+    grass_tuft(cv, br.rng_for("field", "crowtuft"), x, base + 2, 0.8, col(150, 104, 48), col(252, 220, 140), 14)
+
+
+def churn_stand(cv: br.Canvas, x: float) -> None:
+    """우유통 받침대: 길가 나무 단(트럭이 실어 가던 자리) 위에 우유통 셋, 하나는 뚜껑이 열려 있다."""
+    base = GY + 6
+    top = base - 112
+    legs = [br.tapered([(x + dx, base), (x + dx, top)], 9, 8) for dx in (-74, 74)]
+    deck = [[(x - 92, top - 8), (x + 92, top - 8), (x + 92, top + 8), (x - 92, top + 8)]]
+    lit_shape(cv, legs + deck, WOOD, "near", dx=2, dy=-2, rim=0.75)
+    churns = []
+    for k, dx in enumerate((-54, -6, 44)):
+        cx = x + dx
+        hgt = 78 if k != 1 else 72
+        churns.append([(cx - 20, top - 8), (cx + 20, top - 8), (cx + 20, top - 8 - hgt * 0.55), (cx + 11, top - 8 - hgt * 0.8),
+                       (cx + 11, top - 8 - hgt), (cx - 11, top - 8 - hgt), (cx - 11, top - 8 - hgt * 0.8), (cx - 20, top - 8 - hgt * 0.55)])
+    lit_shape(cv, churns, col(150, 144, 150), "near", dx=3, dy=-1, rim=0.95)
+    cv.fill([br.tapered([(x + dx - 21, top - 8 - 40), (x + dx + 21, top - 8 - 40)], 4, 4) for dx in (-54, -6, 44)], col(110, 104, 112))
+    cv.fill([br.blob(x - 6 + 18, top - 82, 12, 5, 47, 0.1, 16)], col(170, 164, 170))   # 옆에 내려놓은 뚜껑
+
+
+def swing_sprites() -> None:
+    """장소 씬 Swing이 흔드는 그림(맨 위 가운데가 매단 점): 이정표의 깡통 판, 허수아비 목도리."""
+    out = pa.OUT_DIR / "field"
+    out.mkdir(parents=True, exist_ok=True)
+    # 깡통 판: 사슬 둘 + 녹슨 판, 해 쪽(오른쪽) 가장자리가 빛난다
+    W, Hh = 80, 76
+    cv = br.Canvas(W, "sign")
+    chains = [br.tapered([(W / 2, 2), (W / 2 - 22, 26)], 2, 2), br.tapered([(W / 2, 2), (W / 2 + 22, 26)], 2, 2)]
+    cv.fill(chains, col(70, 58, 56))
+    plate = [(W / 2 - 30, 24), (W / 2 + 30, 25), (W / 2 + 29, 66), (W / 2 - 31, 64)]
+    cv.fill([[(px + 2, py - 1) for px, py in plate]], LIGHT_HOT)
+
+    def tin(xx, yy, a):
+        n = br.noise2(xx, yy, 8, 6, 51, 3)
+        c = mix(col(120, 112, 112), col(160, 96, 66), smooth(0.45, 0.8, n)[..., None])   # 녹
+        return mix(c, LIGHT, (smooth(W / 2, W / 2 + 30, xx) * 0.35)[..., None])
+    cv.fill([plate], tin)
+    cv.fill([br.tapered([(W / 2 - 18, 38), (W / 2 + 16, 38)], 3, 3), br.tapered([(W / 2 - 14, 50), (W / 2 + 10, 50)], 3, 3)],
+            col(70, 50, 46), 0.7)   # 지워진 글자 자국
+    cv.image(grain=0).crop((0, 0, W, Hh)).save(out / "sprite_field_sign.png", optimize=True)
+    # 목도리: 팔 끝에 묶여 늘어진 붉은 천 두 가닥(끝이 해어졌다)
+    W, Hh = 40, 110
+    cv = br.Canvas(W, "scarf")
+    tails = [br.tapered([(W / 2, 4), (W / 2 - 3, 40), (W / 2 - 8, 74), (W / 2 - 12, 100)], 14, 9),
+             br.tapered([(W / 2 + 2, 4), (W / 2 + 6, 36), (W / 2 + 4, 64), (W / 2 + 8, 86)], 12, 8)]
+    cv.fill([[(px + 2, py) for px, py in t] for t in tails], mix(col(200, 70, 50), LIGHT_HOT, 0.6))
+
+    def red(xx, yy, a):
+        n = br.noise2(xx, yy, 6, 10, 52, 2)
+        c = mix(col(150, 44, 40), col(196, 70, 52), n[..., None])
+        return mix(c, col(110, 36, 40), smooth(20, 100, yy)[..., None] * 0.4)
+    cv.fill(tails, red)
+    cv.fill([br.blob(W / 2 + 1, 6, 8, 6, 53, 0.1, 16)], col(120, 36, 34))   # 매듭
+    cv.image(grain=0).crop((0, 0, W, Hh)).save(out / "sprite_field_scarf.png", optimize=True)
+
+
 def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     mk = markers.get
     layers: dict[str, pa.Layer] = {}
@@ -236,31 +347,17 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     # ================= 흐르는 구름(#158): 하늘 그림에서 빼고 띠로 따로 낸다(Fx_Clouds·Fx_Wisps가 민다).
     # 납작한 바닥의 노을 구름 — 위는 하늘빛 그늘, 바닥은 노을빛, 오른쪽(해 쪽) 가장자리가 금빛. 띠 양 끝이 이어진다.
     cv = br.Canvas(3600, "fx_clouds")
-    def cloud(cx, cy, cw, ch, seed, n=6, alpha=0.92):
-        """납작한 바닥의 뭉게구름: 위는 하늘빛 그늘, 해 쪽 가장자리와 바닥이 금빛으로 물든다."""
-        r2 = br.rng_for("cloud", seed)
-        parts = [br.blob(cx + r2.uniform(-cw * 0.5, cw * 0.5), cy - r2.uniform(0, ch * 0.7), cw * r2.uniform(0.22, 0.4),
-                         ch * r2.uniform(0.4, 0.7), r2.randint(0, 9999), 0.28, 60, flat_bottom=cy + ch * 0.25) for _ in range(n)]
-        near = 0.55   # 띠는 흐르므로 해와의 거리 대신 고른 값
-
-        def f(xx, yy, a):
-            n_ = br.noise2(xx, yy, 70, 40, seed + 40, 2)
-            top = mix(col(240, 236, 240), col(206, 200, 222), (smooth(cy - ch, cy, yy) * 0.6 + smooth(0.4, 0.8, n_) * 0.25)[..., None])
-            c = mix(top, col(250, 196, 160), smooth(cy - ch * 0.5, cy + ch * 0.3, yy)[..., None])   # 바닥은 노을빛
-            side = smooth(cx - cw * 0.1, cx + cw * 0.6, xx) * (0.4 + near)
-            c = mix(c, LIGHT_HOT, np.clip(side * 0.6, 0, 0.9)[..., None])
-            return c
-        cv.fill(br.wrapped(parts, cv.w), f, alpha, blur=2.5)
-
-    for k, (cx, cy, cw, ch) in enumerate([(260, 200, 420, 120), (900, 130, 520, 140), (1500, 300, 300, 70),
-                                         (2300, 180, 460, 130), (2700, 340, 260, 60), (620, 380, 280, 60),
-                                         (1250, 420, 220, 40), (2050, 410, 240, 44)]):
-        cloud(cx, cy, cw, ch, 10 + k, 7 if cw > 400 else 5, 0.9 if cy < 350 else 0.75)
-    for k, (cx, cy, cw, ch) in enumerate([(260, 200, 420, 120), (900, 130, 520, 140), (1500, 300, 300, 70),
-                                         (2300, 180, 460, 130), (2700, 340, 260, 60), (620, 380, 280, 60),
-                                         (1250, 420, 220, 40), (2050, 410, 240, 44), (3200, 150, 480, 130),
-                                         (3420, 390, 230, 46)]):
-        cloud(cx, cy, cw, ch, 10 + k, 7 if cw > 400 else 5, 0.9 if cy < 350 else 0.75)
+    # 납작한 붓 구름(#163, _brush.cloud): 들판 하늘에서 뽑은 색, 대비를 낮춰 하늘에 녹게. 윗면은 하늘빛 흰색,
+    # 아랫면은 노을 복숭아빛, 해 쪽(오른쪽) 가장자리만 금빛. 높을수록 옅고 길게, 지평선 가까울수록 작고 납작하게.
+    for k, (cx, cy, cw, ch, al) in enumerate([
+            (300, 190, 560, 90, 0.8), (1000, 120, 700, 104, 0.78), (1560, 300, 420, 58, 0.72),
+            (2350, 170, 620, 92, 0.78), (2780, 330, 360, 48, 0.66), (680, 380, 360, 44, 0.62),
+            (1300, 430, 300, 32, 0.55), (2080, 420, 320, 36, 0.58), (3200, 140, 600, 86, 0.76),
+            (3420, 392, 300, 40, 0.6)]):
+        t = (cy - 120) / 320   # 0 = 높이, 1 = 지평선 가까이
+        top = mix(col(244, 238, 240), col(252, 230, 206), t)
+        bottom = mix(col(214, 196, 212), col(240, 196, 164), t)
+        br.cloud(cv, cx, cy, cw, ch, 300 + k, top, bottom, rim=LIGHT_HOT, sun_dx=1.0, alpha=al, flat=0.26, tails=2)
     layers["fx_clouds"] = cv.layer(0, 31)
     cv = br.Canvas(3600, "fx_wisps")
     crng = br.rng_for("field", "wisps")
@@ -658,6 +755,10 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
             pts = [(xa + (xb - xa) * t, ya + (yb - ya) * t + 30 * 4 * t * (1 - t)) for t in np.linspace(0, 1, 24)]
             cv.fill([br.tapered(pts, 2, 1.4)], col(60, 48, 48), 0.75)
     bus_stop(cv, stop_x, GY + 4, mk)
+    signpost(cv, SIGN_X)
+    scarecrow(cv, SCARECROW_X)
+    churn_stand(cv, CHURN_X)
+    swing_sprites()
     snag = br.rng_for("field", "snags")
     for x in pa.FIELD_SNAGS:   # 지도가 걸리는 덤불(게임 풀숲 사이로 보인다)
         grass_tuft(cv, snag, x, 806, 0.95, col(150, 104, 48), col(252, 220, 140), 20)
