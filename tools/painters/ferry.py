@@ -215,6 +215,104 @@ def willow(cv: br.Canvas, rng, x: float, base: float, size: float, body, lit, da
     cv.fill([trunk], dark, alpha * 0.8)
 
 
+# ---------------------------------------------------------------- 데크 위 작은 소품(#163). 조용하게 — 엔딩 장소라 몇 개만.
+SIGN_POST_X = 640.0             # 꽃밭 길가 이정표 기둥(세계 x). 판은 따로 된 그림 sprite_ferry_sign.png(Fx_Sign이 흔든다)
+SIGN_HANG = (SIGN_POST_X + 30.0, 612.0)   # 판을 매단 점(세계 좌표)
+DECK_PROPS = {"rope": 2010.0, "crate": 2500.0, "oar": 2665.0, "basket": 3240.0}
+
+
+def wood_col(x0: float, x1: float, dark=col(96, 70, 50), lit=WOOD_LIT, grain_seed: int = 70):
+    def f(xx, yy, a):
+        n = br.noise2(xx, yy, 40, 3, grain_seed, 3)
+        c = mix(dark, mix(dark, lit, 0.55), n[..., None])
+        return mix(c, lit, smooth(x0 + (x1 - x0) * 0.55, x1, xx)[..., None] * 0.6)
+    return f
+
+
+def rope_coil(cv: br.Canvas, x: float, y: float):
+    """데크에 감아 둔 밧줄: 납작한 고리 세 겹, 위가 빛을 받는다."""
+    cv.fill([br.blob(x, y - 2, 52, 6, 71, 0.1)], col(60, 70, 74), 0.35, blur=4)          # 그늘
+    for k, (rx, ry, dy) in enumerate([(46, 15, 0), (40, 13, -8), (32, 11, -15)]):
+        ring = br.blob(x, y - 10 + dy, rx, ry, 72 + k, 0.04, 48)
+        hole = br.blob(x + 2, y - 11 + dy, rx - 11, ry - 6, 75 + k, 0.04, 40)
+        cv.fill([ring], lambda X, Y, a, cy=y - 10 + dy: mix(col(150, 126, 92), col(232, 212, 166), smooth(cy + 6, cy - 12, Y)[..., None]))
+        cv.fill([hole], col(120, 98, 70), 0.85)
+    tail = [(x + 30, y - 6), (x + 58, y - 2), (x + 84, y - 1)]
+    cv.fill([br.tapered(tail, 7, 6)], col(190, 168, 126))
+
+
+def crate(cv: br.Canvas, x: float, y: float, w: float, h: float, seed: int):
+    """나무 상자: 널 세 줄, 앞면 위 끝에 빛, 모서리 띠."""
+    box = [(x - w / 2, y), (x + w / 2, y), (x + w / 2 - 2, y - h), (x - w / 2 + 2, y - h)]
+    cv.fill([br.blob(x + 8, y, w * 0.62, 6, seed, 0.1)], col(52, 64, 72), 0.3, blur=4)
+    cv.fill([box], wood_col(x - w / 2, x + w / 2, grain_seed=seed))
+    seams = [br.tapered([(x - w / 2 + 3, y - h * t), (x + w / 2 - 3, y - h * t)], 2, 2) for t in (0.34, 0.67)]
+    cv.fill(seams, col(70, 50, 38), 0.7)
+    cv.fill([br.tapered([(x - w / 2 + 6, y - 2), (x - w / 2 + 6, y - h + 2)], 5, 5),
+             br.tapered([(x + w / 2 - 6, y - 2), (x + w / 2 - 6, y - h + 2)], 5, 5)], col(84, 60, 44), 0.85)
+    cv.fill([br.tapered([(x - w / 2 + 2, y - h), (x + w / 2 - 2, y - h)], 4, 4)], WOOD_LIT, 0.8)
+
+
+def basket(cv: br.Canvas, x: float, y: float):
+    """버들 바구니: 엮은 결, 위에 하얀 천이 반쯤 덮였다."""
+    body = [(x - 34, y - 40), (x + 34, y - 40), (x + 28, y), (x - 28, y)]
+    cv.fill([br.blob(x + 6, y, 40, 5, 81, 0.1)], col(52, 64, 72), 0.3, blur=4)
+
+    def weave(xx, yy, a):
+        u = np.sin((xx - x) / 4.0 + np.floor((yy - y) / 7.0) * 1.6)
+        c = mix(col(150, 112, 66), col(214, 176, 112), (0.5 + 0.35 * u)[..., None])
+        return mix(c, col(110, 80, 50), smooth(y - 14, y, yy)[..., None] * 0.5)
+    cv.fill([body], weave)
+    cv.fill([br.tapered([(x - 36, y - 40), (x + 36, y - 40)], 6, 6)], col(232, 200, 140))
+    cloth = br.blob(x - 6, y - 44, 26, 9, 83, 0.25, 30, flat_bottom=y - 38)
+    cv.fill([cloth], lambda X, Y, a: mix(PETAL_SHADE, PETAL, smooth(y - 38, y - 52, Y)[..., None]))
+    handle = [(x - 24, y - 40), (x - 14, y - 66), (x + 14, y - 66), (x + 24, y - 40)]
+    cv.fill([br.tapered(handle, 4, 4)], col(170, 130, 80), 0.9)
+
+
+def oar_leaning(cv: br.Canvas, x: float, y: float):
+    """난간 기둥에 기대 둔 노."""
+    # 손잡이를 데크에 대고 노 날을 위로 해서 기둥에 기댄다(날이 데크 아래로 빠져 보이지 않게)
+    shaft = br.tapered([(x - 40, y - 2), (x + 6, y - 120)], 7, 6)
+    a = math.atan2(-118, 46)
+    blade = br.leaf(x + 2, y - 110, 54, a, 0.3)
+    cv.fill([shaft, blade], lambda X, Y, a: mix(col(140, 102, 68), WOOD_LIT, smooth(x - 60, x + 6, X)[..., None] * 0.7))
+
+
+def sign_post(cv: br.Canvas, x: float, y: float):
+    """꽃밭 길가 이정표 기둥과 팔. 판(글씨 없음)은 따로 매달아 흔든다."""
+    cv.fill([br.blob(x + 10, y, 30, 5, 91, 0.1)], col(70, 92, 70), 0.35, blur=4)
+    cv.fill([br.tapered([(x, y), (x + 1, SIGN_HANG[1] - 22)], 12, 10)],
+            lambda X, Y, a: mix(col(96, 72, 52), col(206, 168, 116), smooth(x - 4, x + 6, X)[..., None]))
+    cv.fill([br.tapered([(x - 4, SIGN_HANG[1] - 16), (SIGN_HANG[0] + 34, SIGN_HANG[1] - 16)], 7, 6)], col(150, 114, 80))
+    cv.fill([br.tapered([(x + 4, SIGN_HANG[1] - 10), (x + 22, SIGN_HANG[1] - 20)], 4, 3)], col(120, 90, 64))
+    ivy = []
+    rng = br.rng_for("ferry", "ivy")
+    for k in range(9):
+        ivy.append(br.leaf(x + rng.uniform(-6, 6), y - 10 - k * 14, rng.uniform(9, 13), math.radians(rng.uniform(-160, -20)), 0.45))
+    cv.fill(ivy, col(110, 148, 96), 0.9)
+
+
+def _sign_sprite() -> None:
+    """이정표 판(#163): 매단 점이 그림 위 가운데(0, 0)에서 아래로 늘어진다. 글씨 없이 나뭇결과 빛바랜 화살표 자국만."""
+    W, Hh = 120, 92
+    cv = br.Canvas(W, "sign")
+    cv.fill([br.tapered([(36, 2), (36, 22)], 2.2, 2.2), br.tapered([(84, 2), (84, 22)], 2.2, 2.2)], col(150, 130, 100))
+    board = [(8, 22), (100, 22), (116, 46), (100, 70), (8, 70)]
+
+    def f(xx, yy, a):
+        n = br.noise2(xx, yy, 30, 3, 95, 3)
+        c = mix(col(150, 112, 74), col(214, 178, 126), n[..., None])
+        return mix(c, col(238, 214, 170), smooth(40, 24, yy)[..., None] * 0.6)
+    cv.fill([board], f)
+    cv.fill([br.tapered([(8, 46), (110, 46)], 1.4, 1.4)], col(120, 88, 60), 0.5)
+    cv.fill([br.tapered([(10, 70), (100, 70)], 3, 3)], col(110, 80, 56), 0.7)
+    img = cv.image(grain=0).crop((0, 0, W, Hh))
+    out = pa.OUT_DIR / "ferry"
+    out.mkdir(parents=True, exist_ok=True)
+    img.save(out / "sprite_ferry_sign.png", optimize=True)
+
+
 def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     mk = markers.get
     layers: dict[str, pa.Layer] = {}
@@ -395,6 +493,11 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         px, py = rng.uniform(0, dock_x), rng.uniform(798, 852)
         pebbles.append(br.blob(px, py, rng.uniform(2, 5), rng.uniform(1.5, 3), rng.randint(0, 9999), 0.2, 12))
     cv.fill(pebbles, col(176, 160, 132), 0.6)
+    petals_g = []
+    for _ in range(int(dock_x / 14)):  # 길에 떨어진 백합 꽃잎(#163)
+        px, py = rng.uniform(0, dock_x), rng.uniform(796, 850)
+        petals_g.append(br.leaf(px, py, rng.uniform(6, 10), rng.uniform(0, math.tau), 0.35))
+    cv.fill(petals_g, PETAL, 0.75)
     grass = []
     for _ in range(int(dock_x * 1.4)):
         gx, gy = rng.uniform(-20, dock_x), rng.uniform(752, H)
@@ -543,6 +646,14 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
                 lambda X, Y, a, x=x: mix(col(100, 76, 54), col(190, 150, 104), smooth(x - 3, x + 6, X)[..., None]))
         cv.fill([br.blob(x, POST_LAMP_Y, 90, 80, int(x), 0.1)], LIGHT_GOLD, 0.3, blur=30)
         lantern(cv, x, POST_LAMP_Y, 0.75)
+    # 데크 위 소품(#163): 감은 밧줄, 상자, 기대 둔 노, 바구니. 엔딩 인물(1380)·막는 벽(1050)과는 떨어뜨린다.
+    rope_coil(cv, DECK_PROPS["rope"], 794)
+    crate(cv, DECK_PROPS["crate"], 794, 74, 54, 77)
+    crate(cv, DECK_PROPS["crate"] + 60, 794, 50, 36, 78)
+    oar_leaning(cv, DECK_PROPS["oar"] - 20, 794)
+    basket(cv, DECK_PROPS["basket"], 794)
+    sign_post(cv, SIGN_POST_X, 800)
+    _sign_sprite()
     lil = Lilies()
     for _ in range(16):
         lil.plant(rng, rng.uniform(dock_x - 80, dock_x + 24), rng.uniform(792, 800), rng.uniform(60, 96), rng.randint(1, 2), rng.uniform(-8, 6))

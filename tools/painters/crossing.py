@@ -30,7 +30,9 @@ LIGHT_HOT = col(255, 250, 236)
 HAZE = col(246, 242, 232)        # 흰 안개
 WATER_FAR = col(222, 222, 222)
 WATER_NEAR = col(150, 162, 178)  # 배 아래 물(은회색 푸름)
-SUN_WORLD = 6400.0               # 빛이 화면 가운데 오른쪽에 들어오는 때의 카메라 x
+SUN_WORLD = 6400.0
+# 물 위에 떠 가는 작은 등불(세계 x, 물 위 y, 크기). 배(1100 → 약 6500)가 지나가며 하나씩 만난다. Fx_FloatLight*가 깜빡인다.
+FLOAT_LIGHTS = [(2350.0, 842.0, 1.3), (3980.0, 838.0, 1.1), (5520.0, 846.0, 1.4), (7050.0, 840.0, 1.2)]               # 빛이 화면 가운데 오른쪽에 들어오는 때의 카메라 x
 
 
 def lx(world_x: float, layer: str) -> float:
@@ -206,7 +208,23 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill(lines, col(240, 240, 244), 0.4)
     layers["ground"] = cv.layer(0.0, 6)
 
-    layers["props"] = br.Canvas(pa.layer_width(width, "props"), "props").layer(0.0, 7)
+    # ------------------------------------------------ 물 위에 떠 가는 작은 등불(#163): 흰 꽃 모양 종이 등에 작은 불. 드문드문, 배와 떨어져.
+    w = pa.layer_width(width, "props")
+    cv = br.Canvas(w, "props")
+    rng = br.rng_for("crossing", "props")
+    for x, y, s in FLOAT_LIGHTS:
+        cv.fill([br.blob(x, y + 26, 70 * s, 10 * s, int(x), 0.1)], LIGHT, 0.35, blur=10)        # 물에 비친 불빛
+        cv.fill([br.tapered([(x, y + 6), (x + 2, y + 50)], 10 * s, 2)], LIGHT, 0.4, blur=4)
+        cv.fill([br.blob(x, y - 10, 30 * s, 24 * s, int(x) + 1, 0.1)], LIGHT_HOT, 0.22, blur=14)  # 불빛 둘레
+        petals = []
+        for k in range(6):
+            a = math.radians(-90 + (k - 2.5) * 30)
+            petals.append(br.leaf(x + math.cos(a) * 4 * s, y + 2, 16 * s, a, 0.42))
+        cv.fill([br.blob(x, y + 4, 22 * s, 5 * s, int(x) + 2, 0.1)], col(150, 168, 150), 0.9)       # 받침 잎
+        cv.fill(petals, lambda X, Y, a, y=y: mix(col(214, 196, 176), col(252, 244, 230), smooth(y + 4, y - 14, Y)[..., None]))
+        cv.fill([br.tapered([(x - 16 * s, y + 3), (x + 16 * s, y + 3)], 2, 2)], col(170, 150, 128), 0.6)
+        cv.fill([br.leaf(x, y - 2, 9 * s, math.radians(-90), 0.45)], col(255, 214, 140))           # 불꽃
+    layers["props"] = cv.layer(0.0, 7)
 
     # ------------------------------------------------ 앞: 물안개 속 흐린 큰 수련 잎과 흰 꽃(드문드문)
     w = pa.layer_width(width, "front")

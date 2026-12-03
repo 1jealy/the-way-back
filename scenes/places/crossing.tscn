@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_tw"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_clouds.png" id="fx_tex_clouds"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_mist.png" id="fx_tex_mist"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
 
 [node name="Crossing" unique_id=2130968916 instance=ExtResource("1_tpl")]
 place_id = &"crossing"
@@ -145,3 +147,86 @@ size = Vector2(10, 30)
 period = Vector2(2, 5)
 duty = 0.25
 seed = 53
+
+[node name="Fx_Rings" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("fx_rings")
+area = Rect2(0, 870, 7680, 190)
+interval = Vector2(0.9, 2.2)
+color = Color(1, 1, 1, 0.34)
+max_radius = 44.0
+life = 3.0
+flatten = 0.22
+fish = 0.0
+seed = 71
+
+[node name="Fx_Petals" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_leaves")
+area = Rect2(0, 660, 7680, 120)
+ground_y = 848.0
+rate = 1.6
+colors = Array[Color]([Color(1, 0.99, 0.96, 0.9), Color(1, 0.96, 0.88, 0.85)])
+size = Vector2(4, 7)
+fall = 20.0
+wind = -10.0
+linger = 2.0
+seed = 72
+
+[node name="Fx_Motes" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(0, 640, 7680, 200)
+count = 70
+color = Color(1, 0.94, 0.78, 0.7)
+mode = "dot"
+size = Vector2(3, 6)
+period = Vector2(3, 6)
+duty = 0.6
+wander = 22.0
+seed = 73
+
+[node name="Fx_FloatLight1" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(2350, 832, 0, 0)
+count = 1
+color = Color(1, 0.86, 0.6, 0.32)
+mode = "glow"
+size = Vector2(30, 30)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 80
+
+[node name="Fx_FloatLight2" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(3980, 828, 0, 0)
+count = 1
+color = Color(1, 0.86, 0.6, 0.32)
+mode = "glow"
+size = Vector2(24, 24)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 81
+
+[node name="Fx_FloatLight3" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(5520, 836, 0, 0)
+count = 1
+color = Color(1, 0.86, 0.6, 0.32)
+mode = "glow"
+size = Vector2(33, 33)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 82
+
+[node name="Fx_FloatLight4" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_tw")
+area = Rect2(7050, 830, 0, 0)
+count = 1
+color = Color(1, 0.86, 0.6, 0.32)
+mode = "glow"
+size = Vector2(27, 27)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 83
