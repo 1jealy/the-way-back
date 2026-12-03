@@ -765,6 +765,130 @@ def motes(cv: br.Canvas, rng, x0, x1, y0, y1, n, alpha=0.9):
 # ---------------------------------------------------------------- 층
 
 
+# ---------------------------------------------------------------- 플랫폼 소품(#163)
+MAILBOX_X = 1300.0      # 역사 왼쪽 벽 앞 빨간 우체통
+SUITCASE_X = 5180.0     # 누가 두고 간 가방 더미(3-6 하늘이가 냄새 맡는 자리 앞)
+BIKE_X = 5640.0         # 등 기둥(5600)에 기대 둔 자전거
+CAT_X = 5840.0          # 짐수레 위 상자에 앉은 고양이(꼬리는 Swing)
+POTS_X = 7700.0         # 대합실 문 앞 제라늄 화분
+SIGN_HANG = (2700.0, 462.0)   # 차양 끝에 매달린 작은 나무 판(Swing)
+
+
+def mailbox(cv: br.Canvas, x: float):
+    """둥근 지붕의 빨간 우체통(투입구, 법랑 판, 아래 받침)."""
+    base = SURFACE_Y
+    rect_shadow(cv, x - 26, x + 26, 150, alpha=0.4)
+    body = wob([(x - 26, base), (x + 26, base), (x + 26, base - 120), (x + 18, base - 140), (x, base - 146), (x - 18, base - 140),
+                (x - 26, base - 120)], 0.6, 601)
+    cv.fill([body], solid(col(156, 46, 40), "props", 602, rim=1.0, r=3, grain=(8, 30)))
+    cv.fill([box(x - 30, base - 14, x + 30, base, 603, 0.4), box(x - 28, base - 126, x + 28, base - 118, 604, 0.4)],
+            solid(col(70, 30, 32), "props", 605, rim=0.7))
+    cv.fill([box(x - 14, base - 104, x + 14, base - 98, 606, 0.3)], col(36, 18, 20))   # 투입구
+    cv.fill([box(x - 12, base - 84, x + 12, base - 64, 607, 0.3)], col(214, 190, 150), 0.85)   # 수거 시간 판
+
+
+def suitcases(cv: br.Canvas, x: float):
+    """낡은 가죽 가방 둘과 모자 상자: 끈, 쇠 모서리, 누군가 두고 간 것."""
+    base = SURFACE_Y
+    rect_shadow(cv, x - 80, x + 70, 110, alpha=0.45)
+    items = [((-80, 0, 110, 62), col(118, 70, 46), 611), ((-64, -62, 84, 44), col(70, 86, 86), 612)]
+    for (bx, by, bw, bh), c, sd in items:
+        y1 = base + by
+        cv.fill([box(x + bx, y1 - bh, x + bx + bw, y1, sd, 0.8)], solid(c, "props", sd, rim=0.9, r=3))
+        cv.fill([box(x + bx + bw * 0.3, y1 - bh, x + bx + bw * 0.3 + 6, y1, sd + 10, 0.3),
+                 box(x + bx + bw * 0.7, y1 - bh, x + bx + bw * 0.7 + 6, y1, sd + 11, 0.3)], col(52, 34, 30), 0.8)   # 끈
+        cv.fill([br.tapered([(x + bx + bw * 0.4, y1 - bh), (x + bx + bw * 0.5, y1 - bh - 10), (x + bx + bw * 0.6, y1 - bh)], 4, 4)],
+                col(52, 34, 30))   # 손잡이
+    hat = br.blob(x + 52, base - 22, 26, 22, 613, 0.05, 40, flat_bottom=base)
+    cv.fill([hat], solid(col(176, 150, 120), "props", 614, rim=0.9, r=3))
+    cv.fill([br.tapered([(x + 26, base - 30), (x + 78, base - 30)], 4, 4)], col(140, 60, 56), 0.9)   # 리본
+
+
+def bicycle(cv: br.Canvas, x: float):
+    """등 기둥에 기대 둔 낡은 자전거(바퀴 테·살, 앞 바구니). 기둥 쪽으로 조금 기울었다."""
+    base = SURFACE_Y
+    rect_shadow(cv, x - 90, x + 90, 90, alpha=0.35)
+    r = 44
+    wheels = [(x - 66, base - r), (x + 66, base - r)]
+    rings, spokes = [], []
+    for cx, cy in wheels:
+        outer = br.blob(cx, cy, r, r, int(cx), 0.0, 64)
+        inner = br.blob(cx, cy, r - 6, r - 6, int(cx) + 1, 0.0, 64)
+        rings.append(outer + inner[::-1][:1] + inner[::-1] + outer[:1])
+        for k in range(8):
+            a = k / 8 * math.pi
+            spokes.append(br.tapered([(cx - math.cos(a) * (r - 6), cy - math.sin(a) * (r - 6)), (cx + math.cos(a) * (r - 6), cy + math.sin(a) * (r - 6))], 1.2, 1.2))
+    cv.fill(spokes, col(70, 52, 54), 0.7)
+    cv.fill(rings, iron())
+    frame = [br.tapered([(x - 66, base - r), (x - 10, base - r - 2), (x + 66, base - r)], 6, 6),
+             br.tapered([(x - 10, base - r - 2), (x - 26, base - r - 58), (x + 40, base - r - 54), (x + 66, base - r)], 6, 6),
+             br.tapered([(x + 40, base - r - 54), (x + 50, base - r - 78), (x + 72, base - r - 82)], 5, 4),
+             br.tapered([(x - 26, base - r - 58), (x - 30, base - r - 70)], 5, 5)]
+    cv.fill(frame, solid(col(60, 84, 80), "props", 621, rim=0.9, r=2))
+    cv.fill([box(x - 44, base - r - 78, x - 16, base - r - 70, 622, 0.4)], col(46, 30, 30))   # 안장
+    basket = wob([(x + 52, base - r - 76), (x + 96, base - r - 76), (x + 92, base - r - 46), (x + 56, base - r - 46)], 0.8, 623)
+    cv.fill([basket], solid(col(150, 110, 66), "props", 624, rim=0.9, r=2, grain=(4, 4)))
+
+
+def cat_on_crate(cv: br.Canvas, x: float, top: float):
+    """짐수레 위 상자에 앉은 고양이 실루엣: 해를 보고 있다(역광이라 어둡고 가장자리만 금빛). 꼬리는 따로(Swing)."""
+    body = br.blob(x, top - 26, 22, 28, 631, 0.06, 40, flat_bottom=top)
+    head = br.blob(x + 12, top - 58, 14, 13, 632, 0.04, 30)
+    ears = [[(x + 2, top - 64), (x + 6, top - 80), (x + 12, top - 66)], [(x + 14, top - 66), (x + 22, top - 79), (x + 24, top - 62)]]
+    cv.fill([[(px + 2, py - 1) for px, py in q] for q in [body, head] + ears], LIGHT_HOT, 0.9)
+    cv.fill([body, head] + ears, col(40, 26, 32))
+
+
+def geranium_pots(cv: br.Canvas, x: float):
+    """대합실 문 앞 테라코타 화분 둘: 시들었다 다시 핀 붉은 제라늄."""
+    base = SURFACE_Y
+    rng = br.rng_for("pots", x)
+    for k, dx in enumerate((0, 74)):
+        px = x + dx
+        hgt = 46 if k == 0 else 38
+        rect_shadow(cv, px - 26, px + 26, 60, alpha=0.4)
+        cv.fill([wob([(px - 26, base - hgt), (px + 26, base - hgt), (px + 18, base), (px - 18, base)], 0.5, 641 + k)],
+                solid(col(168, 92, 60), "props", 643 + k, rim=0.9, r=2))
+        leaves, flowers = [], []
+        for _ in range(16):
+            lx_, ly_ = px + rng.gauss(0, 16), base - hgt - rng.uniform(4, 30)
+            leaves.append(br.blob(lx_, ly_, rng.uniform(6, 9), rng.uniform(5, 7), rng.randint(0, 9999), 0.2, 14))
+        for _ in range(5):
+            fx_, fy_ = px + rng.gauss(0, 12), base - hgt - rng.uniform(24, 44)
+            flowers.append(br.blob(fx_, fy_, rng.uniform(5, 7), rng.uniform(4, 6), rng.randint(0, 9999), 0.3, 14))
+        cv.fill(leaves, col(70, 90, 54))
+        cv.fill(flowers, col(206, 60, 56))
+        cv.fill([[(a + 1.5, b - 1.5) for a, b in f] for f in flowers[:3]], LIGHT_HOT, 0.5)
+
+
+def swing_sprites():
+    """장소 씬 Swing이 흔드는 그림(맨 위 가운데가 매단 점): 차양 끝 나무 판, 고양이 꼬리(밑동이 위)."""
+    out = pa.OUT_DIR / "station"
+    out.mkdir(parents=True, exist_ok=True)
+    W, Hh = 90, 70
+    cv = br.Canvas(W, "hang")
+    cv.fill([br.tapered([(W / 2 - 26, 2), (W / 2 - 26, 22)], 2, 2), br.tapered([(W / 2 + 26, 2), (W / 2 + 26, 22)], 2, 2)], col(50, 36, 34))
+    board = [(W / 2 - 38, 20), (W / 2 + 38, 21), (W / 2 + 37, 58), (W / 2 - 39, 57)]
+    cv.fill([[(a + 2, b - 1) for a, b in board]], LIGHT_HOT, 0.8)
+
+    def wood(xx, yy, a):
+        n = br.noise2(xx, yy, 30, 3, 651, 3)
+        c = mix(col(96, 60, 44), col(140, 92, 62), n[..., None])
+        return mix(c, LIGHT, (smooth(W / 2, W / 2 + 38, xx) * 0.3)[..., None])
+    cv.fill([board], wood)
+    cv.fill([br.tapered([(W / 2 - 24, 34), (W / 2 + 22, 34)], 3, 3), br.tapered([(W / 2 - 18, 44), (W / 2 + 14, 44)], 3, 3)],
+            col(232, 214, 180), 0.75)   # 바랜 글씨 자국("대합실 →")
+    cv.fill([br.tapered([(W / 2 + 18, 44), (W / 2 + 26, 39), (W / 2 + 18, 34)], 2.5, 2.5)], col(232, 214, 180), 0.75)
+    cv.image(grain=0).crop((0, 0, W, Hh)).save(out / "sprite_station_hang.png", optimize=True)
+    # 고양이 꼬리: 밑동(맨 위 가운데)에서 아래로 늘어졌다 끝이 말려 올라간다
+    W, Hh = 50, 70
+    cv = br.Canvas(W, "tail")
+    tail = br.tapered([(W / 2, 3), (W / 2 + 2, 24), (W / 2 + 10, 44), (W / 2 + 18, 56), (W / 2 + 22, 50), (W / 2 + 20, 42)], 8, 5)
+    cv.fill([[(a + 1.5, b - 1) for a, b in tail]], LIGHT_HOT, 0.85)
+    cv.fill([tail], col(40, 26, 32))
+    cv.image(grain=0).crop((0, 0, W, Hh)).save(out / "sprite_station_tail.png", optimize=True)
+
+
 def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     mk = markers.get
     layers: dict[str, pa.Layer] = {}
@@ -1073,7 +1197,13 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     for fx in (1120.0, 4420.0, 7060.0):
         cv.fill([box(fx - 60, SURFACE_Y - 34, fx + 60, SURFACE_Y, int(fx), 0.6)], solid(col(110, 66, 50), "props", int(fx) + 1, rim=0.8))
         weeds(cv, br.rng_for("box", fx), fx - 50, fx + 50, 8, SURFACE_Y - 30, SURFACE_Y - 24, 0.4, 1.4)
+    mailbox(cv, MAILBOX_X)
+    suitcases(cv, SUITCASE_X)
+    bicycle(cv, BIKE_X)
+    cat_on_crate(cv, CAT_X, SURFACE_Y - 176)
+    swing_sprites()
     waiting_room(cv, door_x, w, rng)
+    geranium_pots(cv, POTS_X)   # 대합실 벽 앞에(벽보다 나중에 그린다)
     layers["props"] = cv.layer(0.0, 8)
 
     # ---------------- 앞: 화면 아래 웃자란 풀(초점이 나가 흐리다, 듬성듬성)

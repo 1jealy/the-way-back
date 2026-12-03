@@ -17,6 +17,11 @@ var controls_enabled: bool:
 var facing: int = 1
 ## 돌아서는 데 걸리는 시간(초). 걸으며 방향을 바꿀 때만(연출용 face()는 바로 돈다).
 const TURN_SECONDS := 0.14
+## 돌아설 때 가장 얇은 순간의 폭(#161). 0까지 줄이면 한가운데에서 세로 줄 하나가 되어 종이 인형이 도는 것 같았다.
+## 이 폭에서 곧바로 뒤집힌다.
+const TURN_MIN_WIDTH := 0.6
+var _turn: float = 1.0
+var _idle_acts: int = 0
 ## 지금 자세(#98): stand / crouch(쪼그려 앉기) / sit(벤치) / sit_floor(바닥).
 var pose: StringName = &"stand"
 ## 서 있지 않으면 참(쪼그리기·앉기 모두).
@@ -136,6 +141,7 @@ func _rig() -> Node:
 ## 연출용: 그 쪽을 본다(1 = 오른쪽, -1 = 왼쪽).
 func face(dir: int) -> void:
 	facing = 1 if dir >= 0 else -1
+	_turn = facing
 	_visual.scale.x = facing
 
 
@@ -175,7 +181,9 @@ func _physics_process(delta: float) -> void:
 	if direction != 0.0:
 		facing = 1 if direction > 0.0 else -1
 	# 돌아설 때 한 번에 뒤집지 않고 TURN_SECONDS에 걸쳐 돈다(#120 모션 손질: 순간이동처럼 튀었다)
-	_visual.scale.x = move_toward(_visual.scale.x, facing, delta * 2.0 / TURN_SECONDS)
+	_turn = move_toward(_turn, facing, delta * 2.0 / TURN_SECONDS)
+	var side := signf(_turn) if _turn != 0.0 else float(facing)
+	_visual.scale.x = side * lerpf(TURN_MIN_WIDTH, 1.0, absf(_turn))
 	_update_steps(delta)
 	_update_idle(delta)
 
@@ -190,10 +198,16 @@ func _update_idle(delta: float) -> void:
 	if not calm or rig == null or not rig.has_method("play_wrist_touch"):
 		_still = 0.0
 		_wrist_next = WRIST_AFTER
+		_idle_acts = 0
 		return
 	_still += delta
 	if _still >= _wrist_next and not rig.is_gesturing():
 		_wrist_next = _still + randf_range(WRIST_AGAIN.x, WRIST_AGAIN.y)
+		# 첫 번째는 늘 손목(팔찌 복선), 그 뒤로는 서 있으면 가끔 고개를 들어 둘러본다(#161)
+		_idle_acts += 1
+		if _idle_acts > 1 and pose == &"stand" and rig.has_method("play_glance") and randf() < 0.5:
+			rig.play_glance()
+			return
 		rig.play_wrist_touch()
 		wrist_touched.emit()
 

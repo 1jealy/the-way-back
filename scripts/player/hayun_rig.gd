@@ -52,8 +52,11 @@ const CYCLE := 220.0
 const THIGH_SWING := 24.0
 const KNEE_BEND := 22.0
 ## 팔은 뒤보다 앞으로 더 흔든다(도).
-const ARM_SWING_FRONT := 30.0
-const ARM_SWING_BACK := 14.0
+const ARM_SWING_FRONT := 34.0
+const ARM_SWING_BACK := 18.0
+## 아래팔이 위팔보다 반 박자 늦게 따라온다(#161: 팔이 막대처럼 한 덩어리로 흔들렸다). 늦는 위상(라디안)과 몫.
+const ARM_LAG_PHASE := 0.7
+const ARM_LAG := 0.45
 ## 바지가 허벅지를 따라 도는 몫.
 ## 바지는 모양 그대로 돌린다(기울이기로 밀면 늘어나 보인다). 축은 윗옷 밑단에 가려지는 높이라 허리선은 안 보인다.
 const SKIRT_FOLLOW := 0.5
@@ -173,6 +176,34 @@ const PICKUP_GRAB_AT := 0.5
 const WRIST_RUB := 5.0
 const WRIST_RUB_HZ := 2.2
 
+## 관성(#161): 걸음이 갑자기 시작·멈추거나 돌아설 때 몸·머리·꽁지머리가 늦게 따라와 넘쳤다 돌아온다.
+## 관절 → [고유 진동수(rad/s), 감쇠]. 자세·걷기 각도 위에 더해지는 덧각(0으로 돌아간다).
+const SECONDARY := {
+	"ponytail": [7.5, 0.32], "torso": [8.0, 0.42], "head": [9.0, 0.45],
+	"knee": [12.0, 0.5], "far_knee": [12.0, 0.5], "ankle": [12.0, 0.5], "far_ankle": [12.0, 0.5],
+}
+## 속도가 1px/초 바뀔 때 관절에 주는 각속도(도/초). 부호: 몸통 +는 앞으로 숙임, 머리 +는 고개 숙임, 꽁지머리 +는 뒤로.
+const KICK_PONYTAIL := 0.22
+const KICK_TORSO_START := 0.12
+const KICK_TORSO_STOP := 0.3
+const KICK_HEAD := 0.12
+const KICK_KNEE_STOP := 0.45
+## 돌아설 때 꽁지머리가 휙 넘어가는 세기(도/초)
+const KICK_TURN_PONYTAIL := 110.0
+const KICK_TURN_TORSO := -40.0
+
+## 가만히 둘러보기(#161): 고개를 들어 먼 데를 보고, 살짝 뒤도 본다.
+const GLANCE_KEYS := [
+	[0.0, {}],
+	[0.5, {"head": -11.0, "torso": -2.0, "ponytail": 2.0}],
+	[1.7, {"head": -12.0, "torso": -2.0, "ponytail": 2.0}],
+	[2.2, {"head": 4.0, "torso": 1.0}],
+	[2.9, {}],
+]
+## 무게 옮기기: 가만히 있으면 아주 천천히 한쪽 무릎을 풀었다 편다.
+const SHIFT_HZ := 0.11
+const SHIFT_KNEE := 5.0
+
 ## 지금 자세.
 var pose: StringName = &"stand"
 var _pose_cur: Dictionary = {}
@@ -191,6 +222,10 @@ var _walk: float = 0.0  # 0 = 서 있음, 1 = 걷는 중(부드럽게 섞는다)
 var _time: float = 0.0
 var _blink_left: float = 3.0
 var _blink_t: float = -1.0
+## 관성 덧각: 관절 → [각, 각속도]
+var _sec: Dictionary = {}
+var _prev_speed: float = 0.0
+var _prev_flip: float = 1.0
 
 
 func _ready() -> void:
@@ -264,6 +299,7 @@ func _process(delta: float) -> void:
 		_phase = fmod(_phase + speed * delta / CYCLE * TAU, TAU)
 	elif _walk <= 0.0:
 		_phase = 0.0
+	_tick_secondary(delta, speed if walking or speed < 10.0 else 0.0)
 	_tick_pose(delta)
 	_tick_gesture(delta)
 	_tick_blink(delta)
@@ -300,6 +336,61 @@ func play_pickup() -> void:
 	_gesture_keys = PICKUP_KEYS
 	_gesture_t = 0.0
 	await get_tree().create_timer(PICKUP_GRAB_AT, false).timeout
+
+
+## 가만히 둘러보기 한 번(#161). 끝나면 돌아온다.
+func play_glance() -> void:
+	_gesture_keys = GLANCE_KEYS
+	_gesture_t = 0.0
+	while _gesture_t >= 0.0:
+		await get_tree().process_frame
+
+
+func _kick(joint: String, dv: float) -> void:
+	var q: Array = _sec.get(joint, [0.0, 0.0])
+	q[1] += dv
+	_sec[joint] = q
+
+
+## 관성: 속도가 바뀐 만큼, 돌아선 순간에 관절을 걷어차고 용수철로 0에 돌아오게 한다.
+func _tick_secondary(delta: float, speed: float) -> void:
+	var dv := speed - _prev_speed
+	_prev_speed = speed
+	if absf(dv) > 1.0:
+		_kick("ponytail", dv * KICK_PONYTAIL)
+		_kick("torso", absf(dv) * (KICK_TORSO_START if dv > 0.0 else KICK_TORSO_STOP))
+		_kick("head", -dv * KICK_HEAD)
+		if dv < 0.0:
+			_kick("knee", -dv * KICK_KNEE_STOP)
+			_kick("far_knee", -dv * KICK_KNEE_STOP * 0.8)
+			_kick("ankle", dv * KICK_KNEE_STOP * 0.5)
+			_kick("far_ankle", dv * KICK_KNEE_STOP * 0.4)
+	var flip := signf(get_parent().scale.x) if get_parent() is Node2D else 1.0
+	if flip != 0.0 and flip != _prev_flip:
+		_prev_flip = flip
+		_kick("ponytail", KICK_TURN_PONYTAIL)
+		_kick("torso", KICK_TURN_TORSO)
+	var dt := minf(delta, 1.0 / 30.0)
+	for j: String in _sec.keys():
+		var q: Array = _sec[j]
+		var c: Array = SECONDARY[j]
+		var om: float = c[0]
+		q[1] += (-om * om * q[0] - 2.0 * float(c[1]) * om * q[1]) * dt
+		q[0] += q[1] * dt
+		var lim := 14.0 if j == "ponytail" else 25.0
+		q[0] = clampf(q[0], -lim, lim)
+		if absf(q[0]) < 0.02 and absf(q[1]) < 0.05:
+			_sec.erase(j)
+		else:
+			_sec[j] = q
+
+
+## 지금 관성 덧각(검사용).
+func secondary_angles() -> Dictionary:
+	var out := {}
+	for j in _sec:
+		out[j] = _sec[j][0]
+	return out
 
 
 func is_gesturing() -> bool:
@@ -410,6 +501,10 @@ func _angles() -> Dictionary:
 	# 팔: 앞(-)으로 크게, 뒤(+)로 작게. 가까운 팔은 가까운 다리와 반대로.
 	var near_arm := s * (ARM_SWING_BACK if s > 0.0 else ARM_SWING_FRONT) * w
 	var far_arm := -s * (ARM_SWING_BACK if -s > 0.0 else ARM_SWING_FRONT) * w
+	# 아래팔은 위팔보다 늦게: 늦은 위상의 흔들림과 지금 흔들림의 차만큼 팔꿈치를 더 돈다
+	var sl := sin(_phase - ARM_LAG_PHASE)
+	var near_lag := (sl * (ARM_SWING_BACK if sl > 0.0 else ARM_SWING_FRONT) * w - near_arm) * ARM_LAG
+	var far_lag := (-sl * (ARM_SWING_BACK if -sl > 0.0 else ARM_SWING_FRONT) * w - far_arm) * ARM_LAG
 	var breeze := sin(_time * 1.4) * 1.6 + sin(_time * 0.7 + 1.0) * 1.0
 	var out := {
 		"root": 0.0,
@@ -423,8 +518,8 @@ func _angles() -> Dictionary:
 		"ankle": -(near_thigh + near_knee) * ANKLE_FLATTEN + near_heel,
 		"far_ankle": -(far_thigh + far_knee) * ANKLE_FLATTEN + far_heel,
 		# 팔꿈치는 팔이 앞으로 왔을 때만 조금 굽는다
-		"shoulder": near_arm, "elbow": -ELBOW_BEND * maxf(0.0, -near_arm / ARM_SWING_FRONT) * w,
-		"far_shoulder": far_arm, "far_elbow": -ELBOW_BEND * maxf(0.0, -far_arm / ARM_SWING_FRONT) * w,
+		"shoulder": near_arm, "elbow": -ELBOW_BEND * maxf(0.0, -near_arm / ARM_SWING_FRONT) * w + minf(near_lag, 0.0),
+		"far_shoulder": far_arm, "far_elbow": -ELBOW_BEND * maxf(0.0, -far_arm / ARM_SWING_FRONT) * w + minf(far_lag, 0.0),
 		"skirt": near_thigh * SKIRT_FOLLOW, "far_skirt": far_thigh * FAR_SKIRT_FOLLOW,
 	}
 	# 숨쉬기(가만히 있을 때)와 걸을 때 몸이 조금 앞으로 기우는 것(#114)
@@ -434,6 +529,15 @@ func _angles() -> Dictionary:
 	out["head"] = float(out.get("head", 0.0)) - breath * BREATH_TORSO * 0.6 * still - WALK_LEAN * 0.6 * w
 	out["shoulder"] = float(out.get("shoulder", 0.0)) + sin(_time * TAU * BREATH_HZ + 0.6) * BREATH_SHOULDER * still
 	out["far_shoulder"] = float(out.get("far_shoulder", 0.0)) + sin(_time * TAU * BREATH_HZ + 0.9) * BREATH_SHOULDER * still
+	# 무게 옮기기(가만히 서 있을 때만): 한쪽 무릎을 천천히 풀었다 편다
+	if pose == &"stand":
+		var sh := sin(_time * TAU * SHIFT_HZ)
+		out["knee"] = float(out.get("knee", 0.0)) + maxf(0.0, sh) * SHIFT_KNEE * still
+		out["far_knee"] = float(out.get("far_knee", 0.0)) + maxf(0.0, -sh) * SHIFT_KNEE * still
+		out["ankle"] = float(out.get("ankle", 0.0)) - maxf(0.0, sh) * SHIFT_KNEE * 0.5 * still
+		out["far_ankle"] = float(out.get("far_ankle", 0.0)) - maxf(0.0, -sh) * SHIFT_KNEE * 0.5 * still
+	for joint: String in _sec:
+		out[joint] = float(out.get(joint, 0.0)) + float(_sec[joint][0])
 	for joint: String in _pose_cur:
 		out[joint] = float(out.get(joint, 0.0)) + float(_pose_cur[joint])
 	if _throw_t >= 0.0:

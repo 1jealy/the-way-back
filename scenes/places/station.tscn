@@ -27,6 +27,13 @@
 [ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="15_48aal"]
 [ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="16_0b5nq"]
 [ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="19_4g3m8"]
+[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="163_swing"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="163_flit"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="163_leaves"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/station/sprite_station_hang.png" id="163_hang"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/station/sprite_station_tail.png" id="163_tail"]
+[ext_resource type="Script" path="res://scripts/fx/ground_birds.gd" id="164_birds"]
+[ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
 
 [node name="Station" unique_id=83172775 instance=ExtResource("1_tpl")]
 place_id = &"station"
@@ -283,3 +290,85 @@ wavelength = 280.0
 root_y = 1110.0
 reach = 260.0
 lean = 0.3
+
+[node name="Fx_HangSign" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
+position = Vector2(2700, 462)
+script = ExtResource("163_swing")
+amp = 5.0
+period = 2.8
+lean = -2.0
+seed = 41
+
+[node name="Art" type="Sprite2D" parent="Layers/Props/Fx_HangSign"]
+position = Vector2(-45, -2)
+texture = ExtResource("163_hang")
+centered = false
+
+[node name="Fx_CatTail" type="Node2D" parent="Layers/Props"]
+excite_radius = 200.0
+position = Vector2(5822, 614)
+script = ExtResource("163_swing")
+amp = 16.0
+period = 3.4
+lean = 0.0
+gust = 0.0
+seed = 42
+
+[node name="Art" type="Sprite2D" parent="Layers/Props/Fx_CatTail"]
+position = Vector2(-25, -3)
+texture = ExtResource("163_tail")
+centered = false
+
+[node name="Fx_Moths_4750" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_flit")
+area = Rect2(4700, 370, 100, 80)
+count = 3
+kind = "moth"
+color = Color(1, 0.92, 0.78, 1)
+size = 3.5
+speed = 34.0
+seed = 43
+
+[node name="Fx_Moths_6400" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_flit")
+area = Rect2(6350, 370, 100, 80)
+count = 3
+kind = "moth"
+color = Color(1, 0.92, 0.78, 1)
+size = 3.5
+speed = 34.0
+seed = 44
+
+[node name="Fx_Leaves" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_leaves")
+area = Rect2(0, 260, 7800, 260)
+ground_y = 820.0
+rate = 1.4
+colors = Array[Color]([Color(0.82, 0.48, 0.24, 1), Color(0.66, 0.32, 0.2, 1), Color(0.92, 0.7, 0.32, 1)])
+size = Vector2(6, 10)
+fall = 30.0
+wind = -16.0
+linger = 3.0
+seed = 45
+
+[node name="Fx_PlatformPigeons" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_birds")
+area = Rect2(900, 0, 350, 0)
+count = 3
+color = Color(0.48, 0.48, 0.54, 1)
+belly = Color(0.66, 0.6, 0.66, 1)
+seed = 51
+
+[node name="Fx_PlatformSparrows" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_birds")
+area = Rect2(6000, 0, 350, 0)
+count = 4
+color = Color(0.42, 0.32, 0.24, 1)
+belly = Color(0.78, 0.68, 0.52, 1)
+seed = 52
+
+[node name="Fx_PlatformKick" type="Node2D" parent="Layers/Props"]
+script = ExtResource("164_kick")
+x_range = Vector2(4500, 7800)
+seed = 53

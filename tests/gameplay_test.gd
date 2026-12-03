@@ -1430,8 +1430,22 @@ func _check_hayun_rig() -> void:
 	_check(rig.walk_amount() > 0.9 and seen.size() >= 3, "하윤 컷아웃: 걸으면 다리가 흔들린다 (%d가지 각도)" % seen.size())
 	var a: Dictionary = rig.joint_angles()
 	_check(signf(a["hip"]) == -signf(a["far_hip"]) or is_zero_approx(a["hip"]), "하윤 컷아웃: 두 다리가 반대로 움직인다")
+	# 관성(#161): 멈춘 직후 몸은 앞으로 쏠리고 꽁지머리는 앞으로 넘어온다
+	await _wait(0.1)
+	var sec: Dictionary = rig.secondary_angles()
+	_check(float(sec.get("torso", 0.0)) > 0.5 and float(sec.get("ponytail", 0.0)) < -1.0,
+			"하윤 관성: 멈추면 몸이 앞으로 쏠리고 꽁지머리가 앞으로 넘어온다 (몸 %.1f도, 머리카락 %.1f도)" % [sec.get("torso", 0.0), sec.get("ponytail", 0.0)])
 	await _wait(0.8)
 	_check(rig.walk_amount() < 0.05 and absf(leg.rotation) < 0.01, "하윤 컷아웃: 멈추면 다시 선다")
+	# 돌아서기(#161): 가장 얇을 때도 폭이 남는다(종이 인형처럼 세로 줄이 되지 않게)
+	var vis: Node2D = _player.get_node("Visual")
+	var thinnest := 1.0
+	Input.action_press(&"move_left")
+	for i in 20:
+		await process_frame
+		thinnest = minf(thinnest, absf(vis.scale.x))
+	Input.action_release(&"move_left")
+	_check(thinnest >= 0.55 and vis.scale.x < 0.0, "하윤 돌아서기: 가장 얇을 때도 폭이 남고 뒤집힌다 (%.2f)" % thinnest)
 	await _hold(&"move_left", 0.96)
 	await _wait(0.5)
 	# 자세(#98): 쪼그려 앉으면 관절이 접히고 몸이 내려가며(그림은 찌그러지지 않는다), 일어서면 돌아온다.

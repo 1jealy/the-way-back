@@ -23,6 +23,11 @@
 [ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="fx_sway"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/fx_ferry_clouds.png" id="fx_tex_clouds"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/fx_ferry_mist.png" id="fx_tex_mist"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flit"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
+[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/sprite_ferry_sign.png" id="fx_tex_sign"]
 
 [node name="Ferry" unique_id=1705164281 instance=ExtResource("1_tpl")]
 place_id = &"ferry"
@@ -295,3 +300,61 @@ speed = 1.1
 root_y = 1120.0
 reach = 340.0
 lean = 0.3
+
+[node name="Fx_Butterflies" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flit")
+area = Rect2(60, 640, 760, 130)
+count = 3
+kind = "butterfly"
+color = Color(1, 0.98, 0.92, 0.95)
+size = 7.0
+speed = 34.0
+seed = 61
+
+[node name="Fx_Moths" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flit")
+area = Rect2(1736, 620, 84, 70)
+count = 3
+kind = "moth"
+color = Color(1, 0.96, 0.86, 0.9)
+size = 4.0
+speed = 22.0
+seed = 62
+
+[node name="Fx_Petals" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_leaves")
+area = Rect2(0, 260, 1150, 260)
+ground_y = 800.0
+rate = 0.35
+colors = Array[Color]([Color(1, 0.99, 0.95, 0.95), Color(0.96, 0.95, 0.9, 0.9), Color(1, 0.94, 0.8, 0.9)])
+size = Vector2(4, 7)
+fall = 26.0
+wind = -12.0
+linger = 2.5
+seed = 63
+
+[node name="Fx_Sign" type="Node2D" parent="Layers/Props"]
+excite_radius = 120.0
+position = Vector2(670, 612)
+script = ExtResource("fx_swing")
+amp = 3.0
+period = 3.4
+lean = -1.5
+gust = 0.4
+seed = 64
+
+[node name="Board" type="Sprite2D" parent="Layers/Props/Fx_Sign"]
+position = Vector2(0, 46)
+texture = ExtResource("fx_tex_sign")
+
+[node name="Fx_Rings" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("fx_rings")
+area = Rect2(1150, 880, 2650, 170)
+interval = Vector2(2.2, 5.0)
+color = Color(1, 1, 1, 0.38)
+max_radius = 40.0
+life = 2.6
+flatten = 0.24
+fish = 0.08
+seed = 65
+
