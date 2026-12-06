@@ -307,7 +307,7 @@ centered = false
 
 [node name="Fx_CatTail" type="Node2D" parent="Layers/Props"]
 excite_radius = 200.0
-position = Vector2(5822, 614)
+position = Vector2(5972, 666)
 script = ExtResource("163_swing")
 amp = 16.0
 period = 3.4
