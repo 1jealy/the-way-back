@@ -335,7 +335,7 @@ color = Color(0.36, 0.28, 0.34, 0.75)
 first_delay = 4.0
 
 [node name="Fx_WindmillSails" type="Sprite2D" parent="Layers/Hills" unique_id=1593738681]
-position = Vector2(2640, 445)
+position = Vector2(3945, 439)
 scale = Vector2(0.72, 0.72)
 texture = ExtResource("10_drh65")
 
@@ -376,7 +376,7 @@ lean = 0.3
 
 [node name="Fx_SignSwing" type="Node2D" parent="Layers/Props"]
 excite_radius = 120.0
-position = Vector2(1562, 612)
+position = Vector2(2212, 612)
 script = ExtResource("163_swing")
 amp = 9.0
 period = 2.4
@@ -390,7 +390,7 @@ centered = false
 
 [node name="Fx_ScarfSwing" type="Node2D" parent="Layers/Props"]
 excite_radius = 120.0
-position = Vector2(3826, 562)
+position = Vector2(4416, 562)
 script = ExtResource("163_swing")
 amp = 14.0
 period = 1.7
@@ -414,7 +414,7 @@ seed = 31
 
 [node name="Fx_Butterflies_Crow" type="Node2D" parent="Layers/Props"]
 script = ExtResource("163_flit")
-area = Rect2(3400, 540, 700, 160)
+area = Rect2(3990, 540, 700, 160)
 count = 2
 color = Color(0.96, 0.96, 0.9, 1)
 size = 7.0
