@@ -191,12 +191,12 @@ first_delay = 4.0
 [node name="Fx_Smoke" type="Node2D" parent="Layers/Mid"]
 position = Vector2(3867, 452)
 script = ExtResource("fx_smoke")
-rate = 2.6
-rise = 20.0
-drift = -16.0
-life = 9.0
-size = Vector2(10, 52)
-color = Color(1, 0.98, 0.95, 0.8)
+rate = 2.2
+rise = 22.0
+drift = -12.0
+life = 7.0
+size = Vector2(14, 80)
+color = Color(0.96, 0.94, 0.92, 0.3)
 
 [node name="Fx_Embers" type="Node2D" parent="Layers/Props"]
 script = ExtResource("fx_twinkles")
