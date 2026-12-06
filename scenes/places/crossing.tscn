@@ -19,6 +19,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_mist.png" id="fx_tex_mist"]
 [ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_sunpath.png" id="fx_tex_sunpath"]
 
 [node name="Crossing" unique_id=2130968916 instance=ExtResource("1_tpl")]
 place_id = &"crossing"
@@ -219,14 +220,8 @@ duty = 1.0
 flicker = 0.5
 seed = 82
 
-[node name="Fx_FloatLight4" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(7050, 830, 0, 0)
-count = 1
-color = Color(1, 0.86, 0.6, 0.32)
-mode = "glow"
-size = Vector2(27, 27)
-period = Vector2(1, 1)
-duty = 1.0
-flicker = 0.5
-seed = 83
+[node name="Fx_SunPath" type="Sprite2D" parent="Layers/Sky"]
+z_index = 32
+position = Vector2(1574, 0)
+texture = ExtResource("fx_tex_sunpath")
+centered = false

@@ -32,7 +32,10 @@ WATER_FAR = col(222, 222, 222)
 WATER_NEAR = col(150, 162, 178)  # 배 아래 물(은회색 푸름)
 SUN_WORLD = 6400.0
 # 물 위에 떠 가는 작은 등불(세계 x, 물 위 y, 크기). 배(1100 → 약 6500)가 지나가며 하나씩 만난다. Fx_FloatLight*가 깜빡인다.
-FLOAT_LIGHTS = [(2350.0, 842.0, 1.3), (3980.0, 838.0, 1.1), (5520.0, 846.0, 1.4), (7050.0, 840.0, 1.2)]               # 빛이 화면 가운데 오른쪽에 들어오는 때의 카메라 x
+# 7050은 뺐다(#163 평가) — 배가 다 와 갈 때 화면 오른쪽 끝, 끝의 빛 바로 밑에 걸려 빛과 다투었다.
+FLOAT_LIGHTS = [(2350.0, 842.0, 1.3), (3980.0, 838.0, 1.1), (5520.0, 846.0, 1.4)]
+WATER_DEEP = col(112, 126, 148)  # 화면 아래 물(짙은 청회색)
+SUNPATH_W = 900                  # fx_sunpath 띠 폭(하늘 층의 해 아래에 붙는다)
 
 
 def lx(world_x: float, layer: str) -> float:
@@ -66,13 +69,16 @@ def mist(cv: br.Canvas, rng, x0, x1, y, h, n, color, alpha, blur=20):
                          rng.randint(0, 9999), 0.35)], color, alpha * rng.uniform(0.5, 1.0), blur=blur)
 
 
-def lily_pad(cv: br.Canvas, rng, x: float, y: float, r: float, pad, rim, flower: bool, blur: float = 0.0):
-    """수련 잎: 한쪽이 갈라진 납작한 원(흔들린 외곽), 가끔 흰 꽃 한 송이(뾰족한 꽃잎)."""
+def lily_pad(cv: br.Canvas, rng, x: float, y: float, r: float, pad, rim, flower: bool, blur: float = 0.0, haze: float = 0.0):
+    """수련 잎: V자로 갈라진 납작한 원(흔들린 외곽), 가끔 흰 꽃 한 송이(뾰족한 꽃잎). haze만큼 물안개 색에 섞는다(먼 잎)."""
     seed = rng.randint(0, 9999)
-    pts = br.blob(x, y, r, r * 0.3, seed, 0.06, 40)
-    notch = rng.uniform(0, math.tau)
-    keep = [p for i, p in enumerate(pts) if abs(((i / len(pts)) * math.tau - notch + math.pi) % math.tau - math.pi) > 0.22]
-    keep.insert(0, (x, y))
+    pts = br.blob(x, y, r, r * rng.uniform(0.26, 0.34), seed, 0.11, 56)
+    # 홈은 보는 쪽(아래 반쪽, 앞)에 두어야 납작하게 눌린 원에서도 V가 읽힌다
+    notch = rng.uniform(0.25, math.pi - 0.25)
+    keep = [p for i, p in enumerate(pts) if abs(((i / len(pts)) * math.tau - notch + math.pi) % math.tau - math.pi) > 0.36]
+    keep.insert(0, (x + math.cos(notch) * r * 0.08, y + math.sin(notch) * r * 0.03))
+    if haze:
+        pad, rim = mix(pad, HAZE, haze), mix(rim, HAZE, haze)
 
     def f(xx, yy, a):
         v = (yy - y) / (r * 0.3)
@@ -134,14 +140,11 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     x = rng.uniform(20, 200)
     while x < w:
         y0 = float(np.interp(x, xs, ys))
-        if rng.random() < 0.6:
-            for _ in range(rng.randint(2, 4)):
-                trees.append(br.blob(x + rng.uniform(-14, 14), y0 - rng.uniform(8, 16), rng.uniform(9, 18), rng.uniform(7, 13),
-                                     rng.randint(0, 9999), 0.3, 28))
-        else:
-            hh = rng.uniform(30, 56)
-            trees.append(br.blob(x, y0 - hh * 0.5, hh * 0.12, hh * 0.5, rng.randint(0, 9999), 0.15, 28, flat_bottom=y0 + 2))
-        x += rng.uniform(50, 260)
+        # 가늘고 키 큰 미루나무는 뺐다(#163 평가: 지평선에 뜻 없는 세로 점으로 읽혔다) — 낮게 이어지는 나무 덩이만
+        for _ in range(rng.randint(3, 6)):
+            trees.append(br.blob(x + rng.uniform(-30, 30), y0 - rng.uniform(4, 10), rng.uniform(16, 34), rng.uniform(5, 10),
+                                 rng.randint(0, 9999), 0.3, 28))
+        x += rng.uniform(70, 200)
     cv.fill([list(zip(xs.tolist(), ys.tolist())) + [(w + 30, H + 20), (-20, H + 20)]] + trees, bank_f)
     mist(cv, rng, 0, w, 640, 60, int(w / 160), HAZE, 0.8, blur=24)
     layers["horizon"] = cv.layer(2.6, 2)
@@ -174,12 +177,21 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "near")
     cv = br.Canvas(w, "near")
     rng = br.rng_for("crossing", "near")
+    # 무리 크기·퍼짐을 섞는다(외톨이 한 장, 두셋, 길게 흩어진 줄). 먼(위) 작은 잎은 물안개에 묻힌다.
     x = rng.uniform(200, 600)
     while x < w:
-        for _ in range(rng.randint(2, 5)):
-            lily_pad(cv, rng, x + rng.gauss(0, 80), rng.uniform(770, 800), rng.uniform(18, 34),
-                     col(132, 160, 128), col(196, 214, 170), rng.random() < 0.35)
-        x += rng.uniform(380, 900)
+        kind = rng.random()
+        n, spread = (1, 0) if kind < 0.25 else ((rng.randint(2, 3), 50) if kind < 0.7 else (rng.randint(4, 7), 160))
+        pads = []
+        for _ in range(n):
+            y = rng.uniform(766, 804)
+            depth = (y - 766) / 38  # 0 먼 쪽 → 1 가까운 쪽
+            r = 26 * rng.uniform(0.6, 1.3) * (0.7 + 0.5 * depth)
+            pads.append((y, x + rng.gauss(0, spread), r, depth))
+        for y, px, r, depth in sorted(pads):
+            haze = (1 - depth) * rng.uniform(0.4, 0.6) + (0.2 if r < 20 else 0.0)
+            lily_pad(cv, rng, px, y, r, col(126, 154, 124), col(190, 208, 166), rng.random() < 0.3, haze=min(haze, 0.7))
+        x += rng.uniform(300, 1000)
     layers["near"] = cv.layer(0.5, 5)
 
     # ------------------------------------------------ 배 아래 물: 조금 더 짙은 은회색(물에 비친 셋이 읽히게), 빛 길 반짝임, 흘러가는 흰 꽃잎
@@ -187,8 +199,13 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv = br.Canvas(w, "ground")
     rng = br.rng_for("crossing", "ground")
     gsx = SUN_WORLD + 520
-    cv.fill([[(-20, 804), (w + 20, 804), (w + 20, H + 20), (-20, H + 20)]],
-            lambda X, Y, a: (water_f(804, gsx, 41, far=col(212, 212, 210), near=col(128, 146, 172), path_w=700, glint=0.8)(X, Y, a), smooth(804, 840, Y)))
+    base = water_f(804, gsx, 41, far=col(232, 226, 214), near=col(132, 146, 166), path_w=700, glint=0.8)
+
+    def ground_f(X, Y, a):  # 위는 따뜻한 흰빛 → 아래는 짙은 청회색, 화면 맨 아래 100px은 한 번 더 어둡게
+        c = base(X, Y, a)
+        c = mix(c, WATER_DEEP, (smooth(940, H, Y) * 0.55)[..., None])
+        return c, smooth(804, 840, Y)
+    cv.fill([[(-20, 804), (w + 20, 804), (w + 20, H + 20), (-20, H + 20)]], ground_f)
     swell = []  # 느린 너울: 가로로 긴 옅은 그늘 띠(물에 깊이를 준다)
     for _ in range(int(w / 140)):
         x0, y0 = rng.uniform(0, w), rng.uniform(860, H)
@@ -201,10 +218,11 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         petals.append(br.leaf(px, py, rng.uniform(6, 12), rng.uniform(-0.4, 0.4), 0.4))
     cv.fill(petals, col(255, 252, 244), 0.85)
     lines = []
-    for _ in range(int(w / 6)):  # 가로 물결 결
-        x0, y0 = rng.uniform(0, w), rng.uniform(840, H)
-        ln = rng.uniform(30, 160) * (0.5 + (y0 - 840) / 240)
-        lines.append(br.tapered([(x0, y0), (x0 + ln * 0.5, y0 + rng.uniform(-1, 1)), (x0 + ln, y0)], 1.2 + (y0 - 840) / 100, 0.4))
+    for _ in range(int(w / 6)):  # 가로 물결 결: 먼 쪽(위)은 가늘고 촘촘, 가까울수록 굵고 길고 드물게(원근)
+        d = rng.random() ** 1.7
+        x0, y0 = rng.uniform(0, w), 840 + d * (H - 840)
+        ln = rng.uniform(30, 120) * (0.4 + d * 1.8)
+        lines.append(br.tapered([(x0, y0), (x0 + ln * 0.5, y0 + rng.uniform(-1, 1)), (x0 + ln, y0)], 0.7 + d * 3.2, 0.4))
     cv.fill(lines, col(240, 240, 244), 0.4)
     layers["ground"] = cv.layer(0.0, 6)
 
@@ -213,15 +231,16 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv = br.Canvas(w, "props")
     rng = br.rng_for("crossing", "props")
     for x, y, s in FLOAT_LIGHTS:
-        cv.fill([br.blob(x, y + 26, 70 * s, 10 * s, int(x), 0.1)], LIGHT, 0.35, blur=10)        # 물에 비친 불빛
-        cv.fill([br.tapered([(x, y + 6), (x + 2, y + 50)], 10 * s, 2)], LIGHT, 0.4, blur=4)
-        cv.fill([br.blob(x, y - 10, 30 * s, 24 * s, int(x) + 1, 0.1)], LIGHT_HOT, 0.22, blur=14)  # 불빛 둘레
+        # 불빛 번짐은 #163 평가로 절반으로(하윤보다 눈에 띄면 안 된다)
+        cv.fill([br.blob(x, y + 24, 36 * s, 6 * s, int(x), 0.1)], LIGHT, 0.18, blur=8)         # 물에 비친 불빛
+        cv.fill([br.tapered([(x, y + 6), (x + 2, y + 34)], 6 * s, 1.5)], LIGHT, 0.2, blur=3)
+        cv.fill([br.blob(x, y - 8, 16 * s, 13 * s, int(x) + 1, 0.1)], LIGHT_HOT, 0.11, blur=8)  # 불빛 둘레
         petals = []
         for k in range(6):
             a = math.radians(-90 + (k - 2.5) * 30)
             petals.append(br.leaf(x + math.cos(a) * 4 * s, y + 2, 16 * s, a, 0.42))
         cv.fill([br.blob(x, y + 4, 22 * s, 5 * s, int(x) + 2, 0.1)], col(150, 168, 150), 0.9)       # 받침 잎
-        cv.fill(petals, lambda X, Y, a, y=y: mix(col(214, 196, 176), col(252, 244, 230), smooth(y + 4, y - 14, Y)[..., None]))
+        cv.fill(petals, lambda X, Y, a, y=y: mix(col(196, 180, 162), col(236, 226, 210), smooth(y + 4, y - 14, Y)[..., None]))
         cv.fill([br.tapered([(x - 16 * s, y + 3), (x + 16 * s, y + 3)], 2, 2)], col(170, 150, 128), 0.6)
         cv.fill([br.leaf(x, y - 2, 9 * s, math.radians(-90), 0.45)], col(255, 214, 140))           # 불꽃
     layers["props"] = cv.layer(0.0, 7)
@@ -230,12 +249,12 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "front")
     cv = br.Canvas(w, "front")
     rng = br.rng_for("crossing", "front")
-    x = rng.uniform(700, 1400)
-    while x < w:
-        lily_pad(cv, rng, x, rng.uniform(1030, 1060), rng.uniform(70, 110), col(110, 140, 112), col(170, 196, 150),
-                 rng.random() < 0.5, blur=3)
-        x += rng.uniform(1600, 2800)
-    mist(cv, rng, 0, w, H - 20, 140, int(w / 260), col(255, 255, 252), 0.55, blur=30)
+    # 흐린 큰 수련 잎은 뺐다(#163 평가: 화면 아래에 잘린 흰 얼룩으로만 읽혔다). 대신 맨 아래를 어둡게 눌러 화면을 닫고,
+    # 그 위로 옅은 물안개 몇 줄만.
+    def bottom_f(X, Y, a):
+        return np.broadcast_to(col(70, 82, 102), X.shape + (3,)), smooth(970, H, Y) * 0.45
+    cv.fill([[(-20, 960), (w + 20, 960), (w + 20, H + 20), (-20, H + 20)]], bottom_f)
+    mist(cv, rng, 0, w, H - 70, 60, int(w / 420), col(250, 248, 244), 0.22, blur=30)
     layers["front"] = cv.layer(0.0, 8)
 
     # ------------------------------------------------ 흐르는 띠(#158): 높은 구름(Fx_Clouds)과 물안개(Fx_Mist).
@@ -269,4 +288,29 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         x += ww * rng.uniform(0.8, 1.5)
     cv.fill(br.wrapped(blobs, mw), HAZE, 0.55, blur=14)
     layers["fx_mist"] = cv.layer(0.0, 12)
+
+    # ------------------------------------------------ 해 아래 금빛 길(#163 평가): 하늘 층에서 해(sx) 아래에 붙어 해와 같이 움직인다.
+    # 물(y 650 아래)에만, 지평선에서 가늘게 시작해 가까울수록 넓고 잘게 부서진다. 씬의 Fx_SunPath가 물 층 위에 그린다.
+    cv = br.Canvas(SUNPATH_W, "fx_sunpath")
+    rng = br.rng_for("crossing", "sunpath")
+    c0 = SUNPATH_W / 2
+
+    def path_f(X, Y, a):
+        t = smooth(650, H, Y)
+        width_ = 40 + t * 300
+        g = gauss(X, c0, width_)
+        brk = smooth(0.35, 0.75, br.noise2(X, Y, 60 + t * 140, 2 + t * 5, 91, 2))  # 가로 물결에 부서짐
+        al = g * smooth(648, 680, Y) * (0.35 + 0.65 * brk) * (0.75 - 0.35 * t)
+        c = mix(LIGHT, LIGHT_HOT, (g * brk)[..., None])
+        return c, al
+    cv.fill([[(0, 640), (SUNPATH_W, 640), (SUNPATH_W, H), (0, H)]], path_f)
+    flecks = []  # 빛 길 안의 짧은 가로 반짝임(가까울수록 길다)
+    for _ in range(160):
+        d = rng.random() ** 1.4
+        y = 660 + d * (H - 670)
+        x = c0 + rng.gauss(0, 40 + d * 220)
+        ln = 8 + d * 60
+        flecks.append(br.tapered([(x - ln / 2, y), (x + ln / 2, y)], 0.8 + d * 2.4, 0.5))
+    cv.fill(flecks, LIGHT_HOT, 0.6)
+    layers["fx_sunpath"] = cv.layer(0.0, 13)
     return layers

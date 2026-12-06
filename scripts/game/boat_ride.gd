@@ -13,6 +13,8 @@ const LOCK := &"ending"
 const TITLE_SCENE := "res://scenes/ui/title_screen.tscn"
 const GHOST_PLACES := ["house", "field", "station", "forest", "riverside"]
 const GHOST_SHADER := preload("res://shaders/ghost.gdshader")
+## 비칠 부분(그 장소 mid 그림 안 x): 그림이 가장 많이 찬 1920px(#163 — 처음 1920px은 거의 비어 띠가 빈 듯 보였다).
+const GHOST_REGION_X := {"house": 1960.0, "field": 1240.0, "station": 3160.0, "forest": 2080.0, "riverside": 2560.0}
 
 ## 배가 흘러가는 거리(px)와 시간(초). 장면표 7-6: 1:10.
 @export var distance: float = 5400.0
@@ -132,12 +134,13 @@ func _show_ghost_later(place_id: String, at: float) -> void:
 	ghost.texture = load(path)
 	ghost.centered = false
 	ghost.region_enabled = true
-	ghost.region_rect = Rect2(0, 0, 1920, 1080)
+	var size := ghost.texture.get_size()
+	var rx := clampf(float(GHOST_REGION_X.get(place_id, 0.0)), 0.0, maxf(size.x - 1920.0, 0.0))
+	ghost.region_rect = Rect2(rx, 0, minf(1920.0, size.x), 1080)
 	ghost.scale = Vector2.ONE * ghost_scale
 	var mat := ShaderMaterial.new()
 	mat.shader = GHOST_SHADER
-	var size := ghost.texture.get_size()
-	mat.set_shader_parameter("uv_rect", Vector4(0.0, 0.0, minf(1920.0 / size.x, 1.0), minf(1080.0 / size.y, 1.0)))
+	mat.set_shader_parameter("uv_rect", Vector4(rx / size.x, 0.0, minf((rx + 1920.0) / size.x, 1.0), minf(1080.0 / size.y, 1.0)))
 	ghost.material = mat
 	ghost.z_index = -25  # 먼 산(-30)과 강물(-20) 사이: 강 건너편 안개 속
 	get_parent().add_child(ghost)
@@ -208,8 +211,15 @@ func _make_reflections() -> void:
 		var copy: Node2D = vis.duplicate(0)  # 모습만(스크립트까지 복사하면 하윤 컷아웃이 조각을 한 번 더 붙인다)
 		copy.position = Vector2(pair[1], 44)
 		water.add_child(copy)
-	var hull_copy: Node2D = _boat.get_child(0).duplicate()
-	water.add_child(hull_copy)
+	# 배 그늘(#163): 배 모양을 그대로 뒤집으면 배가 두 척 겹쳐 보였다 → 위(물 맞닿은 쪽)만 짙고 아래로 옅어지는 띠
+	var hull_copy := _boat.get_child(0).duplicate() as Polygon2D
+	if hull_copy:
+		hull_copy.color = Color.WHITE
+		var c := Color(0.36, 0.3, 0.26)
+		hull_copy.vertex_colors = PackedColorArray([Color(c, 0.75), Color(c, 0.75), Color(c, 0.0), Color(c, 0.0)])
+		# 거울 노드는 y 44(물 선)에서 뒤집혀 있다: 이 안의 y 0 = 물 선, 음수 = 물 아래로 내려간다
+		hull_copy.polygon = PackedVector2Array([Vector2(-280, 2), Vector2(290, 2), Vector2(220, -64), Vector2(-210, -64)])
+		water.add_child(hull_copy)
 
 
 func _hide_hud() -> void:
