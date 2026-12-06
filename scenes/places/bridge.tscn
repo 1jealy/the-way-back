@@ -124,7 +124,7 @@ centered = false
 
 [node name="Fx_LampGlints" type="Node2D" parent="Layers/Ground" index="1" unique_id=1135547301]
 script = ExtResource("11_k31dc")
-area = Rect2(4600, 962, 100, 110)
+area = Rect2(4600, 980, 100, 90)
 count = 14
 color = Color(1, 0.82, 0.55, 0.75)
 mode = "streak"
@@ -140,11 +140,11 @@ centered = false
 
 [node name="Fx_Lamp1" type="Node2D" parent="Layers/Props" index="1" unique_id=1342151076]
 script = ExtResource("11_k31dc")
-area = Rect2(4646, 510, 0, 0)
+area = Rect2(4646, 388, 0, 0)
 count = 1
 color = Color(1, 0.78, 0.48, 0.42)
 mode = "glow"
-size = Vector2(70, 70)
+size = Vector2(46, 46)
 period = Vector2(1, 1)
 duty = 1.0
 flicker = 0.55
@@ -152,11 +152,11 @@ seed = 22
 
 [node name="Fx_Lamp2" type="Node2D" parent="Layers/Props" index="2" unique_id=1341493981]
 script = ExtResource("11_k31dc")
-area = Rect2(6741, 537, 0, 0)
+area = Rect2(6741, 429, 0, 0)
 count = 1
 color = Color(1, 0.78, 0.48, 0.42)
 mode = "glow"
-size = Vector2(60, 60)
+size = Vector2(40, 40)
 period = Vector2(1, 1)
 duty = 1.0
 flicker = 0.55
@@ -274,7 +274,7 @@ seed = 61
 
 [node name="Fx_Moths1" type="Node2D" parent="Layers/Props"]
 script = ExtResource("fx_flitters")
-area = Rect2(4600, 462, 100, 90)
+area = Rect2(4600, 340, 100, 90)
 count = 3
 kind = "moth"
 color = Color(1, 0.93, 0.8, 1)
@@ -284,7 +284,7 @@ seed = 62
 
 [node name="Fx_Moths2" type="Node2D" parent="Layers/Props"]
 script = ExtResource("fx_flitters")
-area = Rect2(6696, 492, 90, 80)
+area = Rect2(6696, 385, 90, 80)
 count = 2
 kind = "moth"
 color = Color(1, 0.93, 0.8, 1)
