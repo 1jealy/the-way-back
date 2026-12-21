@@ -34,6 +34,10 @@
 
 `ambience/`(장소 환경음, 숲 물소리, 빗소리, 트랙터)는 `tools/ambience_sound.py`, `sfx/`(발소리 8종, 짖기, 지도, 줍기, 서랍, 나무, 사과, 바람, 셔터, 돌)는 `tools/sfx_sound.py`가 무료 현장 녹음(CC0)으로 만든다. 받은 원본은 저장소에 넣지 않는다 — 두 도구 맨 위 설명에 받는 곳과 둘 자리(`WAYBACK_SOUND_CACHE`, `WAYBACK_SFX_SRC`)가 있다. 출처는 `CREDITS.md`. 임시 소리 도구(`placeholder_sound.py`)는 진짜 소리가 있는 이름을 더 만들지 않는다. 장소 `Sound/Ambience`의 `volume_db`는 그대로 두었다.
 
+## 미니게임 악기 소리·하늘이 발걸음
+
+`sfx/`의 `sfx_flute_<MIDI>`(숲 피리), `sfx_kite_<MIDI>`(들판 연줄), `sfx_toywhistle_<MIDI>`(철교·나루터 호루라기), `sfx_plink_<MIDI>`(강가 물수제비), `sfx_breath_NN`(틀린 음의 헛바람), `sfx_dog_claw_NN`(하늘이 발걸음)은 `tools/instrument_sound.py`가 악기·현장 녹음으로 만든다. `<MIDI>`는 실제로 울리는 음이다(선율은 적힌 음보다 한 옥타브 위). 지금은 F5~E6(77~88)을 만든다 — 선율(`whistle_tune.gd`)이 이 밖으로 나가면 도구의 `NOTES`를 넓힌다(게임플레이 검사가 빠진 음을 잡는다). 코드는 `PhraseGame.sampled(prefix, hz)`로 찾고, 없으면 예전 코드 소리를 쓴다. 출처는 `CREDITS.md`, 원본은 저장소에 넣지 않는다(`WAYBACK_SOUND_CACHE`).
+
 ## 지금 들어 있는 임시 소리
 
 `placeholder/`의 소리는 진짜 소리가 오기 전까지 쓰는 **코드로 만든 임시 소리**다(`tools/placeholder_sound.py`). 외부 에셋이 아니다.

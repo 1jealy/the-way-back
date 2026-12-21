@@ -40,9 +40,8 @@ var phase: StringName = &"idle"
 
 const MIX_RATE := 22050
 
-var _tones: Array[AudioStreamWAV] = []
+var _tones: Array[AudioStream] = []
 var _whistles: Array[AudioStream] = []
-var _breath: AudioStreamWAV
 var _echo_player: AudioStreamPlayer2D
 var _note_player: AudioStreamPlayer
 var _gen: int = 0
@@ -76,7 +75,6 @@ func _begin() -> void:
 		var hz := WhistleTune.level_hz(phrase_id, level)
 		_tones.append(_make_tone(hz))
 		_whistles.append(make_whistle(hz, 0.5))
-	_breath = _make_breath(0.35)
 	if _echo_player == null:
 		_echo_player = AudioStreamPlayer2D.new()
 		_echo_player.name = "Echo"
@@ -161,7 +159,7 @@ func _answer(level: int) -> void:
 		else:
 			_hint_next()
 	else:
-		_note_player.stream = _breath
+		_note_player.stream = make_breath()
 		_note_player.play()
 		phase = &"listen"
 		_on_note(i, level, false)
@@ -250,12 +248,25 @@ func _on_finish() -> void:
 	clear()
 
 
-## 하윤이 내는 음(기본: 피리 — 사인파 + 약한 배음, 살짝 떨림).
-func _make_tone(hz: float) -> AudioStreamWAV:
-	return make_flute(hz, 0.45)
+## 하윤이 내는 음(기본: 나무 피리 녹음 `sfx_flute_<MIDI>`, 없으면 코드로 만든 피리).
+func _make_tone(hz: float) -> AudioStream:
+	var real := sampled("sfx_flute_", hz)
+	return real if real else make_flute(hz, 0.45)
 
 
-# ---- 코드로 만드는 소리(진짜 소리가 오면 바꾼다, #122) ----
+## 녹음한 악기 한 음(tools/instrument_sound.py): `<prefix><MIDI>`, MIDI는 실제로 울리는 음. 없으면 null.
+static func sampled(prefix: String, hz: float) -> AudioStream:
+	var midi := roundi(69.0 + 12.0 * log(hz / 440.0) / log(2.0))
+	return SoundBank.pick("%s%d" % [prefix, midi])
+
+
+## 헛바람(틀린 음): 입으로 부는 숨 녹음 `sfx_breath_NN` 중 하나, 없으면 거른 잡음.
+static func make_breath() -> AudioStream:
+	var real := SoundBank.pick("sfx_breath_")
+	return real if real else _make_breath(0.35)
+
+
+# ---- 코드로 만드는 소리(녹음이 없을 때, #122) ----
 
 static func make_flute(hz: float, seconds: float) -> AudioStreamWAV:
 	return _synth(seconds, func(t: float) -> float:

@@ -134,8 +134,11 @@ func _on_finish() -> void:
 	clear()
 
 
-## 호루라기 소리(철교와 같다).
-func _make_tone(hz: float) -> AudioStreamWAV:
+## 호루라기: 나무 호루라기 녹음(`sfx_toywhistle_<MIDI>`). 없으면 코드로(짧고 높은 숨소리 섞인 소리).
+func _make_tone(hz: float) -> AudioStream:
+	var real := PhraseGame.sampled("sfx_toywhistle_", hz)
+	if real:
+		return real
 	var seconds := 0.42
 	return PhraseGame._synth(seconds, func(t: float) -> float:
 		var f := hz * (1.0 + 0.02 * sin(TAU * 28.0 * t))

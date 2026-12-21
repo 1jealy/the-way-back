@@ -151,6 +151,26 @@ func _check_wrist_touch() -> void:
 	_player.wrist_touched.disconnect(cb)
 
 
+## 미니게임에서 하윤이 내는 소리가 녹음(tools/instrument_sound.py)으로 나는지: 선율의 모든 음에 피리·연줄·호루라기·물방울
+## 녹음이 있고, 미니게임이 고르는 소리가 코드 합성(AudioStreamWAV)이 아니다.
+func _check_sampled_tones() -> void:
+	var tune: Script = load("res://scripts/game/whistle_tune.gd")
+	var phrase: Script = load("res://scripts/game/phrase_game.gd")
+	var missing: Array = []
+	for phrase_id in ["field", "forest", "riverside", "bridge"]:
+		for level in 3:
+			var hz: float = tune.level_hz(phrase_id, level)
+			for prefix in ["sfx_flute_", "sfx_kite_", "sfx_toywhistle_", "sfx_plink_"]:
+				if phrase.sampled(prefix, hz) == null:
+					missing.append("%s%s(%s)" % [prefix, phrase_id, level])
+	_check(missing.is_empty(), "악기 녹음: 선율의 모든 음에 녹음이 있다 %s" % [missing])
+	_check(not (phrase.make_breath() is AudioStreamWAV), "악기 녹음: 헛바람은 숨 녹음이다")
+	var kite: Node = load("res://scripts/game/kite_fly.gd").new()
+	var tone: AudioStream = kite._make_tone(tune.level_hz("field", 0))
+	_check(tone != null and not (tone is AudioStreamWAV), "악기 녹음: 연줄 소리는 녹음이다")
+	kite.free()
+
+
 func _run() -> void:
 	print("게임플레이 검사 시작")
 	_main = load("res://scenes/main.tscn").instantiate()
@@ -166,6 +186,7 @@ func _run() -> void:
 
 	await _check_place_card()
 	await _check_wrist_touch()
+	_check_sampled_tones()
 
 	# 합류 전
 	_check(not _dog.visible and not _dog.is_joined(), "합류 전에는 하늘이가 보이지 않는다")

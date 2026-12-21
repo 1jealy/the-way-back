@@ -46,7 +46,7 @@ var _stone: Node2D
 var _ghosts: Array[Line2D] = []   # 음마다 할아버지 물결 자리
 var _pile: Array[Sprite2D] = []
 var _throwing: bool = false
-var _plinks: Array[AudioStreamWAV] = []
+var _plinks: Array[AudioStream] = []
 var _plink_player: AudioStreamPlayer
 
 
@@ -281,12 +281,15 @@ func _on_finish() -> void:
 
 
 ## 던질 때 하윤이 내는 소리는 없다(돌이 닿는 자리에서 운다). 메아리·대답은 PhraseGame의 휘파람.
-func _make_tone(_hz: float) -> AudioStreamWAV:
+func _make_tone(_hz: float) -> AudioStream:
 	return PhraseGame._synth(0.05, func(_t: float) -> float: return 0.0)
 
 
-## 물방울이 맑게 우는 소리(진짜 소리는 #122).
-func _make_plink(hz: float) -> AudioStreamWAV:
+## 돌이 닿은 자리가 맑게 우는 소리: 물방울 + 비브라폰 녹음(`sfx_plink_<MIDI>`). 없으면 코드로.
+func _make_plink(hz: float) -> AudioStream:
+	var real := PhraseGame.sampled("sfx_plink_", hz)
+	if real:
+		return real
 	var seconds := 0.6
 	return PhraseGame._synth(seconds, func(t: float) -> float:
 		var f := hz * (1.0 + 0.3 * exp(-t * 40.0))  # 물방울처럼 위에서 살짝 떨어지는 음

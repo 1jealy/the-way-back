@@ -224,8 +224,11 @@ func _on_finish() -> void:
 	clear()
 
 
-## 연줄이 바람에 우는 소리: 줄을 퉁긴 듯한 배음 + 바람에 떨리는 꼬리(진짜 소리는 #122).
-func _make_tone(hz: float) -> AudioStreamWAV:
+## 연줄이 바람에 우는 소리: 기타 줄을 퉁긴 녹음(`sfx_kite_<MIDI>`, 바람에 떨리는 꼬리). 없으면 코드로.
+func _make_tone(hz: float) -> AudioStream:
+	var real := PhraseGame.sampled("sfx_kite_", hz)
+	if real:
+		return real
 	var seconds := 0.7
 	return PhraseGame._synth(seconds, func(t: float) -> float:
 		var f := hz * (1.0 + 0.012 * sin(TAU * 6.5 * t))

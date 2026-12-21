@@ -30,7 +30,13 @@
 | `assets/audio/sfx/*` (발소리·효과음) | [Kenney](https://kenney.nl) "Impact Sounds"·"RPG Audio" / OpenGameArt: Fantozzi "Footsteps (Grass/Sand & Stone)"(qubodup 자름), TinyWorlds "Different steps on wood, stone, leaves, gravel and mud", Ali_6868 "Gravel Footsteps"(congusbongus 묶음의 gravel), laleksic "Various Sound Effects", Cough-E "Door Lock Sounds", qubodup "20 Rustles of dry leaves", rubberduck "100 CC0 SFX #2", remaxim "Short wind sound", Vehicle(Jan Schupke) "Tinysized SFX", ezwa "6 Short water splashes"(qubodup 자름), Brandon Morris "Dog barking mono", Julie Damsgaard(Spring Spring) "Opening and Closing a Map Sounds" / 위키미디어 공용: Doitashimashite "Holga shuttersound". 다듬은 방법은 `tools/sfx_sound.py`(발소리는 어른 신발이라 +1~2반음 높이고 낮은 소리를 덜었다) | CC0 1.0 또는 공용 도메인. 출처 표시 의무 없음, 감사로 적는다 |
 
 - 라이선스 확인(2026-12-02, 환경음·효과음): 모두 CC0 1.0 또는 공용 도메인, 상업 사용 가능. 각 페이지·묶음의 라이선스 글에 AI 관련 사용 금지 조항 없음. CC-BY·SA·NC 소리는 쓰지 않았다.
-- 아직 임시 소리: 하늘이 발톱 `sfx_dog_claw`(맞는 무료 녹음을 못 찾았다), 미니게임에서 코드로 만드는 피리·헛바람·연줄·물방울 소리.
+| `assets/audio/sfx/sfx_flute_*`·`sfx_kite_*`·`sfx_plink_*` (미니게임 피리·연줄·물수제비 음) | [University of Iowa Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html)(Lawrence Fritts, University of Iowa Electronic Music Studios): Flute non-vibrato pp (B4–Bb5, C6–Bb6), Guitar pp sul E (C5–B5), Vibraphone dampen mf (C5–B5, C6–F6). 반음계 녹음에서 음을 찾아 높이를 정확히 맞추고(±7센트 안), 피리는 어둡게, 연줄은 바람에 떨게, 물수제비는 물방울 녹음을 앞에 겹쳤다(`tools/instrument_sound.py`) | "may be downloaded and used for any projects, without restrictions"(제약 없음). 출처 표시 의무 없음, 감사로 적는다 |
+| `assets/audio/sfx/sfx_toywhistle_*`·`sfx_breath_*` (호루라기·헛바람) | [BigSoundBank](https://bigsoundbank.com) Joseph SARDIN — [Wooden whistle (one note)](https://bigsoundbank.com/wooden-whistle-one-note-s0196.html), [Blow on piece](https://bigsoundbank.com/blow-on-piece-s0748.html). 호루라기는 한 음(약 866Hz)을 높낮이별로 옮겼다 | CC0 1.0. 출처 표시 의무 없음 |
+| `assets/audio/sfx/sfx_plink_*`의 물방울 | OpenGameArt CeoxBlackj — [Water drops](https://opengameart.org/content/water-drops) | CC0 1.0 |
+| `assets/audio/sfx/sfx_dog_claw_*` (하늘이 발걸음, 간이역·숲) | sabotovat — "Wolf run.wav"(freesound #414350), congusbongus가 다듬어 묶은 [Footsteps on different surfaces](https://opengameart.org/content/footsteps-on-different-surfaces)의 `dog`. 세 반음 높이고 발톱 딸깍임(2.2kHz 위)을 앞으로 냈다 | **CC-BY 3.0 — 출처 표시 의무 있음.** 게임 안 크레딧(만들면)에 "Wolf run by sabotovat (CC-BY 3.0)"을 넣는다 |
+
+- 라이선스 확인(2026-12-21, 악기·호루라기·발톱): 아이오와 MIS는 사이트 소개 글에 "어떤 프로젝트에도 제약 없이", BigSoundBank는 소리 페이지마다 CC0, Water drops는 CC0, Wolf run은 묶음 안 `license.txt`에 CC-BY 3.0. 모두 상업 사용 가능, AI 관련 사용 금지 조항 없음. 하늘이 발걸음만 CC-BY라 출처 표시가 필요하다(바꾸려면 `python3 tools/instrument_sound.py claw`의 원본만 바꾼다).
+- 아직 코드로 만드는 소리: 없음(녹음 파일이 없으면 예전 코드 소리로 돌아간다).
 
 ## 그림
 
