@@ -497,12 +497,16 @@ def main() -> int:
     """인자를 주면 그 이름 앞머리로 시작하는 소리만 만든다(예: mus_ pos_house_radio)."""
     only = sys.argv[1:]
     OUT.mkdir(parents=True, exist_ok=True)
+    real = {f.stem for f in (ROOT / "assets/audio").rglob("*") if f.suffix in (".ogg", ".wav") and "placeholder" not in f.parts}
     for name, fn in AMBIENCE.items():
         if only and not any(name.startswith(o) for o in only):
             continue
+        if name in real:  # 진짜 소리가 있으면 임시 소리를 만들지 않는다(이름이 겹치면 가져오기 도구가 막는다)
+            continue
         save_ogg(name, fn(np.random.default_rng(sum(map(ord, name)))))
     for name, x in ({} if only else make_steps(np.random.default_rng(7))).items():
-        save_ogg(name, x)
+        if name not in real:
+            save_ogg(name, x)
     return 0
 
 

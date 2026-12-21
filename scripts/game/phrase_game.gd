@@ -41,7 +41,7 @@ var phase: StringName = &"idle"
 const MIX_RATE := 22050
 
 var _tones: Array[AudioStreamWAV] = []
-var _whistles: Array[AudioStreamWAV] = []
+var _whistles: Array[AudioStream] = []
 var _breath: AudioStreamWAV
 var _echo_player: AudioStreamPlayer2D
 var _note_player: AudioStreamPlayer
@@ -264,8 +264,13 @@ static func make_flute(hz: float, seconds: float) -> AudioStreamWAV:
 		return (sin(TAU * f * t) + 0.18 * sin(TAU * 2.0 * f * t) + 0.04 * (randf() - 0.5)) * env * 0.45)
 
 
-## 할아버지 휘파람: 거의 순음 + 숨소리, 느린 떨림.
-static func make_whistle(hz: float, seconds: float) -> AudioStreamWAV:
+## 할아버지 휘파람 한 음. 사람이 분 휘파람 녹음으로 만든 음(`sfx_whistle_<MIDI>`, tools/whistle_sound.py, #122)이
+## 있으면 그것을, 없으면 코드로 만든다(거의 순음 + 숨소리, 느린 떨림).
+static func make_whistle(hz: float, seconds: float) -> AudioStream:
+	var midi := roundi(69.0 + 12.0 * log(hz / 440.0) / log(2.0)) - 12  # 휘파람은 적힌 음보다 한 옥타브 위(WhistleTune.midi_hz)
+	var real := SoundBank.pick("sfx_whistle_%d" % midi)
+	if real:
+		return real
 	return _synth(seconds, func(t: float) -> float:
 		var f := hz * (1.0 + 0.008 * sin(TAU * 5.2 * t) * minf(1.0, t / 0.25))
 		var env := minf(1.0, t / 0.06) * clampf((seconds - t) / 0.16, 0.0, 1.0)
