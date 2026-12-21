@@ -503,6 +503,7 @@ func _check_audio(main: Node) -> void:
 ## 구름 띠는 흐르고, 흔들리는 층은 Art 조각에 재질이 걸리고, 반짝이·새·연기는 돈다.
 func _check_fx() -> void:
 	var drifts := 0
+	var ground_shades := 0
 	for file in DirAccess.get_files_at("res://scenes/places"):
 		if not file.ends_with(".tscn") or file == "place_template.tscn":
 			continue
@@ -533,7 +534,17 @@ func _check_fx() -> void:
 					_check(n.get_child_count() > 0, what + ": 흔들 그림이 매달려 있다")
 				"ground_birds.gd":
 					_check(n.birds.size() == n.count and not n.flying, what + ": 길가 새가 내려앉아 있다")
+				"scene_light.gd":
+					# 장면 빛·그늘(#164): 재질이 걸리고, 하윤(z 0)보다 뒤에 있어 하윤·글자에 안 걸린다.
+					var mat := n.material as ShaderMaterial
+					_check(mat != null and mat.shader != null, what + ": 빛·그늘에 셰이더가 걸렸다")
+					var z: int = n.z_index + (n.get_parent().z_index if n.z_as_relative and n.get_parent() is CanvasItem else 0)
+					_check(z < 0, what + ": 빛·그늘이 하윤보다 뒤(z %d)" % z)
+					_check(n.lights.size() <= n.MAX_LIGHTS, what + ": 빛 자리가 %d개 이하" % n.MAX_LIGHTS)
+					if n.name == "Fx_ShadeGround":
+						ground_shades += 1
 		place.queue_free()
 		await _wait(0.05)
 	_check(drifts > 0, "흐르는 구름·안개 띠가 하나 이상 있다")
+	_check(ground_shades >= 7, "걷는 장소 일곱 곳 모두 화면 아래 땅 띠가 어둡다(%d)" % ground_shades)
 

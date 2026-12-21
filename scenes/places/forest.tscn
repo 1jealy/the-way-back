@@ -36,6 +36,7 @@
 [ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
 [ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
+[ext_resource type="Script" path="res://scripts/fx/scene_light.gd" id="fx_light"]
 
 [node name="Forest" unique_id=2086477153 instance=ExtResource("1_tpl")]
 place_id = &"forest"
@@ -377,3 +378,36 @@ script = ExtResource("164_kick")
 x_range = Vector2(0, 9600)
 colors = Array[Color]([Color(0.55, 0.42, 0.2, 1), Color(0.42, 0.36, 0.18, 1), Color(0.68, 0.56, 0.28, 1)])
 seed = 61
+
+[node name="Fx_ShadeGround" type="Node2D" parent="."]
+z_index = -4
+script = ExtResource("fx_light")
+mode = 0
+color = Color(0.18, 0.26, 0.24, 1)
+strength = 0.5
+ramp = Vector2(830, 1080)
+ramp_power = 1.3
+grain = 0.35
+grain_scale = 240
+
+[node name="Fx_LightEntrances" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("fx_light")
+mode = 1
+color = Color(1, 0.9, 0.62, 1)
+strength = 0.3
+breathe = 0.08
+breathe_period = 7
+lights = PackedVector4Array(3500, 690, 70, 130, 3800, 690, 70, 130, 4100, 690, 70, 130, 5000, 690, 70, 130, 5300, 690, 70, 130, 5600, 690, 70, 130)
+gains = PackedFloat32Array(0.8, 0.8, 0.8, 0.8, 0.8, 0.8)
+
+[node name="Fx_LightClearing" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("fx_light")
+mode = 1
+color = Color(1, 0.92, 0.68, 1)
+strength = 0.28
+breathe = 0.06
+breathe_period = 8
+lights = PackedVector4Array(6120, 500, 520, 150, 6120, 820, 380, 70)
+angles = PackedFloat32Array(80, 0)

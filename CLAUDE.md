@@ -75,6 +75,7 @@
 | `SkyBirds` | 가끔 새 떼가 보이는 화면을 건넌다(날개 두 획) |
 | `Twinkles` | `area` 안 점들이 제 박자로 반짝인다. `dot`(반딧불·별, `wander`로 떠돈다) / `streak`(물비늘) / `glow`(등불, `flicker`) |
 | `SmokePlume` | 굴뚝 연기·김이 피어올라 바람 쪽으로 흩어진다 |
+| `SceneLight` | 장면 빛·그늘(#164). 그림에 굽지 않고 그라데이션으로. `mode` SHADE(곱하기: 땅 띠 `ramp`, 집 방 안쪽 — `lights` 자리는 남김) / GLOW(더하기: 창빛 줄기, 시선을 모을 곳). `lights`(x, y, 반지름 x·y) 8개까지, `angles`·`gains`, `grain`(결), `edge_fade`, `breathe`. 장소 씬 바로 아래 z -4(그늘)·-3(빛) — **하윤(z 0)보다 뒤**라 하윤·글자에 안 걸린다(스모크 검사가 본다). 이름 `Fx_Shade<무엇>`·`Fx_Light<무엇>`. 모든 걷는 장소에 `Fx_ShadeGround`(화면 아래 땅 띠를 어둡게) |
 | `Flitters` | 나비·잠자리·나방이 `area` 안을 팔랑이며 떠돈다(#163, 날개는 코드로) |
 | `FallingLeaves` | 잎·꽃잎이 하늘하늘 떨어져 `ground_y`에 잠깐 머물다 사라진다(#163) |
 | `WaterRings` | 물 위에 이따금 동그란 물결이 퍼진다, 가끔 물고기가 튄다(#163) |
@@ -279,6 +280,7 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
 
 - **카메라 앞서 보기**(`main._update_look`): 하윤이 걸으면 카메라 `offset.x`가 걷는 쪽으로 `LOOK_AHEAD`(150px)까지 따라가고, 멈추거나 조작이 막히면 천천히 가운데로 돌아온다. 장소를 옮기면 0부터. `offset.y`·`zoom`은 물그림자(5-2)가 쓴다.
 - **떠다니는 알갱이** `World/Player/Camera/Dust`(`scripts/game/ambient_dust.gd`, `AmbientDust`): 장소마다 `SETTINGS`(집 햇빛 속 먼지, 들판 날리는 씨앗). 없는 장소는 끈다(숲은 빛 알갱이가 따로 있다). z 4(하윤 앞, 앞 층 뒤).
+- **하윤 뒤 그늘** `World/Player/Backdrop`(`scripts/fx/hayun_backdrop.gd`, `HayunBackdrop`, z -1): 노란 옷이 따뜻한 배경(집·들판·간이역)에 묻히지 않게 하윤 둘레 배경만 한 단 어둡고 차갑게. 장소마다 `SETTINGS`, 옮기면 천천히 바뀐다. 하윤·하늘이에는 안 걸린다(#164).
 - **비네트** `Overlay/Vignette`(`shaders/vignette.gdshader`): 화면 가장자리를 살짝 어둡게. 대사 상자·지도보다 아래.
 - 앞 층 기둥(집·간이역·숲·철교)은 가늘고 흐리게 그린다(`placeholder_art.py`의 `soft_rect` + `Layer.haze`). 진짜 그림도 앞 층은 하윤을 가리지 않게 가늘게, 초점이 나간 듯 그리는 것이 좋다.
 

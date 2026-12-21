@@ -32,6 +32,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_socks.png" id="tex_socks"]
 [ext_resource type="Script" path="res://scripts/fx/ground_birds.gd" id="164_birds"]
 [ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
+[ext_resource type="Script" path="res://scripts/fx/scene_light.gd" id="fx_light"]
 
 [node name="House" unique_id=721323629 instance=ExtResource("1_tpl")]
 place_id = &"house"
@@ -331,3 +332,59 @@ seed = 31
 script = ExtResource("164_kick")
 x_range = Vector2(4300, 5300)
 seed = 33
+
+[node name="Fx_ShadeGround" type="Node2D" parent="."]
+z_index = -4
+script = ExtResource("fx_light")
+mode = 0
+color = Color(0.36, 0.28, 0.28, 1)
+strength = 0.5
+ramp = Vector2(830, 1080)
+ramp_power = 1.3
+grain = 0.35
+grain_scale = 240
+
+[node name="Fx_ShadeRoom" type="Node2D" parent="."]
+z_index = -4
+script = ExtResource("fx_light")
+mode = 0
+rect = Rect2(-400, -200, 5300, 1480)
+edge_fade = 420
+color = Color(0.42, 0.36, 0.46, 1)
+strength = 0.6
+grain = 0.15
+grain_scale = 400
+lights = PackedVector4Array(335, 465, 500, 430, 1820, 470, 330, 360, 2770, 450, 300, 330, 3640, 435, 250, 280, 460, 660, 460, 220, 1930, 650, 380, 160, 2880, 640, 340, 140, 3750, 630, 300, 120)
+angles = PackedFloat32Array(0, 0, 0, 0, 61, 61, 61, 61)
+
+[node name="Fx_LightWindows" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("fx_light")
+mode = 1
+color = Color(1, 0.86, 0.62, 1)
+strength = 0.16
+breathe = 0.06
+breathe_period = 9
+lights = PackedVector4Array(440, 650, 360, 120, 1915, 640, 300, 85, 2870, 630, 270, 75, 3740, 620, 240, 60)
+angles = PackedFloat32Array(61, 61, 61, 61)
+
+[node name="Fx_LightHearth" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("fx_light")
+mode = 1
+color = Color(1, 0.55, 0.25, 1)
+strength = 0.28
+breathe = 0.12
+breathe_period = 2.3
+lights = PackedVector4Array(1340, 770, 330, 170, 1250, 610, 60, 70, 1430, 610, 60, 70)
+gains = PackedFloat32Array(1, 0.6, 0.6)
+
+[node name="Fx_LightDrawer" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("fx_light")
+mode = 1
+color = Color(1, 0.85, 0.6, 1)
+strength = 0.24
+breathe = 0.15
+breathe_period = 5
+lights = PackedVector4Array(3220, 700, 200, 120)

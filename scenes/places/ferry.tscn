@@ -28,6 +28,7 @@
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
 [ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/sprite_ferry_sign.png" id="fx_tex_sign"]
+[ext_resource type="Script" path="res://scripts/fx/scene_light.gd" id="fx_light"]
 
 [node name="Ferry" unique_id=1705164281 instance=ExtResource("1_tpl")]
 place_id = &"ferry"
@@ -358,3 +359,35 @@ flatten = 0.24
 fish = 0.08
 seed = 65
 
+[node name="Fx_ShadeGround" type="Node2D" parent="."]
+z_index = -4
+script = ExtResource("fx_light")
+mode = 0
+color = Color(0.42, 0.48, 0.62, 1)
+strength = 0.3
+ramp = Vector2(830, 1080)
+ramp_power = 1.3
+grain = 0.3
+grain_scale = 240
+
+[node name="Fx_LightBoat" type="Node2D" parent="."]
+z_index = -3
+script = ExtResource("fx_light")
+mode = 1
+color = Color(1, 0.88, 0.66, 1)
+strength = 0.25
+breathe = 0.06
+breathe_period = 7
+lights = PackedVector4Array(1480, 770, 380, 100, 1776, 664, 140, 140)
+gains = PackedFloat32Array(1, 0.6)
+
+[node name="Fx_LightMist" type="Node2D" parent="Layers/Mid"]
+z_index = 1
+script = ExtResource("fx_light")
+mode = 1
+color = Color(0.95, 0.95, 1, 1)
+strength = 0.09
+breathe = 0.1
+breathe_period = 13
+lights = PackedVector4Array(1704, 720, 520, 120, 2304, 700, 700, 150)
+gains = PackedFloat32Array(0.7, 1)

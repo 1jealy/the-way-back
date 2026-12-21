@@ -29,6 +29,7 @@
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
 [ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="164_rings"]
+[ext_resource type="Script" path="res://scripts/fx/scene_light.gd" id="fx_light"]
 
 [node name="Riverside" unique_id=22785897 instance=ExtResource("1_tpl")]
 place_id = &"riverside"
@@ -392,3 +393,14 @@ color = Color(0.92, 0.95, 1, 0.55)
 max_radius = 38.0
 step_range = Vector2(1660, 2420)
 step_y = 812.0
+
+[node name="Fx_ShadeGround" type="Node2D" parent="."]
+z_index = -4
+script = ExtResource("fx_light")
+mode = 0
+color = Color(0.22, 0.24, 0.42, 1)
+strength = 0.4
+ramp = Vector2(830, 1080)
+ramp_power = 1.3
+grain = 0.3
+grain_scale = 240

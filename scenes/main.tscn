@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/characters/player.tscn" id="2_player"]
@@ -13,6 +13,7 @@
 [ext_resource type="Shader" path="res://shaders/vignette.gdshader" id="11_vignette"]
 [ext_resource type="Shader" path="res://shaders/grade.gdshader" id="12_grade"]
 [ext_resource type="Script" path="res://scripts/fx/screen_grade.gd" id="13_grade"]
+[ext_resource type="Script" path="res://scripts/fx/hayun_backdrop.gd" id="14_backdrop"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grade"]
 shader = ExtResource("12_grade")
@@ -30,6 +31,10 @@ script = ExtResource("1_main")
 [node name="Dog" parent="World" instance=ExtResource("3_dog")]
 
 [node name="Player" parent="World" instance=ExtResource("2_player")]
+
+[node name="Backdrop" type="Node2D" parent="World/Player"]
+z_index = -1
+script = ExtResource("14_backdrop")
 
 [node name="Camera" type="Camera2D" parent="World/Player"]
 position = Vector2(0, -270)
