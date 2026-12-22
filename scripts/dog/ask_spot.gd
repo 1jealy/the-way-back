@@ -32,6 +32,9 @@ enum Action {
 ## 안 해도 되는 부탁(5-4 조약돌, #148). 하늘이 힌트가 가리키지 않는다.
 @export var optional: bool = false
 
+## 하늘이 머리 위 안내 문구. 비우면 행동마다 정해진 말(Dog.ASK_HINTS).
+@export var hint: String = ""
+
 var used: bool = false
 var player_inside: bool = false
 

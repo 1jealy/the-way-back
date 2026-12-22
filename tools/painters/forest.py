@@ -112,17 +112,21 @@ def trunk(cv: br.Canvas, rng, x: float, base: float, w: float, top: float, layer
 
 
 def fir(cv: br.Canvas, rng, x: float, base: float, h: float, color):
-    """먼 전나무: 층층이 처진 가지, 가지 끝이 흔들린다."""
+    """먼 전나무: 층층이 처진 가지, 가지 끝이 흔들린다. 단 수·폭·기울기·꼭대기 굽음을 나무마다 섞는다(도장처럼 안 보이게)."""
     polys = []
-    tiers = 9
+    tiers = rng.randint(6, 12)
+    slim = rng.uniform(0.13, 0.26)         # 가늘고 뾰족한 것 / 넓게 퍼진 것
+    tilt = rng.uniform(-0.07, 0.07)        # 줄기가 살짝 기운다
+    droop_k = rng.uniform(0.05, 0.11)
     for k in range(tiers):
         t0 = k / tiers
         y = base - h * (0.1 + t0 * 0.9)
-        hw = h * 0.2 * (1 - t0) ** 1.1 + 3
-        droop = h * 0.08
-        jit = rng.uniform(-0.1, 0.1) * hw
-        polys.append([(x + jit - hw, y + droop), (x - hw * 0.4, y + droop * 0.4), (x, y - h * 0.05),
-                      (x + hw * 0.4, y + droop * 0.4), (x + jit + hw, y + droop), (x, y + droop * 0.7)])
+        cx = x + tilt * (base - y)
+        hw = h * slim * (1 - t0) ** rng.uniform(0.9, 1.3) * rng.uniform(0.82, 1.15) + 3
+        droop = h * droop_k * rng.uniform(0.7, 1.3)
+        jl, jr = rng.uniform(-0.15, 0.1) * hw, rng.uniform(-0.1, 0.15) * hw
+        polys.append([(cx + jl - hw, y + droop), (cx - hw * 0.4, y + droop * 0.4), (cx, y - h * 0.05),
+                      (cx + hw * 0.4, y + droop * 0.4), (cx + jr + hw, y + droop), (cx, y + droop * 0.7)])
     polys.append([(x - h * 0.012, base), (x + h * 0.012, base), (x + h * 0.012, base - h * 0.15), (x - h * 0.012, base - h * 0.15)])
     cv.fill(polys, color)
 
@@ -206,11 +210,11 @@ def canopy(cv: br.Canvas, layer: str, y: float, amp: float, seed: int, dark, lit
             continue
         ln = rng.uniform(60, 240) * scale
         path = [(ex + 8 * math.sin(k * 0.6), ey + ln * k / 10) for k in range(11)]
-        vines.append(br.tapered(path, 3 * scale, 1.2))
-        for k in range(2, 11, 2):
+        vines.append(br.tapered(path, 1.6 * scale, 0.8))
+        for k in range(3, 11, 3):
             px, py = path[k]
-            vines.append(br.leaf(px, py, rng.uniform(8, 13) * scale, math.radians(rng.choice([30, 150]) + rng.uniform(-20, 20))))
-    cv.fill(vines, fogged(dark * 1.05, layer))
+            vines.append(br.leaf(px, py, rng.uniform(6, 10) * scale, math.radians(rng.choice([30, 150]) + rng.uniform(-20, 20))))
+    cv.fill(vines, fogged(col(44, 64, 48), layer), 0.55)
 
 
 def mist_band(cv: br.Canvas, y: float, h: float, alpha: float, seed: int, color=None):
@@ -287,19 +291,26 @@ def moss_rock(cv: br.Canvas, x: float, seed: int, s: float = 1.0):
     base = 806
     rx, ry = 150 * s, 120 * s
     cy = base - ry * 0.62
-    poly = br.blob(x, cy, rx, ry, seed, 0.16, 80, flat_bottom=base)
+    # 덩어리 셋이 겹친 울퉁불퉁한 바위(타원 하나면 회색 알처럼 보였다)
+    polys = [br.blob(x, cy, rx, ry, seed, 0.3, 80, flat_bottom=base),
+             br.blob(x + rx * 0.55, cy + ry * 0.28, rx * 0.55, ry * 0.62, seed + 7, 0.32, 60, flat_bottom=base),
+             br.blob(x - rx * 0.5, cy + ry * 0.12, rx * 0.6, ry * 0.75, seed + 11, 0.3, 60, flat_bottom=base)]
+    m = cv.mask(polys)
 
     def f(xx, yy, a):
         u, v = (xx - x) / rx, (yy - cy) / ry
         n = br.noise2(xx, yy, 40, 30, seed, 3)
-        c = mix(col(70, 80, 78), col(126, 132, 120), smooth(-0.8, 0.9, u - v * 0.8)[..., None])
-        c = c * (0.85 + 0.3 * n)[..., None]
+        crack = smooth(0.48, 0.52, br.noise2(xx, yy, 18, 60, seed + 4, 2)) * 0.25
+        c = mix(col(62, 60, 46), col(107, 110, 85), smooth(-0.8, 0.9, u - v * 0.8)[..., None])  # 따뜻한 갈녹색
+        c = c * (0.82 + 0.32 * n - crack)[..., None]
         top = smooth(0.0, -0.6, v + 0.25 * (br.noise2(xx, yy, 30, 20, seed + 1, 2) - 0.5) * 4)
-        moss = mix(col(56, 96, 58), col(140, 172, 92), smooth(-0.6, 0.8, u - v)[..., None])
+        moss = mix(col(62, 92, 52), col(146, 170, 90), smooth(-0.6, 0.8, u - v)[..., None])
         c = mix(c, moss, top[..., None])
+        rim = np.clip(_edge_glow(a, 5), 0, 1) * smooth(-0.2, 0.7, u - v)   # 해 쪽(오른쪽 위) 밝은 테
+        c = mix(c, LIGHT, (rim * 0.75)[..., None])
         c = mix(c, c * 0.5, smooth(0.45, 1.0, v)[..., None])  # 땅에 닿는 아래 그늘
         return c
-    cv.fill([poly], f)
+    cv.fill(None, f, m=m)
     # 이끼에 돋은 작은 풀
     rng = br.rng_for("rock", seed)
     blades = []
@@ -309,6 +320,7 @@ def moss_rock(cv: br.Canvas, x: float, seed: int, s: float = 1.0):
         h = rng.uniform(8, 20)
         blades.append(br.tapered([(bx, by), (bx + rng.uniform(-4, 6), by - h)], 3, 0.6))
     cv.fill(blades, col(120, 160, 84))
+    cv.fill([br.blob(x + rx * 0.1, base + 4, rx * 1.5, 12, seed + 3, 0.1)], col(14, 24, 18), 0.5, blur=8)  # 땅 그늘
 
 
 def thicket_wall(cv: br.Canvas, x0: float, x1: float, entrances: list[float], seed: int):
@@ -351,34 +363,44 @@ def thicket_wall(cv: br.Canvas, x0: float, x1: float, entrances: list[float], se
         (lit if rng.random() < 0.3 else dark).append(lf)
     cv.fill(dark, col(30, 60, 46), 0.75)
     cv.fill(lit, col(104, 136, 78), 0.85)
-    for e in entrances:
-        hole_top, hw = 492, 82
-        arch = [(e - hw, 806)] + [(e + math.cos(math.pi - t * math.pi / 24) * hw,
-                                    hole_top + hw - math.sin(math.pi - t * math.pi / 24) * hw * 0.95) for t in range(25)] + [(e + hw, 806)]
-        es = rng.randint(0, 9999)
+    # 입구 셋은 생김새가 다르다(폭·높이·기울기·잎 테). 어느 쪽이 맞는지는 생김새로 알려 주지 않는다.
+    shapes = [(1.0, 0.0, -0.10), (0.87, 24.0, 0.08), (1.13, -20.0, -0.03)]
+    for i, e in enumerate(entrances):
+        sw, dtop, lean = shapes[i % len(shapes)]
+        hw = 82 * sw
+        hole_top = 492 + dtop
+        n_ = 32
+        arch = [(e - hw, 806)]
+        for t in range(n_ + 1):
+            ang = math.pi - t * math.pi / n_
+            rr = hw * (1 + 0.07 * math.sin(t * 1.7 + i * 2.3) + rng.uniform(-0.04, 0.04))   # 잎이 들쭉날쭉한 테
+            py = hole_top + hw - math.sin(ang) * rr * 0.95
+            px = e + math.cos(ang) * rr + lean * (806 - py)                                  # 위가 비스듬히 기운다
+            arch.append((px, py))
+        arch.append((e + hw, 806))
 
-        def inside(xx, yy, a, e=e):
-            depth = smooth(806, hole_top, yy) * 0.6 + np.abs(xx - e) / hw * 0.4
-            c = mix(col(30, 44, 38), col(4, 10, 10), np.clip(depth, 0, 1)[..., None])
-            far_light = np.exp(-(((xx - e) / 30) ** 2 + ((yy - 700) / 70) ** 2))
-            return mix(c, HAZE_GOLD * 0.8, (far_light * 0.45)[..., None])
+        def inside(xx, yy, a, e=e, hw=hw, hole_top=hole_top, lean=lean, sw=sw):
+            cxl = e + lean * (806 - yy)
+            depth = smooth(806, hole_top, yy) * 0.45 + np.clip(1 - np.abs(xx - cxl) / hw, 0, 1) * 0.55  # 가운데·위로 갈수록 깊다
+            c = mix(col(28, 42, 31), col(14, 22, 16), np.clip(depth, 0, 1)[..., None])
+            c = mix(c, col(8, 14, 10), smooth(hw * 0.2, -hw * 0.3, np.abs(xx - cxl) - hw * 0.35)[..., None] * smooth(760, 600, yy)[..., None] * 0.6)
+            far_light = np.exp(-(((xx - cxl) / (22 * sw)) ** 2 + ((yy - 720) / 60) ** 2))
+            return mix(c, HAZE_GOLD * 0.75, (far_light * 0.32)[..., None])
         cv.fill([arch], inside)
         rim = []
-        for k in range(40):  # 입구 둘레 잎(빛이 위에서 와서 위쪽 잎이 밝다)
-            t = k / 39
-            ang = math.pi - t * math.pi
-            r = hw + rng.uniform(-8, 10)
-            px = e + math.cos(ang) * r
-            py = hole_top + hw - math.sin(ang) * r * 0.95 + rng.uniform(-6, 6)
-            rim.append((br.leaf(px, py, rng.uniform(16, 26), ang + math.pi / 2 + rng.uniform(-0.6, 0.6)), math.sin(ang)))
-        for k in range(10):
+        for k in range(44):  # 입구 둘레 잎(빛이 위에서 와서 위쪽 잎이 밝다)
+            ang = math.pi - (k / 43) * math.pi
+            r = hw + rng.uniform(-10, 14)
+            py = hole_top + hw - math.sin(ang) * r * 0.95 + rng.uniform(-8, 8)
+            px = e + math.cos(ang) * r + lean * (806 - py)
+            rim.append((br.leaf(px, py, rng.uniform(12, 30), ang + math.pi / 2 + rng.uniform(-0.9, 0.9)), math.sin(ang) + rng.uniform(-0.2, 0.2)))
+        for k in range(int((806 - hole_top - hw) / 20)):
             for d in (-1, 1):
-                py = hole_top + hw + k * 22 + rng.uniform(-6, 6)
-                px = e + d * (hw + rng.uniform(-6, 8))
-                rim.append((br.leaf(px, py, rng.uniform(14, 22), math.radians(90 + d * rng.uniform(40, 80))), 0.0))
+                py = hole_top + hw + k * 20 + rng.uniform(-8, 8)
+                px = e + d * (hw + rng.uniform(-10, 10)) + lean * (806 - py)
+                rim.append((br.leaf(px, py, rng.uniform(12, 24), math.radians(90 + d * rng.uniform(30, 90))), 0.0))
         cv.fill([lf for lf, up in rim if up < 0.55], col(36, 70, 52))
         cv.fill([lf for lf, up in rim if up >= 0.55], col(108, 140, 80))
-        del es
 
 
 # ---------------------------------------------------------------- 층
@@ -395,8 +417,8 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "sky")
     cv = br.Canvas(w, "sky")
     cv.gradient_rect(-10, -10, w + 10, H + 10, [
-        (0.0, col(46, 84, 98)), (0.3, col(96, 140, 140)), (0.52, col(170, 196, 172)),
-        (0.64, col(240, 220, 166)), (0.74, col(230, 196, 140)), (1.0, col(120, 140, 120)),
+        (0.0, col(201, 214, 196)), (0.32, col(214, 220, 194)), (0.52, col(230, 224, 188)),
+        (0.64, col(240, 226, 184)), (0.74, col(228, 206, 156)), (1.0, col(128, 146, 120)),
     ])
     rng = br.rng_for("forest", "sky")
     for wx in (x43,):  # 빈터 위 하늘: 해 번짐이 가장 밝다
@@ -406,10 +428,12 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     # 흐르는 구름 띠(#158, Layers/Sky/Fx_Clouds): 잎 틈과 줄기 사이로만 보인다. 하늘빛에서 뽑아 대비를 작게.
     cw = 3000
     cv = br.Canvas(cw, "clouds")
-    for k, (cx, cy, ww, hh) in enumerate([(260, 260, 560, 80), (980, 360, 420, 60), (1700, 200, 700, 96),
-                                          (2450, 330, 500, 70)]):
-        br.cloud(cv, cx, cy, ww, hh, 60 + k, col(214, 226, 204), col(168, 192, 178),
-                 rim=col(246, 230, 186), sun_dx=1.0, alpha=0.5, soft=6.0)
+    # 구름 띠 대신 안개가 천천히 흘러간다: 하늘빛과 거의 같은 색, 경계 없이 번진 덩어리(가로 띠로 안 읽히게 키를 크게)
+    rng = br.rng_for("forest", "fx_clouds")
+    for k in range(7):
+        cx, cy = rng.uniform(0, cw), rng.uniform(160, 520)
+        polys = br.wrapped([br.blob(cx, cy, rng.uniform(260, 460), rng.uniform(110, 200), 60 + k, 0.25, 64)], cw)
+        cv.fill(polys, col(236, 232, 210), rng.uniform(0.12, 0.2), blur=70)
     layers["fx_clouds"] = cv.layer(0.0, 21)
 
     # 흐르는 안개 띠(#158, Layers/Hills/Fx_Mist): 숲 바닥 위로 옅은 안개가 천천히 흘러간다(짙은 곳·옅은 곳이 엇갈린다).
@@ -428,7 +452,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "horizon")
     cv = br.Canvas(w, "horizon")
     rng = br.rng_for("forest", "horizon")
-    body = fogged(col(40, 70, 72), "horizon")
+    body = mix(fogged(col(40, 70, 72), "horizon"), HAZE_GOLD, 0.45)   # 블렌더 층들의 금빛 안개에 맞춘다(#166)
     cv.fill([br.edge_band(-20, w + 20, 690, 26, 11, 300, 10, down=False)], body)
     x = 0.0
     while x < w:
@@ -451,7 +475,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     for _ in range(int(w / 420)):
         fir(cv, rng, rng.uniform(0, w), 716, rng.uniform(360, 520), fogged(col(36, 60, 58), "far"))
     mist_band(cv, 700, 90, 0.35, 1)
-    canopy(cv, "far", 70, 40, 23, col(30, 56, 52), int(w / 30), rng, scale=0.6)
+    canopy(cv, "far", 70, 40, 23, col(30, 56, 52), int(w / 30), rng, scale=0.6, swell=70)
     for wx in [e for _, es in forks for e in es] + [x43]:
         shaft(cv, lx(wx, "far") + 60, 30, 120, -90, 720, 0.18, 14)
     layers["far"] = cv.layer(1.2, 3)
@@ -467,7 +491,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         trunk(cv, rng, x, 738, tw, -30, "hills", col(50, 70, 66), rim=0.7)
         x += rng.uniform(90, 240)
     mist_band(cv, 728, 80, 0.3, 2)
-    canopy(cv, "hills", 40, 50, 33, col(26, 50, 46), int(w / 24), rng, scale=0.85, swell=90)
+    canopy(cv, "hills", 40, 70, 37, col(26, 50, 46), int(w / 24), rng, scale=0.85, swell=130)
     x = 300.0
     while x < w:
         shaft(cv, x, 50, 200, -170, 740, 0.13, 20)
@@ -501,7 +525,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         fern(ferns, rng, rng.uniform(0, w), 780, rng.uniform(50, 80))
     cv.fill(ferns, fogged(col(48, 86, 60), "mid"))
     mist_band(cv, 752, 60, 0.22, 3)
-    canopy(cv, "mid", 10, 60, 43, col(18, 38, 36), int(w / 16), rng, scale=1.25, swell=150)
+    canopy(cv, "mid", 10, 80, 47, col(18, 38, 36), int(w / 16), rng, scale=1.25, swell=210)
     for wx in [e for _, es in forks for e in es]:
         shaft(cv, lx(wx, "mid") + 80, 40, 150, -110, 760, 0.16, 18)
     layers["mid"] = cv.layer(0.3, 5)
@@ -628,18 +652,29 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill(tufts, col(30, 54, 40))
     cv.fill(tufts_lit, col(70, 104, 62))
     cv.fill(bells, col(116, 112, 214), 0.9)
-    dap = []  # 잎 사이로 떨어진 얼룩 햇빛(땅에 누워 납작하다)
-    for _ in range(int(w / 26)):
-        x, y = rng.uniform(0, w), rng.uniform(800, H)
-        sc = 0.5 + (y - 800) / 280
-        dap.append(br.blob(x, y, rng.uniform(16, 60) * sc, rng.uniform(3, 9) * sc, rng.randint(0, 9999), 0.25, 24))
-    cv.fill(dap, LIGHT, 0.16, blur=4)
-    fg: list = []  # 화면 맨 아래 가장자리의 어두운 고사리(앞쪽 깊이)
-    x = rng.uniform(0, 400)
+    # 앞 풀밭 띠: 위에서 아래로 어두워진다(#2f4a35 → #18261c). 땡땡이 얼룩 대신 화면마다 두세 개, 빛 방향(오른쪽 위)으로 기운 흐린 빛 조각.
+    cv.fill([[(-20, 880), (w + 20, 880), (w + 20, H + 10), (-20, H + 10)]],
+            lambda xx, yy, a: (mix(col(47, 74, 53), col(24, 38, 28), smooth(880, H, yy)[..., None]), smooth(860, 960, yy) * 0.55))
+    x = rng.uniform(200, 700)
     while x < w:
-        fern(fg, rng, x, H + 30, rng.uniform(150, 230), fronds=(4, 6))
-        x += rng.uniform(500, 1100)
-    cv.fill(fg, col(16, 32, 28))
+        y = rng.uniform(900, 1020)
+        ang = math.radians(rng.uniform(15, 25))
+        rx, ry = rng.uniform(120, 220), rng.uniform(10, 18)
+        pts = [(x + math.cos(t) * rx * math.cos(ang) + math.sin(t) * ry * math.sin(ang),
+                y - math.cos(t) * rx * math.sin(ang) + math.sin(t) * ry * math.cos(ang)) for t in np.linspace(0, math.tau, 40)]
+        cv.fill([pts], col(232, 217, 160), rng.uniform(0.1, 0.15), blur=14)
+        x += rng.uniform(650, 950)
+    dap = []  # 흙길 위에만 작은 얼룩 햇빛
+    for _ in range(int(w / 90)):
+        x, y = rng.uniform(0, w), rng.uniform(806, 860)
+        dap.append(br.blob(x, y, rng.uniform(14, 40), rng.uniform(3, 6), rng.randint(0, 9999), 0.25, 24))
+    cv.fill(dap, LIGHT, 0.14, blur=4)
+    flw = []  # 앞 풀밭 군데군데 작은 보랏빛 꽃
+    for _ in range(int(w / 60)):
+        fx_, fy_ = rng.uniform(0, w), rng.uniform(900, 1060)
+        r = rng.uniform(2.4, 4.0) * (0.8 + (fy_ - 900) / 300)
+        flw.append(br.blob(fx_, fy_, r, r * 0.8, rng.randint(0, 9999), 0.1, 10))
+    cv.fill(flw, col(132, 110, 190), 0.75)
     for _, es in forks:
         for e in es:
             pool(cv, e - 60, 830, 120, 22, 0.45, int(e))
@@ -649,6 +684,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
             pool(cv, x, 828 + rng.uniform(-10, 10), rng.uniform(60, 140), rng.uniform(10, 18), 0.22, int(x))
         x += rng.uniform(500, 1100)
     pool(cv, x43 - 40, 832, 520, 50, 0.65, 66)
+    details_ground(cv)
     layers["ground"] = cv.layer(0.0, 7)
 
     # 하윤 뒤 물건: 굵은 나무, 갈림길(이끼 바위·덤불 벽·입구), 빈터, 숲 끝 안개.
@@ -665,12 +701,23 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         if any(a < x < b for a, b in busy):
             continue
         tw = rng.uniform(100, 140) if x < 2000 else rng.uniform(80, 120)
-        trunk(cv, rng, x, 800, tw, -30, "props", col(30, 44, 42), rim=0.8, moss=0.7)
+        trunk(cv, rng, x, 800, tw, -30, "props", col(36, 52, 48), rim=1.15, moss=0.7)
+        # 뿌리에 낮게 깔린 안개(줄기가 땅에서 벽처럼 솟지 않게)
+        cv.fill([br.blob(x + tw * 0.2, 792, tw * 1.6, 26, int(x), 0.25)], col(200, 214, 190), 0.3, blur=18)
+    # 빛 방향은 오른쪽 위 수관 틈 하나로 고정: 화면(1920)마다 빛줄기 한두 가닥이 오른쪽 위에서 왼쪽 아래로.
+    x = 1150.0
+    while x < w:
+        if not any(a - 200 < x < b + 200 for a, b in busy):
+            shaft(cv, x, rng.uniform(40, 70), rng.uniform(180, 260), -rng.uniform(220, 300), 806, rng.uniform(0.15, 0.22), 24)
+            pool(cv, x - 260, 830, rng.uniform(90, 150), 16, 0.3, int(x) + 5)
+        x += rng.uniform(850, 1200)
     for fx, es in forks:
         thicket_wall(cv, es[0] - 210, es[-1] + 250, es, int(fx))
         moss_rock(cv, fx - 60, int(fx) + 1)
-        for e in es:
-            shaft(cv, e + 150, 46, 190, -150, 806, 0.26, 18)
+        for k, e in enumerate(es):  # 수관 틈에서 입구로 사선 빛줄기(위는 좁고 아래는 넓다), 세기는 입구마다 조금씩 다르다
+            st = (0.3, 0.24, 0.34)[k % 3]
+            shaft(cv, e + 230, 28, 170, -230, 806, st, 16)
+            pool(cv, e - 10, 826, 110, 18, st + 0.12, int(e) + 9)
         motes(cv, br.rng_for("motes", fx), es[0] - 200, es[-1] + 200, 300, 790, 46)
     # 4-3 빈터: 둘레에 풀과 흰 꽃. 열린 하늘에서 큰 빛이 비스듬히.
     flowers = []
@@ -685,37 +732,167 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         tall.append(br.tapered([(gx, 812), (gx + rng.uniform(-10, 10), 812 - h)], 3.5, 0.6))
     cv.fill(tall, col(86, 118, 66))
     cv.fill(flowers, col(250, 244, 214))
-    shaft(cv, x43 + 300, 420, 820, -340, 806, 0.32, 46)   # 열린 하늘에서 쏟아지는 큰 빛(이 장면의 시선)
-    shaft(cv, x43 + 180, 160, 360, -220, 806, 0.28, 20)
+    shaft(cv, x43 + 70, 420, 700, -90, 806, 0.3, 50)     # 둥글게 열린 수관에서 거의 곧게 내리는 넓은 빛기둥(이 장면의 시선)
+    shaft(cv, x43 + 300, 160, 360, -220, 806, 0.22, 22)
+    cv.fill([br.blob(x43, 560, 520, 420, 67, 0.15)], LIGHT_HOT, 0.12, blur=120)
     motes(cv, br.rng_for("motes", "clearing"), x43 - 700, x43 + 700, 200, 790, 80)
     # 4-4 숲 끝: 밝은 안개가 땅에서 피어오른다(다음은 강가).
     x44 = mk("4-4", 8546)
     mist = [br.blob(rng.uniform(x44 - 600, w), rng.uniform(700, 800), rng.uniform(200, 420), rng.uniform(40, 90),
                     rng.randint(0, 9999), 0.2) for _ in range(18)]
-    cv.fill(mist, col(196, 220, 214), 0.35, blur=26)
+    cv.fill(mist, col(226, 222, 196), 0.35, blur=26)
+    # 숲 끝: 밖에서 따뜻한 빛이 든다(청록 회색으로만 물 빠지지 않게)
+    cv.fill([br.blob(x44 + 500, 560, 900, 360, 68, 0.2)], LIGHT, 0.16, blur=160)
+    for k, sx in enumerate((x44 - 300, x44 + 380)):
+        shaft(cv, sx, 50, 220, -260, 806, 0.2 - 0.04 * k, 24)
+    pool(cv, x44 - 40, 832, 260, 28, 0.32, 69)
+    details_props(cv)
     layers["props"] = cv.layer(0.0, 8)
 
     # 앞: 초점이 나간 고사리와 늘어진 가지. 가장자리에만 듬성듬성(하윤을 가리지 않게).
     w = pa.layer_width(width, "front")
     cv = br.Canvas(w, "front")
     rng = br.rng_for("forest", "front")
+    # 위에서 늘어진 가는 덩굴 실루엣(어두운 초록, 반투명). 맨 아래 흐린 검은 덤불은 두지 않는다.
     polys: list = []
-    x = rng.uniform(100, 500)
-    while x < w:
-        fern(polys, rng, x, H + 60, rng.uniform(240, 340), fronds=(5, 8))
-        x += rng.uniform(900, 1700)
     x = rng.uniform(400, 900)
     while x < w:
-        for k in range(rng.randint(2, 3)):
-            sx = x + k * rng.uniform(30, 60)
-            end = rng.uniform(150, 300)
-            path = [(sx + 20 * math.sin(i * 0.5) + (i / 10) * rng.uniform(-6, 6), -20 + (end + 20) * i / 10) for i in range(11)]
-            polys.append(br.tapered(path, 6, 2))
-            for i in range(2, 11):
+        for k in range(rng.randint(1, 2)):
+            sx = x + k * rng.uniform(40, 80)
+            end = rng.uniform(140, 260)
+            path = [(sx + 14 * math.sin(i * 0.5) + (i / 10) * rng.uniform(-6, 6), -20 + (end + 20) * i / 10) for i in range(11)]
+            polys.append(br.tapered(path, 2.2, 1.0))
+            for i in range(3, 11, 2):
                 px, py = path[i]
-                polys.append(br.leaf(px, py, rng.uniform(18, 30), math.radians(rng.choice([25, 155]) + rng.uniform(-25, 25))))
-        x += rng.uniform(1300, 2400)
-    cv.fill(polys, col(12, 26, 24))
-    bokeh(cv, rng, int(w / 160), 40, 640)
-    layers["front"] = cv.layer(4.0, 9)
+                polys.append(br.leaf(px, py, rng.uniform(10, 16), math.radians(rng.choice([25, 155]) + rng.uniform(-25, 25))))
+        x += rng.uniform(1500, 2600)
+    cv.fill(polys, col(44, 64, 48), 0.5)
+    bokeh(cv, rng, int(w / 220), 40, 560)
+    layers["front"] = cv.layer(2.0, 9)
     return layers
+
+
+# ---------------------------------------------------------------- 작은 소품(#163)
+# 걷기만 하는 구간(4-1 입구 뒤, 빈터 뒤 4-4 가는 길)에 볼거리: 버섯 무리, 그루터기, 이끼 낀 쓰러진 통나무와
+# 선반버섯, 풀줄기 사이 거미줄(이슬은 Fx_WebDew가 반짝인다), 길 위 빗물 웅덩이(물결은 Fx_PuddleRings).
+# 갈림길·빈터(게임 부품이 모인 2871~6966)는 비운다. 장소 씬 Fx_* 와 자리를 맞춘다.
+
+MUSHROOMS = [1720.0, 2380.0, 2620.0, 7120.0, 7760.0, 8240.0]
+STUMP_X = 1960.0
+LOG_X = 7420.0
+WEB = (2470.0, 690.0)      # 거미줄 가운데(장소 씬 Fx_WebDew)
+PUDDLE = (7900.0, 846.0)   # 길 위 웅덩이 가운데(장소 씬 Fx_PuddleRings)
+
+
+def mushrooms(cv: br.Canvas, rng, x: float, base: float, n: int, cap, stem=col(226, 214, 190), s: float = 1.0):
+    """버섯 무리: 키·기울기가 다른 갓 n개. 갓 위가 빛을 받고 아래 주름은 어둡다."""
+    stems, caps, gills, spots = [], [], [], []
+    for k in range(n):
+        bx = x + rng.uniform(-26, 26) * s
+        h = rng.uniform(10, 30) * s
+        lean = rng.uniform(-5, 5) * s
+        r = rng.uniform(7, 14) * s * (0.6 + h / 30 / s * 0.6)
+        stems.append(br.tapered([(bx, base), (bx + lean * 0.5, base - h * 0.5), (bx + lean, base - h)], r * 0.45, r * 0.32))
+        cx_, cy_ = bx + lean, base - h
+        caps.append(br.blob(cx_, cy_ - r * 0.35, r, r * 0.6, rng.randint(0, 9999), 0.06, 28, flat_bottom=cy_ + 1))
+        gills.append(br.blob(cx_, cy_ + 1, r * 0.9, r * 0.16, rng.randint(0, 9999), 0.05, 20))
+        for _ in range(3):
+            spots.append(br.blob(cx_ + rng.uniform(-r * 0.6, r * 0.6), cy_ - r * rng.uniform(0.3, 0.7), r * 0.12, r * 0.1, rng.randint(0, 999), 0.1, 10))
+    cv.fill(stems, lambda xx, yy, a: mix(stem * 0.7, stem, smooth(x + 30, x - 30, xx)[..., None]))
+    cv.fill(gills, stem * 0.55)
+    cv.fill(caps, lambda xx, yy, a: mix(cap * 0.6, mix(cap, LIGHT, 0.35), smooth(base, base - 40 * s, yy)[..., None]))
+    cv.fill(spots, col(250, 240, 220), 0.85)
+
+
+def details_props(cv: br.Canvas):
+    rng = br.rng_for("forest", "details")
+    for k, x in enumerate(MUSHROOMS):
+        cap = (col(200, 84, 56), col(214, 150, 70), col(176, 120, 90))[k % 3]
+        mushrooms(cv, rng, x, 800, rng.randint(3, 6), cap, s=1.5)
+    # 그루터기: 위가 잘려 나이테가 보이고, 이끼가 옆을 타고 오른다
+    sx = STUMP_X
+    stump = [(sx - 46, 802), (sx - 40, 740), (sx - 30, 730), (sx + 30, 726), (sx + 42, 736), (sx + 48, 802)]
+
+    def bark(xx, yy, a):
+        g = br.noise2(xx, yy, 5, 30, 91, 3)
+        c = col(58, 46, 36) * (0.8 + 0.4 * g)[..., None]
+        return mix(c, col(150, 120, 80), (smooth(sx - 10, sx - 46, xx) * 0.35)[..., None])
+    cv.fill([stump], bark)
+    top = br.blob(sx - 4, 732, 38, 8, 92, 0.04, 40)
+    cv.fill([top], lambda xx, yy, a: mix(col(150, 118, 78), col(196, 164, 112), smooth(sx + 30, sx - 30, xx)[..., None]))
+    rings = []
+    for r in (8, 16, 24, 32):
+        pts = [(sx - 4 + math.cos(t) * r, 732 + math.sin(t) * r * 0.21) for t in np.linspace(0, math.tau, 40)]
+        rings.append(br.tapered(pts, 1.2, 1.2))
+    cv.fill(rings, col(120, 90, 60), 0.6)
+    moss_ = [br.blob(sx + 30, 786, 22, 18, 93, 0.35, flat_bottom=802), br.blob(sx - 36, 794, 16, 10, 94, 0.35, flat_bottom=802),
+             br.blob(sx - 10, 738, 26, 6, 95, 0.3)]
+    cv.fill(moss_, lambda xx, yy, a: mix(col(44, 74, 46), col(96, 128, 64), smooth(802, 770, yy)[..., None] * 0.8), blur=1.5)
+    mushrooms(cv, rng, sx + 44, 790, 3, col(230, 200, 150), s=0.6)
+    # 쓰러진 통나무: 이끼 덮인 등, 잘린 끝의 나이테, 선반버섯, 고사리
+    lx = LOG_X
+    # 길 뒤 풀숲에 누워 있다(아래 끝이 길 위쪽 가장자리 780 안쪽이라 하윤이 그 앞을 지난다)
+    ly = 760.0
+    log = br.tapered([(lx - 220, ly + 4), (lx, ly), (lx + 210, ly + 3)], 40, 34)
+
+    def logc(xx, yy, a):
+        g = br.noise2(xx, yy, 40, 6, 95, 3)
+        c = col(56, 46, 36) * (0.75 + 0.4 * g)[..., None]
+        moss = smooth(0.42, 0.62, br.noise2(xx, yy, 26, 12, 96, 3)) * smooth(ly + 6, ly - 16, yy)
+        c = mix(c, mix(col(58, 92, 54), col(118, 148, 72), smooth(ly - 4, ly - 18, yy)[..., None]), moss[..., None])
+        return c * (1 - 0.35 * smooth(ly, ly + 22, yy))[..., None]
+    cv.fill([br.blob(lx, ly + 20, 240, 8, 90, 0.1)], col(14, 24, 20), 0.45, blur=6)   # 땅에 닿은 그늘
+    cv.fill([log], logc)
+    end = br.blob(lx + 212, ly + 2, 11, 19, 97, 0.05, 32)
+    cv.fill([end], col(150, 118, 82))
+    cv.fill([br.tapered([(lx + 212 + math.cos(t) * r * 0.5, ly + 2 + math.sin(t) * r) for t in np.linspace(0, math.tau, 30)], 1.2, 1.2)
+             for r in (6, 11, 16)], col(110, 84, 58), 0.6)
+    grass_ = [br.tapered([(gx, ly + 22), (gx + rng.uniform(-6, 6), ly + 22 - rng.uniform(10, 28))], 3, 0.6)
+              for gx in np.linspace(lx - 230, lx + 220, 46)]
+    cv.fill(grass_, col(44, 76, 52))
+    shelves = []
+    for k in range(4):
+        fx_ = lx - 150 + k * 42 + rng.uniform(-8, 8)
+        fy = ly - 6 + rng.uniform(-4, 6)
+        shelves.append(br.blob(fx_, fy, 16, 6, 98 + k, 0.08, 20, flat_bottom=fy + 2))
+    cv.fill(shelves, lambda xx, yy, a: mix(col(150, 106, 64), col(206, 170, 116), smooth(ly + 6, ly - 12, yy)[..., None]))
+    fr: list = []
+    fern(fr, rng, lx - 250, 800, 70, lean=-0.2, fronds=(3, 5))
+    fern(fr, rng, lx + 260, 800, 60, lean=0.2, fronds=(3, 4))
+    cv.fill(fr, col(54, 92, 60))
+    # 풀줄기 둘 사이 거미줄(바퀴살 + 나선). 역광에 실이 빛난다.
+    wx, wy = WEB
+    stalks = [br.tapered([(wx - 70, 806), (wx - 66, 700), (wx - 58, 620)], 3, 1), br.tapered([(wx + 64, 806), (wx + 70, 720), (wx + 60, 640)], 3, 1)]
+    cv.fill(stalks, col(60, 96, 62))
+    cv.fill([br.leaf(wx - 58, 620, 20, math.radians(-120), 0.3), br.leaf(wx + 60, 640, 18, math.radians(-60), 0.3)], col(70, 110, 64))
+    threads = []
+    for k in range(9):
+        a = k / 9 * math.tau + 0.2
+        threads.append(br.tapered([(wx, wy), (wx + math.cos(a) * 64, wy + math.sin(a) * 56)], 1.0, 0.8))
+    spiral = [(wx + math.cos(t) * (6 + t * 4.2), wy + math.sin(t) * (5 + t * 3.6)) for t in np.linspace(0, 13, 220)]
+    threads.append(br.tapered(spiral, 0.9, 0.9))
+    cv.fill(threads, col(236, 240, 226), 0.55)
+    cv.fill([br.blob(wx, wy, 70, 60, 99, 0.05)], LIGHT_HOT, 0.06, blur=20)
+
+
+def details_ground(cv: br.Canvas):
+    # 길 위 빗물 웅덩이: 위(나뭇잎 사이 하늘)를 비춰 밝고 차갑다, 가장자리 젖은 흙이 진하다
+    px, py = PUDDLE
+    cv.fill([br.blob(px, py + 3, 170, 28, 101, 0.2)], col(62, 48, 32), 0.85, blur=4)     # 젖은 진흙 가장자리
+    cv.fill([br.blob(px, py + 2, 146, 22, 105, 0.18)], col(38, 30, 22), 0.8, blur=3)
+    water = br.blob(px, py, 128, 17, 102, 0.14, 60)
+
+    def wc(xx, yy, a):
+        n = br.noise2(xx, yy, 30, 4, 103, 2)
+        # 물은 위의 안개 하늘을 비춘다: 가운데가 밝은 안개빛, 먼 쪽 가장자리엔 수관이 비친 어두운 테,
+        # 가까운 쪽은 진흙 그늘. 줄기가 비친 어두운 세로 띠 몇 줄.
+        sky = mix(col(170, 176, 150), col(120, 138, 118), smooth(py - 8, py + 10, yy)[..., None])
+        c = mix(col(44, 60, 50), sky, smooth(py - 17, py - 4, yy)[..., None])
+        c = mix(c, col(48, 52, 40), smooth(py + 6, py + 16, yy)[..., None])
+        trunks = smooth(0.6, 0.68, br.noise2(xx, yy * 0 + 1, 26, 1, 104, 1)) * smooth(py - 14, py + 6, yy)
+        c = mix(c, col(40, 52, 44), (trunks * 0.7)[..., None])
+        return c * (0.94 + 0.1 * n)[..., None]
+    cv.fill([water], wc)
+    cv.fill([br.tapered([(px - 70, py - 3), (px + 30, py - 5)], 2.0, 1)], LIGHT_HOT, 0.35)
+    leaves = [br.leaf(px + d, py - 2 + abs(d) * 0.02, 9, math.radians(a), 0.45) for d, a in ((-60, 20), (30, 160), (88, 70))]
+    cv.fill([[(x, py + (y - py) * 0.4) for x, y in lf] for lf in leaves], col(170, 120, 60), 0.9)

@@ -3,35 +3,42 @@
 [ext_resource type="PackedScene" path="res://scenes/places/place_template.tscn" id="1_tpl"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_sky.png" id="2_dbm2k"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_horizon.png" id="3_6icyn"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="3_k1rvr"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_far.png" id="3_pp4pi"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/fx_field_wisps.png" id="4_0magg"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_mid.png" id="4_28arl"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_hills.png" id="5_1ull4"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/fx_field_clouds.png" id="5_6iqol"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_ground_01.png" id="5_v2r8g"]
+[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="6_cm4ft"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_ground_02.png" id="6_wrysj"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_props_01.png" id="7_7ppby"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_near_01.png" id="7_ynb0a"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_near_02.png" id="8_igqfc"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_props_02.png" id="8_n1iab"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_front_01.png" id="9_yj3y7"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_sails.png" id="10_drh65"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/field/bg_field_front_02.png" id="10_tibpu"]
+[ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="11_1h1os"]
 [ext_resource type="Script" path="res://scripts/game/interactable.gd" id="11_pp4pi"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/amb_field.ogg" id="12_28arl"]
 [ext_resource type="Script" path="res://scripts/game/bench_sit.gd" id="13_v2r8g"]
+[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="21_50qao"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="163_flit"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="163_leaves"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_scarf.png" id="163_scarf"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_sign.png" id="163_sign"]
+[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="163_swing"]
+[ext_resource type="Script" path="res://scripts/fx/ground_birds.gd" id="164_birds"]
 [ext_resource type="Script" path="res://scripts/game/map_chase.gd" id="chase_script"]
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="gate_script"]
+[ext_resource type="Script" path="res://scripts/game/grass_field.gd" id="grass_script"]
 [ext_resource type="Script" path="res://scripts/game/keepsake.gd" id="keepsake_script"]
 [ext_resource type="Script" path="res://scripts/game/kite_fly.gd" id="kite_script"]
 [ext_resource type="Script" path="res://scripts/game/memory_scene.gd" id="mem_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
 [ext_resource type="Script" path="res://scripts/game/tractor_pass.gd" id="tractor_script"]
-[ext_resource type="Script" path="res://scripts/game/grass_field.gd" id="grass_script"]
-[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="3_k1rvr"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/fx_field_wisps.png" id="4_0magg"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/fx_field_clouds.png" id="5_6iqol"]
-[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="6_cm4ft"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/field/sprite_field_sails.png" id="10_drh65"]
-[ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="11_1h1os"]
-[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="21_50qao"]
+[ext_resource type="Script" path="res://scripts/fx/spin.gd" id="167_spin"]
+[ext_resource type="Script" path="res://scripts/game/slide.gd" id="167_slide"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/prop/prop_mill_sails.png" id="167_sails"]
 
 [sub_resource type="Animation" id="Animation_k1rvr"]
 length = 16.0
@@ -57,20 +64,38 @@ _data = {
 [node name="Field" unique_id=1157741106 instance=ExtResource("1_tpl")]
 place_id = &"field"
 display_name = "금빛 들판"
+next_place = "res://scenes/places/station.tscn"
+width = 11520.0
+terrain = PackedVector2Array(0, 810, 1400, 810, 1550, 790, 2200, 600, 2350, 565, 2500, 560, 3240, 560, 3320, 580, 3900, 796, 3990, 810, 11520, 810)
+greybox = false
 footstep_changes = {
 250.0: &"grass",
 8850.0: &"dirt",
 9800.0: &"grass"
 }
-next_place = "res://scenes/places/station.tscn"
-width = 11520.0
-greybox = false
 
 [node name="Art" type="Node2D" parent="Layers/Sky" index="0" unique_id=137808301]
 
 [node name="bg_field_sky" type="Sprite2D" parent="Layers/Sky/Art" index="0" unique_id=133950964]
 texture = ExtResource("2_dbm2k")
 centered = false
+
+[node name="Fx_Wisps" type="Node2D" parent="Layers/Sky" index="1" unique_id=1737855619]
+script = ExtResource("3_k1rvr")
+texture = ExtResource("4_0magg")
+speed = -4.0
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" index="2" unique_id=584069513]
+script = ExtResource("3_k1rvr")
+texture = ExtResource("5_6iqol")
+speed = -9.0
+
+[node name="Fx_Birds" type="Node2D" parent="Layers/Sky" index="3" unique_id=1694985317]
+script = ExtResource("6_cm4ft")
+interval = Vector2(10, 22)
+y_range = Vector2(180, 430)
+color = Color(0.36, 0.28, 0.34, 0.75)
+first_delay = 4.0
 
 [node name="Art" type="Node2D" parent="Layers/Horizon" index="0" unique_id=759966948]
 
@@ -89,6 +114,37 @@ centered = false
 [node name="bg_field_hills" type="Sprite2D" parent="Layers/Hills/Art" index="0" unique_id=1956503074]
 texture = ExtResource("5_1ull4")
 centered = false
+
+[node name="Fx_WindmillSails" type="Sprite2D" parent="Layers/Hills" index="1" unique_id=1593738681]
+position = Vector2(3945, 439)
+scale = Vector2(0.72, 0.72)
+texture = ExtResource("10_drh65")
+
+[node name="Fx_WindmillSailsSpin" type="AnimationPlayer" parent="Layers/Hills" index="2" unique_id=142673908]
+libraries/ = SubResource("AnimationLibrary_0magg")
+autoplay = &"spin"
+
+[node name="Fx_Smoke_Farm1" type="Node2D" parent="Layers/Hills" index="3" unique_id=1918784741]
+position = Vector2(2164, 513)
+script = ExtResource("11_1h1os")
+rate = 0.9
+rise = 9.0
+drift = -6.0
+life = 9.0
+size = Vector2(3, 16)
+color = Color(0.94, 0.88, 0.84, 0.4)
+seed = 11
+
+[node name="Fx_Smoke_Farm2" type="Node2D" parent="Layers/Hills" index="4" unique_id=1956899563]
+position = Vector2(4279, 536)
+script = ExtResource("11_1h1os")
+rate = 0.9
+rise = 9.0
+drift = -6.0
+life = 9.0
+size = Vector2(3, 16)
+color = Color(0.94, 0.88, 0.84, 0.4)
+seed = 12
 
 [node name="Art" type="Node2D" parent="Layers/Mid" index="0" unique_id=2017687686]
 
@@ -118,16 +174,81 @@ position = Vector2(5768, 0)
 texture = ExtResource("6_wrysj")
 centered = false
 
-[node name="Art" type="Node2D" parent="Layers/Props" index="0" unique_id=748013968]
+[node name="Fx_MillSails" type="Sprite2D" parent="Layers/Props"]
+position = Vector2(3010, 178)
+texture = ExtResource("167_sails")
+script = ExtResource("167_spin")
+period = -18.0
 
-[node name="bg_field_props_01" type="Sprite2D" parent="Layers/Props/Art" index="0" unique_id=322531401]
-texture = ExtResource("7_7ppby")
+[node name="Fx_SignSwing" type="Node2D" parent="Layers/Props" unique_id=801199801]
+position = Vector2(1362, 612)
+script = ExtResource("163_swing")
+amp = 9.0
+period = 2.4
+lean = -4.0
+seed = 21
+
+[node name="Art" type="Sprite2D" parent="Layers/Props/Fx_SignSwing" index="0" unique_id=1618332826]
+position = Vector2(-40, -2)
+texture = ExtResource("163_sign")
 centered = false
 
-[node name="bg_field_props_02" type="Sprite2D" parent="Layers/Props/Art" index="1" unique_id=1586084497]
-position = Vector2(5768, 0)
-texture = ExtResource("8_n1iab")
+[node name="Fx_ScarfSwing" type="Node2D" parent="Layers/Props" unique_id=376880928]
+position = Vector2(4416, 562)
+script = ExtResource("163_swing")
+amp = 14.0
+period = 1.7
+lean = 16.0
+gust = 0.8
+seed = 22
+
+[node name="Art" type="Sprite2D" parent="Layers/Props/Fx_ScarfSwing" index="0" unique_id=818051204]
+position = Vector2(-20, -4)
+texture = ExtResource("163_scarf")
 centered = false
+
+[node name="Fx_Butterflies_Hill" type="Node2D" parent="Layers/Props" unique_id=1808629238]
+script = ExtResource("163_flit")
+area = Rect2(1700, 380, 1500, 150)
+color = Color(1, 0.84, 0.4, 1)
+size = 8.0
+speed = 36.0
+seed = 31
+
+[node name="Fx_Butterflies_Crow" type="Node2D" parent="Layers/Props" unique_id=299182005]
+script = ExtResource("163_flit")
+area = Rect2(3990, 540, 700, 160)
+count = 2
+color = Color(0.96, 0.96, 0.9, 1)
+speed = 32.0
+seed = 32
+
+[node name="Fx_Dragonflies_Stop" type="Node2D" parent="Layers/Props" unique_id=1149114252]
+script = ExtResource("163_flit")
+area = Rect2(9500, 560, 1200, 140)
+kind = "dragonfly"
+color = Color(0.36, 0.3, 0.26, 1)
+size = 9.0
+speed = 45.0
+seed = 33
+
+[node name="Fx_Seeds" type="Node2D" parent="Layers/Props" unique_id=328448445]
+script = ExtResource("163_leaves")
+area = Rect2(0, 220, 11520, 300)
+ground_y = 760.0
+rate = 3.0
+colors = Array[Color]([Color(1, 0.98, 0.92, 0.85), Color(1, 0.94, 0.82, 0.7)])
+size = Vector2(2.5, 4.5)
+fall = 14.0
+wind = -34.0
+linger = 0.4
+seed = 34
+
+[node name="Fx_PathSparrows" type="Node2D" parent="Layers/Props" unique_id=1645333976]
+script = ExtResource("164_birds")
+area = Rect2(8200, 0, 400, 0)
+count = 5
+seed = 41
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=555507105]
 
@@ -140,11 +261,20 @@ position = Vector2(6968, 0)
 texture = ExtResource("10_tibpu")
 centered = false
 
+[node name="Fx_Sway" type="Node" parent="Layers/Front" index="1" unique_id=414639585]
+script = ExtResource("21_50qao")
+amp = 9.0
+speed = 1.1
+wavelength = 320.0
+root_y = 1110.0
+reach = 380.0
+lean = 0.3
+
 [node name="2-1" type="Marker2D" parent="Markers" index="0" unique_id=247665477]
 position = Vector2(1029, 810)
 
 [node name="2-2" type="Marker2D" parent="Markers" index="1" unique_id=689912937]
-position = Vector2(2803, 810)
+position = Vector2(2803, 560)
 
 [node name="2-3" type="Marker2D" parent="Markers" index="2" unique_id=2128932431]
 position = Vector2(5169, 810)
@@ -159,7 +289,7 @@ position = Vector2(9309, 810)
 position = Vector2(10886, 810)
 
 [node name="Look_2-2_Hill" type="Area2D" parent="." index="5" unique_id=200796614]
-position = Vector2(2803, 810)
+position = Vector2(2803, 560)
 script = ExtResource("11_pp4pi")
 prompt = "지도 펼치기"
 lines = PackedStringArray()
@@ -185,7 +315,7 @@ prompt = "앉기"
 lines = PackedStringArray()
 
 [node name="Memory_2-2" type="Node2D" parent="." index="9" unique_id=694224652]
-position = Vector2(3203, 890)
+position = Vector2(3103, 640)
 script = ExtResource("mem_script")
 art = "mem_wind"
 phrase = "mus_phrase_1"
@@ -205,13 +335,15 @@ script = ExtResource("keepsake_script")
 art_offset = Vector2(40, -200)
 art_rotation = -18.0
 art_z = -1
-art_rotation = -18.0
 prompt = "연 꺼내기"
 lines = PackedStringArray()
 
 [node name="KiteFly_2-3" type="Node2D" parent="." index="12" unique_id=33574952]
 position = Vector2(5300, 810)
 script = ExtResource("kite_script")
+trigger_flag = &"item_kite"
+phrase_id = &"field"
+echo_gap = 0.85
 grants_flag = &"kite_flown"
 start_prompt = "연 띄우기"
 
@@ -236,134 +368,93 @@ art_z = 5
 art_count = 4
 art_bob = 30.0
 
-[node name="Grass_2-1_Verge" type="Node2D" parent="."]
+[node name="Grass_2-1_Verge" type="Node2D" parent="." index="16" unique_id=414425167]
 position = Vector2(0, 810)
 script = ExtResource("grass_script")
 length = 11520.0
 density = 55.0
-back_z = -4
-back_root = Vector2(-22, -14)
 height = Vector2(26, 70)
 blade_width = Vector2(3.5, 6)
+plume_colors = PackedColorArray(0.93, 0.87, 0.78, 1, 0.88, 0.8, 0.68, 1, 0.97, 0.92, 0.84, 1, 0.84, 0.74, 0.6, 1)
 taper = 120.0
+colors = PackedColorArray(0.85, 0.6, 0.27, 1, 0.92, 0.68, 0.33, 1, 0.7, 0.57, 0.26, 1, 0.97, 0.78, 0.44, 1)
+clear_spots = PackedFloat32Array()
 seed_text = "verge"
 
-[node name="Grass_2-1_Tall" type="Node2D" parent="."]
+[node name="Grass_2-1_Tall" type="Node2D" parent="." index="17" unique_id=1152771867]
 position = Vector2(250, 810)
 script = ExtResource("grass_script")
 length = 8600.0
 density = 105.0
 front_ratio = 0.55
-front_sparse = 1.0
-front_tint = Color(0.86, 0.78, 0.7, 1)
 back_z = -2
-front_z = 3
 back_root = Vector2(-14, 4)
 front_root = Vector2(50, 260)
 height = Vector2(150, 270)
 blade_width = Vector2(5, 9)
+plume_colors = PackedColorArray(0.93, 0.87, 0.78, 1, 0.88, 0.8, 0.68, 1, 0.97, 0.92, 0.84, 1, 0.84, 0.74, 0.6, 1)
 taper = 450.0
+colors = PackedColorArray(0.85, 0.6, 0.27, 1, 0.92, 0.68, 0.33, 1, 0.7, 0.57, 0.26, 1, 0.97, 0.78, 0.44, 1)
+front_tint = Color(0.93, 0.84, 0.76, 1)
+front_sparse = 1.0
+clear_spots = PackedFloat32Array()
 sway_px = 12.0
 push_radius = 110.0
 push_px = 46.0
 seed_text = "tall"
+low_range = Vector2(1500, 4050)
 cover_band = Vector2(-40, 120)
 
-[node name="Grass_2-6_Tall" type="Node2D" parent="."]
+[node name="Grass_2-6_Tall" type="Node2D" parent="." index="18" unique_id=118214047]
 position = Vector2(9800, 810)
 script = ExtResource("grass_script")
 length = 1500.0
 density = 105.0
 front_ratio = 0.55
-front_sparse = 1.0
-front_tint = Color(0.86, 0.78, 0.7, 1)
 back_z = -2
-front_z = 3
 back_root = Vector2(-14, 4)
 front_root = Vector2(50, 260)
 height = Vector2(150, 270)
 blade_width = Vector2(5, 9)
+plume_colors = PackedColorArray(0.93, 0.87, 0.78, 1, 0.88, 0.8, 0.68, 1, 0.97, 0.92, 0.84, 1, 0.84, 0.74, 0.6, 1)
 taper = 450.0
+colors = PackedColorArray(0.85, 0.6, 0.27, 1, 0.92, 0.68, 0.33, 1, 0.7, 0.57, 0.26, 1, 0.97, 0.78, 0.44, 1)
+front_tint = Color(0.93, 0.84, 0.76, 1)
+front_sparse = 1.0
+clear_spots = PackedFloat32Array()
 sway_px = 12.0
 push_radius = 110.0
 push_px = 46.0
 seed_text = "tall26"
 cover_band = Vector2(-40, 120)
 
-[node name="Grass_2-3_Deep" type="Node2D" parent="."]
+[node name="Grass_2-3_Deep" type="Node2D" parent="." index="19" unique_id=69826596]
 position = Vector2(6080, 810)
 script = ExtResource("grass_script")
 length = 820.0
 density = 150.0
 front_ratio = 1.0
-front_sparse = 1.0
-front_tint = Color(0.8, 0.72, 0.64, 1)
 front_z = 4
 front_root = Vector2(50, 250)
 height = Vector2(400, 480)
 blade_width = Vector2(8, 14)
 clump = Vector2i(6, 12)
 stalk_ratio = 0.15
+plume_colors = PackedColorArray(0.93, 0.87, 0.78, 1, 0.88, 0.8, 0.68, 1, 0.97, 0.92, 0.84, 1, 0.84, 0.74, 0.6, 1)
 taper = 260.0
+colors = PackedColorArray(0.85, 0.6, 0.27, 1, 0.92, 0.68, 0.33, 1, 0.7, 0.57, 0.26, 1, 0.97, 0.78, 0.44, 1)
+front_tint = Color(0.88, 0.78, 0.68, 1)
+front_sparse = 1.0
+clear_spots = PackedFloat32Array()
 sway_px = 16.0
-push_radius = 120.0
 push_px = 50.0
 front_push = 0.55
 seed_text = "deep"
 
-[node name="Fx_Wisps" type="Node2D" parent="Layers/Sky" unique_id=1737855619]
-script = ExtResource("3_k1rvr")
-texture = ExtResource("4_0magg")
-speed = -4.0
-
-[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" unique_id=584069513]
-script = ExtResource("3_k1rvr")
-texture = ExtResource("5_6iqol")
-speed = -9.0
-
-[node name="Fx_Birds" type="Node2D" parent="Layers/Sky" unique_id=1694985317]
-script = ExtResource("6_cm4ft")
-interval = Vector2(10, 22)
-y_range = Vector2(180, 430)
-color = Color(0.36, 0.28, 0.34, 0.75)
-first_delay = 4.0
-
-[node name="Fx_WindmillSails" type="Sprite2D" parent="Layers/Hills" unique_id=1593738681]
-position = Vector2(2640, 445)
-scale = Vector2(0.72, 0.72)
-texture = ExtResource("10_drh65")
-
-[node name="Fx_WindmillSailsSpin" type="AnimationPlayer" parent="Layers/Hills" unique_id=142673908]
-libraries/ = SubResource("AnimationLibrary_0magg")
-autoplay = &"spin"
-
-[node name="Fx_Smoke_Farm1" type="Node2D" parent="Layers/Hills" unique_id=1918784741]
-position = Vector2(2164, 513)
-script = ExtResource("11_1h1os")
-rate = 0.9
-rise = 9.0
-drift = -6.0
-life = 9.0
-size = Vector2(3, 16)
-color = Color(0.94, 0.88, 0.84, 0.4)
-seed = 11
-
-[node name="Fx_Smoke_Farm2" type="Node2D" parent="Layers/Hills" unique_id=1956899563]
-position = Vector2(4279, 536)
-script = ExtResource("11_1h1os")
-rate = 0.9
-rise = 9.0
-drift = -6.0
-life = 9.0
-size = Vector2(3, 16)
-color = Color(0.94, 0.88, 0.84, 0.4)
-seed = 12
-
-[node name="Fx_Sway" type="Node" parent="Layers/Front" unique_id=414639585]
-script = ExtResource("21_50qao")
-amp = 9.0
-speed = 1.1
-wavelength = 320.0
-root_y = 1110.0
-reach = 380.0
-lean = 0.3
+[node name="Slide_2-2" type="Node2D" parent="."]
+position = Vector2(3290, 572.5)
+script = ExtResource("167_slide")
+length = 660.0
+land_sound = "sfx_land_leaves_"
+spray = Color(0.95, 0.76, 0.42, 0.9)
+splash = Color(1, 0.84, 0.5, 0.9)

@@ -25,7 +25,7 @@ const LOCK := &"ending"
 @export var cut1_lines: PackedStringArray = PackedStringArray(["하윤: …다섯 군데 다 봤어.", "할아버지: 그래."])
 @export var bracelet_text: String = "이하윤 / 9세"
 ## 팔찌 글씨 자리(컷신 그림 좌표 1920x1080).
-@export var bracelet_text_pos: Vector2 = Vector2(852.0, 616.0)
+@export var bracelet_text_pos: Vector2 = Vector2(846.0, 572.0)
 ## 사진 뒤 넘어가는 강 위 구간(7-6). 그다음(컷신 2·제목·타이틀)은 그 씬의 BoatRide가 한다.
 @export_file("*.tscn") var crossing_scene: String = "res://scenes/places/crossing.tscn"
 
@@ -80,7 +80,7 @@ func _run() -> void:
 	cut.play({
 		"art": cut1_art, "seconds": 7.0, "zoom": Vector2(1.0, 1.12),
 		"pan": [Vector2(40, 10), Vector2(-30, -20)],
-		"texts": [{"text": bracelet_text, "pos": bracelet_text_pos, "size": 27, "color": Color(0.25, 0.27, 0.35), "rotation": -0.12}],
+		"texts": [{"text": bracelet_text, "pos": bracelet_text_pos, "size": 42, "color": Color(0.25, 0.27, 0.35), "rotation": 0.03}],
 		"lines": cut1_lines,
 	})
 	await cut.finished

@@ -137,11 +137,21 @@ var look_bias: float = 0.0
 
 
 func _update_look(delta: float) -> void:
-	var walking := _player.controls_enabled and absf(_player.velocity.x) > 10.0
+	var walking := (_player.controls_enabled or _player.sliding) and absf(_player.velocity.x) > 10.0
 	var target := signf(_player.velocity.x) * LOOK_AHEAD if walking else 0.0
 	var rate := LOOK_RATE_WALK if walking else LOOK_RATE_REST
 	_look = lerpf(_look, target, 1.0 - exp(-rate * delta))
-	_camera.offset.x = _look + look_bias
+	_camera.offset.x = _clamp_look(_look + look_bias)
+
+
+## 카메라의 limit은 offset을 막지 않는다. 앞서 보기가 장소 끝 너머 빈 곳을 비추지 않게 줄인다(#167).
+func _clamp_look(look: float) -> float:
+	if _place == null:
+		return look
+	var half := Place.SCREEN_W * 0.5 / _camera.zoom.x
+	var right := maxf(half, _place.width - half)
+	var base := clampf(_camera.global_position.x, half, right)
+	return clampf(base + look, half, right) - base
 
 
 ## 처음 시작한 집에서만 "A D / ← →  걷기"를 띄우고, 조금 걸으면 사라진다(#87).

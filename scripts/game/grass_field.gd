@@ -35,7 +35,7 @@ extends Node2D
 @export var taper: float = 300.0
 ## 풀잎 색(뿌리는 어둡고 끝은 밝게 칠한다). 하나씩 골라 조금씩 흔든다. 배경 가까운 밭(near)의 들풀 색과 같은 계열.
 @export var colors: PackedColorArray = PackedColorArray([
-	Color(0.73, 0.52, 0.21), Color(0.8, 0.58, 0.25), Color(0.68, 0.47, 0.2), Color(0.88, 0.68, 0.34)])
+	Color(0.85, 0.6, 0.27), Color(0.92, 0.68, 0.33), Color(0.7, 0.57, 0.26), Color(0.97, 0.78, 0.44)])
 ## 앞 겹 색에 곱한다(가까워서 어두운 실루엣. 배경의 흐린 앞 층 들풀과 같게).
 @export var front_tint: Color = Color(0.66, 0.52, 0.42)
 ## 앞 겹 밀도에 곱한다(성기게 — 사이로 하윤이 보이게).
@@ -43,6 +43,11 @@ extends Node2D
 ## 앞 겹을 비우는 자리(전역 x)와 반폭. 땅에 놓인 물건(연)이 가려지지 않게.
 @export var clear_spots: PackedFloat32Array = PackedFloat32Array()
 @export var clear_half: float = 90.0
+## 풀이 낮고 성긴 구간(전역 x 처음, 끝). 언덕 위처럼 길과 발이 드러나야 하는 곳(#167). 양 끝 low_soft px에 걸쳐 변한다.
+@export var low_range: Vector2 = Vector2.ZERO
+@export var low_soft: float = 260.0
+@export_range(0.05, 1.0) var low_height: float = 0.3
+@export_range(0.0, 1.0) var low_density: float = 0.3
 @export var sway_px: float = 9.0
 @export var push_radius: float = 120.0
 @export var push_px: float = 40.0
@@ -52,7 +57,7 @@ extends Node2D
 ## 앞 겹 아래에 까는 풀빛 띠(원점 기준 y 위·아래, 위쪽은 흐리게). 풀잎 사이로 길이 비치지 않게(#142).
 ## (0, 0)이면 깔지 않는다.
 @export var cover_band: Vector2 = Vector2.ZERO
-@export var cover_color: Color = Color(0.6, 0.42, 0.18)
+@export var cover_color: Color = Color(0.71, 0.49, 0.22)
 
 var back: MultiMeshInstance2D
 var front: MultiMeshInstance2D
@@ -64,6 +69,21 @@ var _mat_front: ShaderMaterial
 var _gust_tween: Tween
 var _player_vel: float = 0.0
 var _last_player_x: float = NAN
+
+
+## 땅 높이가 달라지는 장소(#167)에서 풀이 땅을 따라 오르내린다: x(노드 기준)에서 땅이 원점보다 얼마나 아래인지(px).
+func ground_offset(x: float) -> float:
+	var place := get_parent()
+	if place == null or not place.has_method("ground_y"):
+		return 0.0
+	return place.ground_y(global_position.x + x) - global_position.y
+
+
+## 0 = 보통 풀, 1 = 낮은 풀 구간 안(전역 x).
+func lowness(gx: float) -> float:
+	if low_range.y <= low_range.x:
+		return 0.0
+	return smoothstep(low_range.x, low_range.x + low_soft, gx) * (1.0 - smoothstep(low_range.y - low_soft, low_range.y, gx))
 
 
 func _ready() -> void:
@@ -114,11 +134,15 @@ func _build(node_name: String, mesh: Mesh, count: int, z: int, root: Vector2, ti
 		var cx := rng.randf() * length
 		if is_front and _cleared(global_position.x + cx):
 			continue
+		var low := lowness(global_position.x + cx)
+		if low > 0.0 and rng.randf() < low * (1.0 - low_density):
+			want -= int((clump.x + clump.y) * 0.5)  # 솎은 만큼 다른 곳이 빽빽해지지 않게
+			continue
 		var edge := clampf(minf(cx, length - cx) / maxf(taper, 1.0), 0.0, 1.0)
-		var tallest := rng.randf_range(height.x, height.y) * lerpf(0.35, 1.0, edge) * tall
+		var tallest := rng.randf_range(height.x, height.y) * lerpf(0.35, 1.0, edge) * tall * lerpf(1.0, low_height, low)
 		var cy := rng.randf_range(root.x, root.y)
 		if is_front:  # 앞 겹은 뿌리가 아래(화면 앞)에 있을수록 길게 — 끝이 하윤 허리께에 고르게 모이도록
-			tallest += (cy - root.x)
+			tallest += (cy - root.x) * lerpf(1.0, low_height, low)
 		var n := rng.randi_range(clump.x, clump.y)
 		for k in n:
 			if blades.size() >= want:
@@ -134,7 +158,7 @@ func _build(node_name: String, mesh: Mesh, count: int, z: int, root: Vector2, ti
 			var dr := 0.0 if is_plume else rng.randf_range(droop.x, droop.y)
 			# 늘어지는 쪽: 벌어진 쪽으로(0~0.49 왼쪽, 0.5~0.99 오른쪽)
 			var dr_code := dr * 0.49 + (0.5 if u > 0.0 else 0.0)
-			blades.append([x, cy + rng.randf_range(-3.0, 3.0), h, wd, lean, dr_code])
+			blades.append([x, cy + ground_offset(x) + rng.randf_range(-3.0, 3.0), h, wd, lean, dr_code])
 	mm.instance_count = blades.size()
 	for i in blades.size():
 		var b: Array = blades[i]
@@ -169,22 +193,26 @@ func _build_cover() -> void:
 	var top := cover_band.x
 	var soft := top + (cover_band.y - top) * 0.35
 	var fade := minf(taper, length * 0.5)
-	var xs := [0.0, fade, length - fade, length]
-	var ys := [top, soft, cover_band.y]
+	var xs: Array[float] = [0.0, fade]
+	while xs[-1] + 180.0 < length - fade:  # 땅을 따라가게 잘게 나눈다
+		xs.append(xs[-1] + 120.0)
+	xs.append_array([length - fade, length])
+	var n := xs.size()
+	var ys := [top, soft, top + (cover_band.y - top) * 0.7, cover_band.y]
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
-	for r in 3:
-		for c in 4:
-			pts.append(Vector2(xs[c], ys[r]))
-			var a := 0.0 if r == 0 or c == 0 or c == 3 else 1.0
+	for r in 4:  # 위아래 끝은 흐리게(아래 끝이 가로선으로 보였다, #166)
+		for c in n:
+			pts.append(Vector2(xs[c], ys[r] + ground_offset(xs[c])))
+			var a := 0.0 if r == 0 or r == 3 or c == 0 or c == n - 1 else 0.85 * (1.0 - lowness(global_position.x + xs[c]))
 			cols.append(Color(cover_color, a))
 	poly.polygon = pts
 	poly.vertex_colors = cols
 	var polys := []
-	for r in 2:
-		for c in 3:
-			var i := r * 4 + c
-			polys.append(PackedInt32Array([i, i + 1, i + 5, i + 4]))
+	for r in 3:
+		for c in n - 1:
+			var i := r * n + c
+			polys.append(PackedInt32Array([i, i + 1, i + n + 1, i + n]))
 	poly.polygons = polys
 	poly.z_index = front_z - 1
 	poly.z_as_relative = false

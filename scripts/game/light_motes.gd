@@ -73,11 +73,11 @@ func _new_mote(player: Node2D, from_ground: bool, dog: Node2D = null) -> Diction
 	}
 	if dog:  # 하늘이 발밑: 낮게, 천천히
 		m.offset = randf_range(-gather_spread, gather_spread)
-		m.pos = Vector2(dog.global_position.x + m.offset, Place.GROUND_Y - randf_range(0.0, 30.0))
+		m.pos = Vector2(dog.global_position.x + m.offset, dog.global_position.y - randf_range(0.0, 30.0))
 		m.vel.y *= 0.5
 		m.life *= 0.6
 	elif from_ground:
-		m.pos = Vector2(player.global_position.x + randf_range(-1000.0, 1000.0), Place.GROUND_Y - randf_range(0.0, 40.0))
+		m.pos = Vector2(player.global_position.x + randf_range(-1000.0, 1000.0), player.global_position.y - randf_range(0.0, 40.0))
 		m.age = -randf() * 2.0  # 조금씩 늦게 떠오른다
 	else:
 		m.pos = Vector2(player.global_position.x + randf_range(-1050.0, 1050.0), randf_range(380.0, Place.GROUND_Y))

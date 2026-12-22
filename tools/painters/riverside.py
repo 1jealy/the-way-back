@@ -42,7 +42,7 @@ WATER_LO = col(58, 76, 132)       # 가까운 깊은 물
 
 FOG = {"horizon": 0.72, "far": 0.55, "hills": 0.38, "mid": 0.2, "near": 0.08, "ground": 0.0, "props": 0.0, "front": 0.0}
 
-X51, X52, X53, X54 = 840.0, 2040.0, 3990.0, 6390.0
+X51, X52, X53, X54 = 700.0, 2450.0, 3945.0, 6390.0
 STONE_XS = [3570.0 + 140.0 * k for k in range(7)]
 CH_X0, CH_X1 = 3510.0, 4470.0     # 징검다리 물길
 SKIP_LANE = (6680.0, 7300.0)      # 물수제비 돌이 닿는 앞 물
@@ -198,7 +198,7 @@ def willow(cv: br.Canvas, rng, x: float, base: float, h: float, body, lit, glow_
         path = [(x + d * h * 0.015 + (lean + d * h * 0.09) * t * t, base - h * 0.66 * t) for t in np.linspace(0, 1, 8)]
         trunks.append(br.tapered(path, h * 0.06, h * 0.02))
     cv.fill(trunks, body * 0.75)
-    crown = [br.blob(cx, cy, cw * 0.9, ch, seed, 0.18, 64)]
+    crown = [br.blob(cx + rng.uniform(-0.2, 0.2) * cw, cy, cw * rng.uniform(0.75, 0.95), ch, seed, 0.28, 64)]
     for _ in range(rng.randint(3, 7)):
         u = rng.uniform(-0.8, 0.8)
         crown.append(br.blob(cx + u * cw * 0.7, cy - ch * 0.6 * (1 - u * u), cw * rng.uniform(0.3, 0.45),
@@ -259,14 +259,19 @@ def round_tree(cv: br.Canvas, rng, x: float, base: float, h: float, body, lit, g
     trunk = br.tapered([(x, base), (x + rng.uniform(-6, 6), base - h * 0.3), (x + rng.uniform(-10, 10), base - h * 0.45)], tw, tw * 0.45)
     cv.fill([trunk], body * 0.7)
     cx, cy, rw = x, base - h * 0.6, h * rng.uniform(0.42, 0.58)
-    blobs = [br.blob(cx + rng.uniform(-1, 1) * rw * 0.62, cy + rng.uniform(-0.55, 0.35) * h * 0.32,
-                     rw * rng.uniform(0.35, 0.55), h * rng.uniform(0.15, 0.24), rng.randint(0, 9999), 0.3, 48) for _ in range(rng.randint(7, 11))]
+    # 한 덩어리 머리(#163 평가 — 혹마다 위가 밝아 솜뭉치처럼 보였다): 큰 불규칙 실루엣 하나에 들쭉날쭉한 잎 무리 가장자리.
+    asym = rng.uniform(-0.25, 0.25)
+    blobs = [br.blob(cx + asym * rw * 0.4, cy, rw, h * rng.uniform(0.26, 0.34), seed, 0.42, 96)]
+    for _ in range(rng.randint(4, 7)):
+        u = rng.uniform(-1, 1)
+        blobs.append(br.blob(cx + u * rw * 0.85, cy - h * 0.2 * (1 - u * u) + rng.uniform(-8, 8),
+                             rw * rng.uniform(0.18, 0.3), h * rng.uniform(0.1, 0.16), rng.randint(0, 9999), 0.55, 36))
 
     def f(xx, yy, a):
-        c = body * (0.84 + 0.26 * br.noise2(xx, yy, 7, 7, seed, 2))[..., None]
-        top = smooth(cy + h * 0.15, cy - h * 0.3, yy)
+        c = body * (0.88 + 0.18 * br.noise2(xx, yy, 7, 7, seed, 2))[..., None]
+        top = smooth(cy - h * 0.18, cy - h * 0.42, yy)
         side = np.clip(0.5 + 0.5 * (xx - cx) / rw * glow_side, 0, 1)
-        return mix(c, lit, (top * (0.25 + 0.5 * side) * 0.8)[..., None])
+        return mix(c, lit, (top * side * 0.3)[..., None])
 
     cv.fill(blobs, f)
 
@@ -275,7 +280,19 @@ def tall_poplar(cv: br.Canvas, rng, x: float, base: float, h: float, body, lit, 
     """미루나무: 가늘고 높은 기둥 머리. 둑 선에 세로 박자를 준다."""
     seed = rng.randint(0, 9999)
     w = h * rng.uniform(0.09, 0.13)
-    polys = [br.blob(x, base - h * 0.55, w, h * 0.46, seed, 0.14, 48, flat_bottom=base - h * 0.08)]
+    # 불꽃 모양(#163 평가 — 매끈한 긴 타원이었다): 아래 1/3이 가장 넓고 끝이 뾰족하며 살짝 휜다. 외곽은 톱니로 흔든다.
+    bend = rng.uniform(-0.06, 0.06) * h
+    left, right = [], []
+    ts = np.linspace(0, 1, 40)
+    jls, jrs = br.fbm1(ts * 40.0, seed, 2.5, 2) * 5, br.fbm1(ts * 40.0, seed + 7, 2.5, 2) * 5
+    for t, jl, jr in zip(ts, jls, jrs):
+        yy_ = base - h * 0.08 - h * 0.92 * t
+        wid = w * 1.25 * (math.sin(min(t / 0.33, 1) * math.pi / 2) if t < 0.33 else (1 - (t - 0.33) / 0.67) ** 0.8)
+        wid = max(wid, 0.5)
+        cxp = x + bend * t * t
+        left.append((cxp - wid - jl, yy_))
+        right.append((cxp + wid + jr, yy_))
+    polys = [left + right[::-1]]
     polys.append(br.tapered([(x, base), (x, base - h * 0.2)], h * 0.025, h * 0.02))
 
     def f(xx, yy, a):
@@ -366,8 +383,8 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         g = np.exp(-((xx - gx) / 900) ** 2 - ((yy - 680) / 300) ** 2)
         out = mix(out, AFTERGLOW, (g * 0.75)[..., None])
         out = mix(out, AFTERGLOW_HOT, (np.exp(-((xx - gx) / 380) ** 2 - ((yy - 690) / 110) ** 2) * 0.7)[..., None])
-        m = np.exp(-(((xx - mx) ** 2 + (yy - my) ** 2) / 260 ** 2))
-        out = mix(out, col(120, 136, 190), (m * 0.35)[..., None])
+        m = np.exp(-(((xx - mx) ** 2 + (yy - my) ** 2) / 120 ** 2))  # 둥근 달무리(넓으면 위쪽이 잘려 세로 빛기둥으로 보였다)
+        out = mix(out, col(120, 136, 190), (m * 0.3)[..., None])
         return out
 
     cv.fill([[(-10, -10), (w + 10, -10), (w + 10, H + 10), (-10, H + 10)]], sky_f)
@@ -382,7 +399,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         stars.append([(sx - r * 1.6, sy), (sx, sy - r * 0.5), (sx + r * 1.6, sy), (sx, sy + r * 0.5)])
     cv.fill(stars, col(236, 240, 255), 0.75)
     # 초승달과 달무리
-    cv.fill([br.blob(mx, my, 150, 150, 3, 0.02)], col(200, 210, 240), 0.12, blur=40)
+    cv.fill([br.blob(mx, my, 84, 84, 3, 0.02)], col(200, 210, 240), 0.1, blur=30)
     cv.fill([br.blob(mx, my, 60, 60, 4, 0.02)], col(220, 226, 246), 0.12, blur=16)
 
     def moon_f(xx, yy, a):
@@ -490,7 +507,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     wtop = 650.0
     g_m, m_m = lx(x52, "mid") - 60, lx(x54, "mid") + 230
     cv.fill([[(-20, wtop - 4), (w + 20, wtop - 4), (w + 20, H + 20), (-20, H + 20)]],
-            water_color("mid", wtop, g_m, m_m, 41, 300, 150, bright=1.25))
+            water_color("mid", wtop, g_m, m_m, 41, 300, 150, hi=WATER_HI * 0.86, bright=1.1))
     # 건너편 둑 그림자(물에 비친 어두운 띠)와 둑
     bx_, by_ = ridge(-20, w + 20, 648, 2.5, 43, 200)
     trees = []
@@ -547,8 +564,13 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         tint = rng.uniform(-0.06, 0.08)  # 나무마다 조금씩 다른 그늘 색
         body = fogged(col(34, 48, 76) * (1 + tint), "mid")
         if kind == "willow":
-            willow(cv, rng, tx, wtop, th, body, rim_lit, glow_side, wide=rng.uniform(0.26, 0.56),
-                   droop=rng.uniform(0.22, 0.55), density=rng.uniform(0.6, 1.2), lean_k=rng.uniform(-0.14, 0.14))
+            shape = rng.choice(("tall", "wide", "trunk"))  # 버들마다 모양을 달리한다(#163 평가 — 셋이 같은 돔이었다)
+            if shape == "wide":
+                th *= 0.78
+            willow(cv, rng, tx, wtop, th * rng.uniform(0.8, 1.2), body, rim_lit, glow_side,
+                   wide={"tall": rng.uniform(0.24, 0.34), "wide": rng.uniform(0.5, 0.64), "trunk": rng.uniform(0.32, 0.44)}[shape],
+                   droop={"tall": rng.uniform(0.4, 0.6), "wide": rng.uniform(0.3, 0.5), "trunk": rng.uniform(0.14, 0.24)}[shape],
+                   density=rng.uniform(0.5, 1.2), lean_k=rng.uniform(-0.16, 0.16))
         elif kind == "round":
             round_tree(cv, rng, tx, wtop, th, fogged(col(30, 46, 72) * (1 + tint), "mid"), rim_lit, glow_side)
         elif kind == "poplar":
@@ -595,20 +617,26 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill([[(dk[0], dk[1]), (dk[0] + 120, dk[1] + 2), (dk[0] + 120, dk[1] + 8), (dk[0], dk[1] + 6)]], col(70, 56, 64))
     cv.fill([[(dk[0] + px, dk[1]), (dk[0] + px + 5, dk[1]), (dk[0] + px + 5, dk[1] + 26), (dk[0] + px, dk[1] + 26)] for px in (10, 60, 110)],
             col(48, 40, 54))
-    wc = (mill_x - 30 * S_, wtop - 30 * S_)
     R = 46 * S_
+    wc = (mill_x - 30 * S_, wtop - R * 0.38)  # 아래 1/3이 물에 잠긴다
     ring = [(wc[0] + math.cos(a) * R, wc[1] + math.sin(a) * R) for a in np.linspace(0, math.tau, 64)]
     inner = [(wc[0] + math.cos(a) * (R - 9), wc[1] + math.sin(a) * (R - 9)) for a in np.linspace(math.tau, 0, 64)]
     wheel = fogged(col(58, 52, 66), "mid")
     cv.fill([ring + inner], wheel)
-    cv.fill([br.tapered([(wc[0], wc[1]), (wc[0] + math.cos(a) * (R - 2), wc[1] + math.sin(a) * (R - 2))], 5, 3)
-             for a in np.linspace(0, math.tau, 10, endpoint=False)], wheel)
-    paddles = [[(wc[0] + math.cos(a) * (R - 2) + math.cos(a + 1.57) * 6, wc[1] + math.sin(a) * (R - 2) + math.sin(a + 1.57) * 6),
-                (wc[0] + math.cos(a) * (R + 10) + math.cos(a + 1.57) * 6, wc[1] + math.sin(a) * (R + 10) + math.sin(a + 1.57) * 6),
-                (wc[0] + math.cos(a) * (R + 10) - math.cos(a + 1.57) * 6, wc[1] + math.sin(a) * (R + 10) - math.sin(a + 1.57) * 6),
-                (wc[0] + math.cos(a) * (R - 2) - math.cos(a + 1.57) * 6, wc[1] + math.sin(a) * (R - 2) - math.sin(a + 1.57) * 6)]
-               for a in np.linspace(0, math.tau, 12, endpoint=False)]
-    cv.fill(paddles, wheel * 1.1)
+    # 굵은 나무 살 여섯과 넓은 날개판(#163 평가 — 가는 바큇살이 자전거 바퀴 같았다)
+    cv.fill([br.tapered([(wc[0], wc[1]), (wc[0] + math.cos(a) * (R - 2), wc[1] + math.sin(a) * (R - 2))], 11, 8)
+             for a in np.linspace(0.3, math.tau + 0.3, 6, endpoint=False)], wheel)
+    cv.fill([br.blob(wc[0], wc[1], 12, 12, 67, 0.05)], wheel * 0.8)
+    pw = 11
+    paddles = [[(wc[0] + math.cos(a) * (R - 14) + math.cos(a + 1.57) * pw, wc[1] + math.sin(a) * (R - 14) + math.sin(a + 1.57) * pw),
+                (wc[0] + math.cos(a) * (R + 14) + math.cos(a + 1.57) * pw, wc[1] + math.sin(a) * (R + 14) + math.sin(a + 1.57) * pw),
+                (wc[0] + math.cos(a) * (R + 14) - math.cos(a + 1.57) * pw, wc[1] + math.sin(a) * (R + 14) - math.sin(a + 1.57) * pw),
+                (wc[0] + math.cos(a) * (R - 14) - math.cos(a + 1.57) * pw, wc[1] + math.sin(a) * (R - 14) - math.sin(a + 1.57) * pw)]
+               for a in np.linspace(0, math.tau, 10, endpoint=False)]
+    cv.fill(paddles, lambda X, Y, a: mix(wheel * 1.15, rim_lit, (smooth(wc[1], wc[1] - R, Y) * 0.25)[..., None]))
+    # 물에 잠긴 아래쪽을 물빛으로 덮는다
+    sub = [[(wc[0] - R - 24, wtop + 2), (wc[0] + R + 24, wtop + 2), (wc[0] + R + 24, wc[1] + R + 24), (wc[0] - R - 24, wc[1] + R + 24)]]
+    cv.fill(sub, lambda X, Y, a: (water_color("mid", wtop, g_m, m_m, 41, 300, 150, hi=WATER_HI * 0.86, bright=1.1)(X, Y, a), smooth(wtop - 1, wtop + 8, Y) * 0.92))
     cv.fill([br.blob(wc[0], wtop + 4, 70, 9, 66, 0.3)], col(210, 216, 240), 0.5, blur=3)  # 바퀴 아래 흰 물살
     reeds(cv, rng, mill_x + 260 * S_, wtop + 2, 0.25, fogged(col(40, 50, 70), "mid"), rim_lit, 14)
     # 강 가운데 모래톱: 갈대 몇 포기와 수련, 물 위 화면을 끊어 준다(빛 길·물레방앗간은 피한다)
@@ -632,7 +660,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     streaks(cv, rng, 0, w, wtop + 6, H, int(w / 7), col(214, 216, 238), 0.35, (24, 120))
     streaks(cv, rng, g_m - 260, g_m + 260, wtop + 4, 800, 140, AFTERGLOW_HOT, 0.7, (14, 70))
     streaks(cv, rng, m_m - 150, m_m + 150, wtop + 4, 820, 110, col(240, 244, 255), 0.8, (10, 60))
-    mist(cv, rng, 0, w, wtop + 14, 44, int(w / 200), col(200, 204, 230), 0.4, blur=16)
+    mist(cv, rng, 0, w, wtop + 14, 34, int(w / 260), col(200, 204, 230), 0.26, blur=16)
     layers["mid"] = cv.layer(0.6, 5)
 
     # ------------------------------------------------ 가까운 물가: 길 바로 뒤 얕은 물, 잠긴 돌, 갈대 무리, 수련 잎.
@@ -704,13 +732,28 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         if x52 - 400 < x < x52 + 400 or CH_X0 - 10 < x < CH_X1 + 10:
             continue
         y = rng.uniform(800, 862)
-        r = rng.uniform(3, 9) * (0.7 + (y - 800) / 100)
-        groups[rng.randrange(3)].append(br.blob(x, y, r * 1.3, r * 0.7, rng.randint(0, 99999), 0.18, 16))
-        if rng.random() < 0.35:
-            shines.append(br.blob(x - r * 0.3, y - r * 0.35, r * 0.5, r * 0.18, rng.randint(0, 9999), 0.1, 12))
+        if br.noise2(np.array([[x]]), np.array([[y]]), 140, 30, 75, 2)[0, 0] > 0.62:  # 모래색 빈자리
+            continue
+        r = (rng.uniform(2.5, 7) if rng.random() < 0.85 else rng.uniform(9, 15)) * (0.7 + (y - 800) / 100)
+        groups[rng.randrange(3)].append(br.blob(x, y, r * 1.3, r * 0.7, rng.randint(0, 99999), 0.22, 16))
+        if rng.random() < 0.1:  # 젖은 반짝임은 드물게(#163 평가 — 물방울무늬 천처럼 보였다)
+            shines.append(br.blob(x - r * 0.3, y - r * 0.35, r * 0.45, r * 0.15, rng.randint(0, 9999), 0.1, 12))
     for gcol, poly in zip((col(84, 86, 110), col(124, 122, 140), col(64, 70, 96)), groups):
         cv.fill(poly, lambda X, Y, a, gcol=gcol: gcol * (0.8 + 0.3 * smooth(860, 800, Y))[..., None])
-    cv.fill(shines, col(214, 218, 240), 0.75)
+    cv.fill(shines, col(190, 196, 224), 0.45)
+    # 길 위쪽 젖은 어두운 테두리와 풀 몇 포기(자로 그은 가로선을 끊는다)
+    for a0, a1 in seg:
+        xs = np.arange(a0, a1 + 8, 8)
+        top = 792 + 3 * br.fbm1(xs, 71, 120, 3)
+        wet = list(zip(xs.tolist(), (top - 1).tolist())) + list(zip(xs[::-1].tolist(), (top + 5 + 3 * br.fbm1(xs[::-1], 76, 40, 2)).tolist()))
+        cv.fill([wet], col(34, 40, 66), 0.6, blur=1.5)
+        tufts = []
+        for _ in range(int((a1 - a0) / 160)):
+            tx_ = rng.uniform(a0 + 60, a1 - 60)
+            for _ in range(rng.randint(3, 6)):
+                hgt = rng.uniform(8, 20)
+                tufts.append(br.tapered([(tx_ + rng.uniform(-6, 6), 795), (tx_ + rng.uniform(-10, 4), 795 - hgt)], 2.2, 0.4))
+        cv.fill(tufts, col(52, 64, 80))
     # 물가 거품 선(길 아래 끝)
     fx = np.arange(-20, w + 20, 6)
     fy = 866 + 6 * br.fbm1(fx, 72, 90, 3)
@@ -756,10 +799,37 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         ln = rng.uniform(30, 110)
         flow.append(br.tapered([(x, y), (x + ln * 0.5, y + rng.uniform(-1.5, 1.5)), (x + ln, y + rng.uniform(-2, 2))], 2.2, 0.4))
     cv.fill(flow, col(190, 200, 236), 0.4)
+    # 돌마다 폭·높이·기울기·높낮이가 다르고 윗선이 각졌다(#163 평가 — 같은 알약 일곱이 버튼처럼 줄 섰다). 가운데 x는 그대로.
+    srng = br.rng_for("riverside", "stones")
     for sx in STONE_XS:
-        cv.fill([br.blob(sx - 6, 816, 72, 14, int(sx), 0.25)], col(196, 206, 238), 0.45, blur=2)  # 돌 둘레 흰 물살
-        cv.fill([br.tapered([(sx + 40, 818), (sx + 90, 820), (sx + 150, 818)], 6, 0.5)], col(200, 210, 240), 0.5)
-        rock(cv, rng, sx, 824, 56, 26, col(70, 70, 92), col(168, 166, 192), wet=0.5, moss=0.5)
+        rw, rh = srng.uniform(40, 75), srng.uniform(14, 23)
+        by = 824 + srng.uniform(-6, 6)
+        cv.fill([br.blob(sx - 4, by - 8, rw + 16, 12, int(sx), 0.3)], col(196, 206, 238), 0.4, blur=2)  # 돌 둘레 흰 물살
+        for k in range(srng.randint(2, 3)):  # 하류로 갈라지는 짧은 물살
+            yk = by - 8 + srng.uniform(-6, 8)
+            x0 = sx + rw * 0.7
+            cv.fill([br.tapered([(x0, yk), (x0 + srng.uniform(30, 50), yk + srng.uniform(-2, 3)), (x0 + srng.uniform(70, 120), yk + srng.uniform(-3, 4))], 3.5, 0.4)],
+                    col(206, 214, 244), 0.5)
+        tilt = math.radians(srng.uniform(-4, 4))
+        n_ = srng.randint(6, 9)
+        pts = []
+        for i in range(n_):
+            a = math.pi + math.pi * i / (n_ - 1)  # 윗반원(왼→오)
+            r = srng.uniform(0.82, 1.08)
+            px, py = math.cos(a) * rw * r, math.sin(a) * rh * 2 * r
+            pts.append((sx + px * math.cos(tilt) - py * math.sin(tilt), by - rh * 0.3 + px * math.sin(tilt) + py * math.cos(tilt)))
+        pts += [(sx + rw * 0.92, by + 2), (sx - rw * 0.9, by + 2)]
+        seed_ = srng.randint(0, 9999)
+        mz_x = sx + srng.uniform(-0.5, 0.5) * rw
+
+        def stone_f(xx, yy, a, sx=sx, by=by, rh=rh, rw=rw, seed_=seed_, mz_x=mz_x):
+            v = (yy - (by - rh)) / (rh * 1.6)
+            c = col(70, 70, 92) * (0.85 + 0.25 * br.noise2(xx, yy, 14, 9, seed_, 2))[..., None]
+            c = mix(c, col(168, 166, 192), (smooth(0.45, -0.3, v) * 0.6)[..., None])
+            c = mix(c, col(70, 98, 84), (np.exp(-((xx - mz_x) / (rw * 0.4)) ** 2) * smooth(0.4, -0.2, v) * 0.6)[..., None])
+            return mix(c, WATER_HI * 0.85, (smooth(0.6, 1.0, v) * 0.45)[..., None])
+
+        cv.fill([pts], stone_f)
     # 앞 물: 물결 반짝임과 달빛 길(5-4), 비친 하늘
     streaks(cv, rng, 0, w, 880, H, int(w / 9), col(150, 160, 210), 0.35, (40, 200), (1.2, 3.5))
     streaks(cv, rng, m_g - 260, m_g + 260, 880, H, 160, col(236, 242, 255), 0.7, (20, 110), (1.2, 3.5))
@@ -791,6 +861,60 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv.fill([br.tapered([(bx + 168, 806), (bx + 166, 760), (bx + 165, 700)], 12, 9)], col(70, 56, 52))
     rope = [(bx + 110 + 56 * t, 776 - 60 * t + 18 * math.sin(t * math.pi)) for t in np.linspace(0, 1, 10)]
     cv.fill([br.tapered(rope, 2.6, 2.0)], col(176, 156, 136))
+    # 물가 살림살이(#163): 하윤 뒤 길가에 작게. 게임 자리(5-2 물가, 5-3 물길, 조약돌 6050, 여울 6390)는 피한다.
+    wood, wood_lit = col(66, 54, 58), col(176, 150, 140)
+    # 꽂아 둔 낚싯대와 양동이(5-1 쪽)
+    fx_ = 640.0
+    cv.fill([br.tapered([(fx_, 806), (fx_ - 70, 700), (fx_ - 170, 588)], 5, 1.6)], wood)
+    line = [(fx_ - 170 + 6 * t, 588 + 200 * t * t + 10 * math.sin(t * 3)) for t in np.linspace(0, 1, 14)]
+    cv.fill([br.tapered(line, 1.0, 1.0)], col(190, 196, 220), 0.55)
+    cv.fill([br.blob(fx_ - 160, 790, 3, 2.4, 41, 0.1, 10)], col(220, 90, 70))  # 찌
+    bx_, by_ = 700.0, 806.0
+    bucket = [(bx_ - 18, by_ - 34), (bx_ + 18, by_ - 34), (bx_ + 14, by_), (bx_ - 14, by_)]
+    cv.fill([bucket], lambda xx, yy, a: mix(col(86, 96, 120), col(40, 46, 70), smooth(bx_ - 18, bx_ + 18, xx)[..., None] * 0.7))
+    cv.fill([[(bx_ - 19, by_ - 36), (bx_ + 19, by_ - 36), (bx_ + 19, by_ - 31), (bx_ - 19, by_ - 31)]], col(150, 158, 188))
+    cv.fill([br.tapered([(bx_ - 16, by_ - 34), (bx_ - 8, by_ - 52), (bx_ + 8, by_ - 52), (bx_ + 16, by_ - 34)], 1.6, 1.6)], col(130, 136, 164))
+    # 조약돌 탑(누가 쌓아 둔 돌 네 개)
+    cx_ = 1420.0
+    y = 806.0
+    for k, (rw, rh) in enumerate(((26, 11), (21, 9), (16, 8), (10, 7))):
+        rock(cv, rng, cx_ + rng.uniform(-3, 3), y, rw, rh * 1.6, col(80, 84, 110), col(184, 182, 206), wet=0.1)
+        y -= rh * 1.55
+    # 말뚝과 감긴 밧줄(5-2와 물길 사이)
+    mx_ = 2960.0
+    cv.fill([br.tapered([(mx_, 808), (mx_ + 2, 730)], 13, 11)], wood)
+    cv.fill([br.tapered([(mx_ + 5, 806), (mx_ + 6, 732)], 3, 3)], wood_lit, 0.5)
+    coils = [br.tapered([(mx_ - 30 + 60 * t, 802 - 6 * math.sin(t * math.pi) - k * 4) for t in np.linspace(0, 1, 10)], 3.2, 3.2) for k in range(3)]
+    coils.append(br.tapered([(mx_ - 6, 790), (mx_ - 2, 760), (mx_ + 4, 754)], 3, 3))
+    cv.fill(coils, col(170, 150, 128))
+    # 이끼 바위 위 개구리(5-4 앞 큰 바위)
+    fgx, fgy = 5440.0, 705.0
+    frog = [br.blob(fgx, fgy, 15, 9, 51, 0.08, 24), br.blob(fgx + 12, fgy - 7, 8, 6, 52, 0.08, 18),
+            br.blob(fgx - 10, fgy + 5, 9, 4, 53, 0.1, 14)]
+    cv.fill(frog, col(42, 60, 62))
+    cv.fill([br.blob(fgx + 15, fgy - 11, 2.4, 2.4, 54, 0.05, 10)], col(220, 214, 150))
+    cv.fill([br.blob(fgx + 2, fgy - 7, 10, 2.4, 55, 0.1, 12)], col(120, 150, 150), 0.6)
+    # 말려 둔 그물(장대 둘 사이에 늘어진 그물코) — 여울 지나 끝 쪽
+    n0, n1 = 7180.0, 7440.0
+    poles = [br.tapered([(n0, 808), (n0 - 4, 640)], 8, 6), br.tapered([(n1, 808), (n1 + 3, 650)], 8, 6)]
+    cv.fill(poles, wood)
+    mesh = []
+    tops = lambda t: 646 + 60 * math.sin(t * math.pi) * 0.9
+    for k in range(9):
+        t = k / 8
+        x = n0 + (n1 - n0) * t
+        mesh.append(br.tapered([(x, tops(t)), (x + rng.uniform(-4, 4), 700 + 50 * math.sin(t * math.pi))], 1.2, 1.2))
+    for row in range(5):
+        pts = [(n0 + (n1 - n0) * t, tops(t) + row * 12 + 8 * math.sin(t * math.pi) * row / 4) for t in np.linspace(0, 1, 14)]
+        mesh.append(br.tapered(pts, 1.2, 1.2))
+    cv.fill(mesh, col(52, 56, 84), 0.8)
+    cv.fill(mesh, col(170, 172, 200), 0.25)  # 젖은 그물에 하늘빛
+    cv.fill([br.tapered([(n0, 646), (n0 + 130, 700), (n1, 652)], 2.4, 2.4)], col(70, 62, 70))
+    corks = [br.blob(n0 + (n1 - n0) * t, tops(t) + 2, 5, 3.4, 60 + k, 0.1, 12) for k, t in enumerate(np.linspace(0.1, 0.9, 6))]
+    cv.fill(corks, col(196, 140, 96))
+    # 등불 매단 굽은 장대(등은 장소 씬 Fx_Lantern이 매달아 흔든다)
+    lpx = 6960.0
+    cv.fill([br.tapered([(lpx, 808), (lpx - 6, 640), (lpx + 8, 596)], 9, 6), br.tapered([(lpx + 6, 600), (lpx + 58, 604)], 5, 4)], col(48, 42, 54))
     layers["props"] = cv.layer(0.0, 8)
 
     # ------------------------------------------------ 앞: 흐린 갈대와 물가 바위의 실루엣(하윤을 가리지 않게 듬성듬성, 5-4 물은 비운다).
@@ -800,11 +924,10 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     lane0, lane1 = lx(SKIP_LANE[0], "front") - 300, lx(SKIP_LANE[1], "front") + 300
     x = rng.uniform(300, 700)
     while x < w:
-        if not (lane0 < x < lane1) and abs(x - lx(x52, "front")) > 500:
+        # 하윤 발치 앞(마커 자리)은 비우고, 검은 둥근 바위는 두지 않는다(#163 평가 — 화면 아래 가운데 정체 모를 덩어리였다).
+        clear = all(abs(x - lx(k, "front")) > 520 for k in (X51, 1500.0, x52, 3360.0, x53, 4500.0, 5300.0, x54))
+        if not (lane0 < x < lane1) and clear:
             reeds(cv, rng, x, H + 30, rng.uniform(0.9, 1.3), col(16, 20, 38), col(54, 60, 92), spread=60)
-            if rng.random() < 0.6:
-                rock(cv, rng, x + rng.uniform(140, 320), H + 70, rng.uniform(110, 170), rng.uniform(60, 90),
-                     col(18, 22, 40), col(60, 64, 96))
         x += rng.uniform(1000, 1900)
     layers["front"] = cv.layer(3.5, 9)
     return layers

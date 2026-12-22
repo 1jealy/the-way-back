@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/game/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/characters/player.tscn" id="2_player"]
@@ -11,6 +11,11 @@
 [ext_resource type="FontFile" path="res://assets/fonts/ui_subset.ttf" id="9_ui_font"]
 [ext_resource type="Script" path="res://scripts/game/ambient_dust.gd" id="10_dust"]
 [ext_resource type="Shader" path="res://shaders/vignette.gdshader" id="11_vignette"]
+[ext_resource type="Shader" path="res://shaders/grade.gdshader" id="12_grade"]
+[ext_resource type="Script" path="res://scripts/fx/screen_grade.gd" id="13_grade"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grade"]
+shader = ExtResource("12_grade")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_vignette"]
 shader = ExtResource("11_vignette")
@@ -36,6 +41,16 @@ script = ExtResource("10_dust")
 
 [node name="Overlay" type="CanvasLayer" parent="."]
 layer = 10
+
+[node name="Grade" type="ColorRect" parent="Overlay"]
+material = SubResource("ShaderMaterial_grade")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("13_grade")
 
 [node name="Vignette" type="ColorRect" parent="Overlay"]
 material = SubResource("ShaderMaterial_vignette")

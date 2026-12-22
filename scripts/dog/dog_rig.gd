@@ -64,7 +64,7 @@ const POSES := {
 	&"sniff": {"neck": 38.0, "head": 18.0, "ear": 10.0, "shoulder": 6.0, "wrist": -10.0, "far_shoulder": 6.0, "far_wrist": -10.0},
 	# 냄새를 따라 걸어가기: 목만 내린다(다리는 걷기 그대로).
 	&"sniff_walk": {"neck": 24.0, "head": 10.0, "ear": 6.0},
-	# 버티기(징검다리 돌): 앞다리를 앞으로, 뒷다리를 뒤로 조금 벌려 버틴다. 고개는 숙여 힘을 준다.
+	# 버티기(물레방아 밧줄): 앞다리를 앞으로, 뒷다리를 뒤로 조금 벌려 버틴다. 고개는 숙여 힘을 준다.
 	&"hold": {"shoulder": -14.0, "wrist": 6.0, "far_shoulder": -14.0, "far_wrist": 6.0,
 			"hip": 12.0, "hock": -6.0, "far_hip": 12.0, "far_hock": -6.0,
 			"neck": 16.0, "head": 6.0, "ear": -6.0, "tail1": -14.0, "tail2": -8.0},

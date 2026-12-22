@@ -9,7 +9,7 @@ var _failures: int = 0
 
 ## 장면표(docs/story.md)의 장소 순서, 화면 길이, 장면 번호.
 const PLACES := [
-	[&"house", 3, ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6"]],
+	[&"house", 3.5, ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6"]],
 	[&"field", 6, ["2-1", "2-2", "2-3", "2-4", "2-5", "2-6"]],
 	[&"station", 5, ["3-1", "3-2", "3-3", "3-4", "3-5", "3-6"]],
 	[&"forest", 5, ["4-1", "4-2", "4-3", "4-4"]],
@@ -70,7 +70,7 @@ func _check_places() -> void:
 			place.free()
 			continue
 		_check(place.place_id == want[0], "%s place_id" % want[0])
-		_check(is_equal_approx(place.width, want[1] * 1920.0), "%s 폭이 화면 %d개" % [want[0], want[1]])
+		_check(is_equal_approx(place.width, want[1] * 1920.0), "%s 폭이 화면 %s개" % [want[0], want[1]])
 		var layers_ok := true
 		for layer in LAYERS:
 			layers_ok = layers_ok and place.has_node("Layers/" + layer)
@@ -82,7 +82,7 @@ func _check_places() -> void:
 		for m in place.get_node("Markers").get_children():
 			names.append(String(m.name))
 			inside = inside and m.position.x > 0.0 and m.position.x < place.width \
-					and is_equal_approx(m.position.y, Place.GROUND_Y)
+					and absf(m.position.y - place.ground_y(m.position.x)) < 2.0
 			ordered = ordered and m.position.x > prev_x
 			prev_x = m.position.x
 		_check(names == want[2], "%s 장면 표시 %s" % [want[0], ", ".join(want[2])])
@@ -140,7 +140,7 @@ func _run() -> void:
 		var want: Array = PLACES[i]
 		_check(state.current_place == want[0], "%s 끝에 닿으면 %s(으)로 넘어간다" % [PLACES[i - 1][0], want[0]])
 		_check(is_equal_approx(main.current_place().width, want[1] * 1920.0),
-				"%s 폭은 화면 %d개" % [want[0], want[1]])
+				"%s 폭은 화면 %s개" % [want[0], want[1]])
 		_check(player.global_position.x < 400.0, "%s 시작 지점에 선다" % want[0])
 		_check(player.is_on_floor(), "%s에서 바닥에 서 있다" % want[0])
 
@@ -265,7 +265,7 @@ func _check_parts() -> void:
 			if path not in [INTERACTABLE, ASK_SPOT, DOG_MEETING, GATE, PASSAGE, BENCH, SHAKE]:
 				continue
 			var x: float = node.position.x
-			var on_ground: bool = is_equal_approx(node.position.y, 810.0) and x > 0.0 and x < place.width
+			var on_ground: bool = absf(node.position.y - place.ground_y(x)) < 2.0 and x > 0.0 and x < place.width
 			if not on_ground:
 				all_ok = false
 				print("        %s/%s: 땅 위·장소 안이 아니다 %s" % [place_id, node.name, node.position])
@@ -301,7 +301,7 @@ func _check_parts() -> void:
 			elif String(node.name) == "AskSpot_3-5":
 				fetch_x = x
 		place.free()
-	_check(all_ok, "부품: 모두 땅 위(y = 810), 장소 안, 이름에 장면 번호")
+	_check(all_ok, "부품: 모두 땅 위(place.ground_y), 장소 안, 이름에 장면 번호")
 	var circles_ok := circles.size() == 5
 	for n in CIRCLE_SCENES:
 		circles_ok = circles_ok and circles.get(n, []) == CIRCLE_SCENES[n]
@@ -379,6 +379,17 @@ func _check_parts() -> void:
 		art_ok = art_ok and not find_art.call(art).is_empty()
 	_check(opening.size() == 1 and portraits.size() == 1 and String(portraits[0][0]) == "Portraits_1-2" and art_ok,
 			"부품: 집에 오프닝(0-1)과 영정사진 두 개(1-2), 그림(컷신 0·영정 2장)이 있다 %s %s" % [opening, portraits])
+	var call_scene: Node = load("res://scenes/places/house.tscn").instantiate()
+	var whistle_call: Node2D = call_scene.get_node_or_null("Call_1-6")
+	var house_gate: Node2D = call_scene.get_node_or_null("Gate_1-6")
+	_check(whistle_call != null and house_gate != null and whistle_call.position.x < house_gate.position.x
+			and whistle_call.position.x + whistle_call.from_x > house_gate.position.x,
+			"부품: 부르는 소리(Call_1-6)는 대문 앞에 있고 소리는 문 너머에서 온다")
+	call_scene.free()
+	for art in ["grandpa_stand", "grandpa_camera", "grandpa_sit", "cut_bracelet", "album_open", "mem_wind", "mem_train", "mem_pup", "mem_skip"]:
+		_check(not find_art.call(art).is_empty(), "그림: 이야기 그림 %s" % art)
+	_check(FileAccess.file_exists("res://assets/art/char/hayun/char_hayun_bracelet.png")
+			and "\"bracelet\"" in FileAccess.get_file_as_string("res://assets/art/char/hayun/char_hayun.json"), "그림: 하윤 손목에 팔찌 조각이 있다")
 	var clearing_scene: Node = load("res://scenes/places/forest.tscn").instantiate()
 	var clear_sit: Node = clearing_scene.get_node_or_null("Sit_4-3")
 	var clear_light: Node = clearing_scene.get_node_or_null("Light_4-3")
@@ -396,7 +407,7 @@ func _check_parts() -> void:
 			"부품: 집 1-3 앨범이 펼친 앨범 그림(세 쪽)을 넘긴다 '%s'" % album_art)
 	house_scene.free()
 	var shakes := _find_by_script("house", SHAKE)
-	_check(shakes.size() == 1 and String(shakes[0][0]) == "Shake_1-6_Apple" and shakes[0][1] < 5300.0,
+	_check(shakes.size() == 1 and String(shakes[0][0]) == "Shake_1-6_Apple" and shakes[0][1] < 6330.0,
 			"부품: 집 마당 1-6에 사과나무 흔들기 하나, 대문 안쪽 %s" % [shakes])
 	_check(chase_ok, "부품: 들판에 날아간 지도(2-3) 하나, 묻히는 덤불이 임시 배경 FIELD_SNAGS 중 하나, 지도 그림이 있다 %s / %s" % [chases, snags])
 	var chain_ok := true
@@ -527,6 +538,12 @@ func _check_fx() -> void:
 					_check(not n.materials.is_empty(), what + ": 흔들리는 층의 그림에 재질이 걸렸다")
 				"twinkles.gd":
 					_check(n._pts.size() == n.count, what + ": 반짝이 점이 다 있다")
+				"flitters.gd":
+					_check(n.bugs.size() == n.count, what + ": 떠도는 벌레가 다 있다")
+				"swing.gd":
+					_check(n.get_child_count() > 0, what + ": 흔들 그림이 매달려 있다")
+				"ground_birds.gd":
+					_check(n.birds.size() == n.count and not n.flying, what + ": 길가 새가 내려앉아 있다")
 		place.queue_free()
 		await _wait(0.05)
 	_check(drifts > 0, "흐르는 구름·안개 띠가 하나 이상 있다")

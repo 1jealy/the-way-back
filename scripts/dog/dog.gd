@@ -90,6 +90,8 @@ func _ready() -> void:
 	_claws.bus = SoundBank.BUS_SFX
 	_claws.volume_db = -8.0
 	add_child(_claws)
+	floor_snap_length = 26.0
+	floor_constant_speed = true
 	if DogRig.available():
 		_rig = DogRig.new()
 		_rig.name = "Rig"
@@ -156,7 +158,10 @@ func place_behind(player: Player) -> void:
 	_spot = null
 	state = State.FOLLOW
 	_idle = 0.0
-	global_position = Vector2(_follow_x(), player.global_position.y)
+	_stop_leap()
+	var place := get_tree().get_first_node_in_group("place") as Place
+	var fx := _follow_x()
+	global_position = Vector2(fx, place.ground_y(fx - place.global_position.x) if place and not place.terrain.is_empty() else player.global_position.y)
 	velocity = Vector2.ZERO
 	_refresh_visuals()
 
@@ -352,7 +357,75 @@ func _follow_x() -> float:
 	return _player.global_position.x - _player.facing * FOLLOW_GAP
 
 
+## 높은 턱을 오르내리는 길(DogPath, #167)이 필요하면 그 들머리로 가고, 닿으면 뛴다. 뛰는 동안 참.
+var _leap_tween: Tween
+
+
+func _route(goal_x: float) -> float:
+	for node in get_tree().get_nodes_in_group("dog_path"):
+		var path := node as DogPath
+		if path and path.is_inside_tree() and path.needed(global_position.x, goal_x):
+			var way := path.way(global_position.x)
+			if absf(way[0].x - global_position.x) < 12.0:
+				_leap(way)
+				return global_position.x
+			return way[0].x
+	return goal_x
+
+
+## way의 점들을 차례로 뛴다. 상태(따라오기·심부름)는 그대로 두고 자리만 옮긴다.
+func _leap(way: PackedVector2Array) -> void:
+	hopping = true
+	velocity = Vector2.ZERO
+	if _rig:
+		_rig.set_pose(&"stand")
+	var t := create_tween()
+	_leap_tween = t
+	for i in range(1, way.size()):
+		var from := way[i - 1]
+		var to := way[i]
+		var secs := clampf(from.distance_to(to) / 520.0, 0.26, 0.6)
+		t.tween_callback(func(): _face_leap(to.x - from.x))
+		t.tween_method(func(u: float) -> void:
+			global_position = from.lerp(to, u) + Vector2(0.0, -sin(u * PI) * 46.0), 0.0, 1.0, secs)
+		t.tween_interval(0.07)
+	t.tween_callback(func(): hopping = false)
+
+
+func _face_leap(dx: float) -> void:
+	if absf(dx) > 1.0:
+		facing = 1 if dx > 0.0 else -1
+		_visual.scale.x = facing
+
+
+func _stop_leap() -> void:
+	if _leap_tween and _leap_tween.is_valid():
+		_leap_tween.kill()
+	hopping = false
+
+
+## 지금 선 자리의 미끄럼 비탈(없으면 null).
+func _slide_here() -> Slide:
+	for node in get_tree().get_nodes_in_group("slide"):
+		var s := node as Slide
+		if s and s.has_x(global_position.x):
+			return s
+	return null
+
+
+var sliding: bool = false
+var _slope: float = 0.0
+
+
 func _move_toward_x(goal_x: float, max_speed: float, delta: float) -> void:
+	if max_speed > 0.0:
+		goal_x = _route(goal_x)
+		if hopping:
+			return
+	var slide := _slide_here()
+	sliding = slide != null and max_speed > 0.0 and goal_x > global_position.x
+	if sliding:
+		max_speed = maxf(max_speed, slide.top_speed * 0.92)
 	var gap := goal_x - global_position.x
 	var speed := minf(max_speed, absf(gap) / delta) if max_speed > 0.0 else 0.0
 	velocity.x = signf(gap) * speed
@@ -377,7 +450,11 @@ func _refresh_visuals() -> void:
 		_visual.scale.x = move_toward(_visual.scale.x, facing, get_physics_process_delta_time() * 2.0 / TURN_SECONDS)
 	else:
 		_visual.scale.x = facing
-	var sitting := state == State.SIT or (state == State.MEETING and not _meet_moving) \
+	var place := get_tree().get_first_node_in_group("place") as Place
+	var slope := place.ground_angle(global_position.x - place.global_position.x, 60.0) if place and is_on_floor() else 0.0
+	_slope = lerpf(_slope, slope, 0.2)
+	_visual.rotation = _slope if absf(_slope) > 0.001 else 0.0
+	var sitting := sliding or state == State.SIT or (state == State.MEETING and not _meet_moving) \
 			or (state == State.SCRIPTED and not _script_moving)
 	if _rig:
 		_stand.visible = false
@@ -387,11 +464,12 @@ func _refresh_visuals() -> void:
 		_stand.visible = not sitting
 		_sit.visible = sitting
 	var ask := available_spot()
-	_paw.show_hint(ask != null, ASK_HINTS.get(ask.action, "") if ask else "")
+	var words: String = "" if ask == null else (ask.hint if not ask.hint.is_empty() else String(ASK_HINTS.get(ask.action, "")))
+	_paw.show_hint(ask != null, words)
 
 
 func _update_claws(delta: float) -> void:
-	if not visible or absf(velocity.x) < 1.0 or GameState.current_place not in CLAW_PLACES:
+	if not visible or sliding or absf(velocity.x) < 1.0 or GameState.current_place not in CLAW_PLACES:
 		_claw_left = CLAW_DISTANCE
 		return
 	_claw_left -= absf(velocity.x) * delta

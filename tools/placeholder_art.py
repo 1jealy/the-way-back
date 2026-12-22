@@ -1648,323 +1648,8 @@ def crossing(width: float, markers: dict[str, float]) -> dict[str, Layer]:
 # 진짜 컷신은 일러스트 담당이 손으로 그린다(장면표). 이건 연출 길이·글자 자리를 맞춰 보는 임시 그림.
 # 글자(팔찌 "이하윤 / 9세")는 그리지 않는다 — 게임이 글꼴로 얹는다(scripts/game/ending.gd).
 
-def cut_bracelet() -> Image.Image:
-    """7-4 손목 클로즈업: 할아버지의 큰 손이 아이 손목을 잡고 있다. 손목에 흰 팔찌(글자 자리는 비움)."""
-    bg = vertical_gradient(SCREEN_W, [(0.0, (248, 240, 222)), (0.6, (244, 230, 200)), (1.0, (236, 218, 186))])
-    add_glow(bg, 1500, 200, 1300, (255, 250, 236), 0.6)
-    L = Layer(SCREEN_W, bg)
-    L.poly([(-20, 760), (700, 600), (1140, 560), (1160, 700), (720, 760), (-20, 940)], rgba(238, 206, 186))  # 아이 팔
-    L.ellipse((1060, 520, 1300, 720), rgba(240, 210, 190))  # 아이 손
-    L.poly([(820, 560), (1010, 540), (1030, 690), (840, 716)], rgba(250, 250, 246))  # 흰 팔찌
-    L.line([(822, 566), (842, 712)], rgba(210, 212, 214), 4)
-    L.line([(1008, 546), (1028, 686)], rgba(210, 212, 214), 4)
-    L.poly([(1940, 260), (1500, 360), (1180, 470), (1120, 560), (1200, 640), (1500, 600), (1940, 520)], rgba(196, 150, 120))  # 할아버지 팔·소매
-    L.poly([(1940, 220), (1640, 300), (1660, 380), (1940, 330)], rgba(110, 100, 92))  # 외투 소매
-    for i, (fx, fy) in enumerate(((1130, 520), (1100, 585), (1095, 650), (1120, 712))):  # 손가락
-        L.line(sag(1260, fy - 30, fx, fy + 20, -12, 6), rgba(184, 138, 110), 34 - i * 3)
-    L.line(sag(1220, 470, 1000, 520, 20, 8), rgba(184, 138, 110), 30)  # 엄지
-    for k in range(6):  # 주름
-        x0 = 1300 + k * 70
-        L.line([(x0, 420 + k * 4), (x0 + 40, 440 + k * 4)], rgba(160, 118, 94), 3)
-    return L.render()[0].convert("RGB")
-
-
-def cut_boat() -> Image.Image:
-    """7-7 나룻배가 빛 속으로: 하얀 빛, 물 위 작은 배와 셋의 실루엣."""
-    bg = vertical_gradient(SCREEN_W, [(0.0, (252, 250, 244)), (0.55, (250, 244, 226)), (0.62, (236, 230, 214)), (1.0, (222, 220, 214))])
-    add_glow(bg, 1500, 560, 1400, (255, 252, 240), 0.9)
-    L = Layer(SCREEN_W, bg)
-    rng = random.Random("cut_boat")
-    water_streaks(L, rng, 0, SCREEN_W, 680, 1080, 160, rgba(255, 246, 220, 160))
-    bx, by = 900, 700
-    L.poly([(bx - 220, by), (bx + 240, by - 6), (bx + 180, by + 44), (bx - 170, by + 46)], rgba(120, 100, 86, 230))
-    for dx, h, w in ((-110, 150, 46), (-20, 110, 38), (140, 60, 56)):  # 할아버지, 하윤, 하늘이(뱃머리)
-        L.poly([(bx + dx - w / 2, by), (bx + dx + w / 2, by), (bx + dx + w / 2 - 6, by - h), (bx + dx - w / 2 + 6, by - h)], rgba(110, 96, 86, 220))
-        L.ellipse((bx + dx - w * 0.35, by - h - w * 0.7, bx + dx + w * 0.35, by - h), rgba(110, 96, 86, 220))
-    L.haze(mist(rng, 0, SCREEN_W, 660, 140, rgba(255, 255, 250, 150), 10), 30)
-    return L.render()[0].convert("RGB")
-
-
-def cut_accident() -> Image.Image:
-    """0-1 오프닝, 사고 뒤 비 오는 밤 길가. 깨진 헤드라이트 빛 속에 둥근 모자와 필름 카메라가 젖은 길에 떨어져 있다.
-    사람은 그리지 않는다. 하윤의 물건도 없다(반전을 지킨다)."""
-    bg = vertical_gradient(SCREEN_W, [(0.0, (14, 16, 22)), (0.55, (22, 26, 34)), (0.62, (30, 32, 38)), (1.0, (18, 20, 24))])
-    add_glow(bg, 1450, 640, 700, (210, 200, 170), 0.35)  # 헤드라이트 빛
-    add_glow(bg, 1450, 640, 160, (240, 232, 205), 0.5)
-    L = Layer(SCREEN_W, bg)
-    rng = random.Random("cut_accident")
-    for _ in range(60):  # 젖은 길의 빛 반사
-        x, y = rng.uniform(600, 1900), rng.uniform(700, 1060)
-        L.line([(x, y), (x + rng.uniform(40, 160), y)], rgba(200, 190, 160, rng.randint(30, 90)), rng.uniform(2, 4))
-    L.line([(0, 690), (1920, 640)], rgba(220, 220, 200, 60), 6)  # 길 가장자리 선
-    for _ in range(14):  # 깨진 유리 조각
-        x, y = rng.uniform(1100, 1600), rng.uniform(760, 900)
-        L.poly([(x, y), (x + rng.uniform(6, 16), y - rng.uniform(2, 8)), (x + rng.uniform(4, 12), y + rng.uniform(4, 10))], rgba(220, 225, 230, 160))
-    # 둥근 모자(뒤집혀 젖은 길에)
-    L.ellipse((640, 860, 860, 910), rgba(48, 44, 42))
-    L.ellipse((690, 820, 810, 880), rgba(58, 52, 48))
-    # 필름 카메라(조금 떨어져서, 렌즈가 빛을 받는다)
-    L.rect(980, 900, 1130, 980, rgba(34, 34, 36))
-    L.rect(1000, 885, 1050, 902, rgba(34, 34, 36))
-    L.ellipse((1030, 912, 1090, 972), rgba(60, 62, 66))
-    L.ellipse((1044, 926, 1076, 958), rgba(150, 150, 140))
-    L.line([(1130, 930), (1300, 990), (1420, 970)], rgba(40, 38, 36), 4)  # 끈
-    for _ in range(420):  # 빗줄기
-        x, y = rng.uniform(0, SCREEN_W), rng.uniform(0, 1080)
-        L.line([(x, y), (x - 10, y + rng.uniform(30, 60))], rgba(180, 190, 210, rng.randint(25, 70)), 1.5)
-    return L.render()[0].convert("RGB")
-
-
-CUTS = {"cut_bracelet": cut_bracelet, "cut_boat": cut_boat, "cut_accident": cut_accident}
-
-
-def build_cuts() -> None:
-    out = OUT_DIR / "cut"
-    out.mkdir(parents=True, exist_ok=True)
-    for name, fn in CUTS.items():
-        path = out / f"{name}.png"
-        fn().save(path, optimize=True)
-        print(f"{path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB")
-
-
-# ---------------------------------------------------------------- 앨범(임시)
-# 장면표 1-3: 마루의 사진 앨범을 세 쪽 넘긴다. 진짜 그림은 일러스트 담당이 펼친 앨범 한 장(세 쪽)으로 그린다.
-# 게임(scripts/ui/album_view.gd)이 한 쪽씩 가운데로 옮겨 보여 준다. 쪽은 그림 폭을 셋으로 나눈 자리다.
-
-ALBUM_W, ALBUM_H = 2400, 1000
-
-
-def album_open() -> Image.Image:
-    """펼친 앨범 세 쪽: 1쪽 아기 하윤을 안은 할아버지, 2쪽 할아버지와 흰 개(화면 쪽 귀 끝 갈색), 3쪽 빈 쪽."""
-    L = Layer(ALBUM_W)
-    L.rect(0, 0, ALBUM_W, ALBUM_H, rgba(92, 58, 40))  # 앨범 표지(가장자리)
-    page_w = ALBUM_W / 3
-    sepia_bg, sepia_dark, sepia_mid = rgba(214, 196, 162), rgba(92, 72, 52), rgba(150, 124, 92)
-    for i in range(3):
-        x0 = i * page_w + 18
-        x1 = (i + 1) * page_w - 18
-        L.rect(x0, 26, x1, ALBUM_H - 26, rgba(244, 236, 216))  # 종이
-        L.rect(x1 - 30, 26, x1, ALBUM_H - 26, rgba(230, 220, 196))  # 접히는 쪽 그늘
-        cx = (x0 + x1) / 2
-        px0, py0, px1, py1 = cx - 260, 170, cx + 260, 720  # 사진 자리
-        if i < 2:
-            L.rect(px0 - 14, py0 - 14, px1 + 14, py1 + 14, rgba(250, 248, 240))  # 사진 흰 테
-            L.rect(px0, py0, px1, py1, sepia_bg)
-            L.rect(px0, py1 - 140, px1, py1, rgba(196, 176, 140))  # 땅
-        for (mx, my, sx, sy) in ((px0 - 14, py0 - 14, 1, 1), (px1 + 14, py0 - 14, -1, 1),
-                                 (px0 - 14, py1 + 14, 1, -1), (px1 + 14, py1 + 14, -1, -1)):
-            L.poly([(mx, my), (mx + 60 * sx, my), (mx, my + 60 * sy)], rgba(60, 44, 34))  # 사진 귀
-        if i == 0:  # 아기를 안은 할아버지(정면, 허리 위)
-            L.ellipse((cx - 150, 430, cx + 150, 830), sepia_dark)  # 몸(사진 아래로 잘린다)
-            L.ellipse((cx - 62, 280, cx + 62, 420), sepia_mid)  # 얼굴
-            L.ellipse((cx - 100, 268, cx + 100, 300), sepia_dark)  # 모자 챙
-            L.ellipse((cx - 62, 220, cx + 62, 292), sepia_dark)  # 모자
-            L.ellipse((cx - 95, 470, cx + 75, 590), rgba(236, 226, 204))  # 포대기
-            L.ellipse((cx - 70, 470, cx - 10, 525), rgba(222, 196, 168))  # 아기 얼굴
-            L.ellipse((cx - 120, 540, cx + 110, 610), sepia_mid)  # 안은 팔
-        elif i == 1:  # 할아버지와 흰 개(오른쪽을 본다, 화면 쪽 귀 끝 갈색)
-            gx = cx - 150
-            L.ellipse((gx - 60, 380, gx + 60, 640), sepia_dark)  # 몸
-            L.rect(gx - 40, 600, gx - 8, 690, sepia_dark)
-            L.rect(gx + 8, 600, gx + 40, 690, sepia_dark)
-            L.ellipse((gx - 40, 290, gx + 40, 380), sepia_mid)  # 얼굴
-            L.ellipse((gx - 64, 282, gx + 64, 304), sepia_dark)  # 모자 챙
-            L.ellipse((gx - 40, 240, gx + 40, 296), sepia_dark)
-            dx, dy = cx + 40, 590  # 개 몸통 가운데
-            white, shade = rgba(246, 242, 232), rgba(222, 214, 198)
-            for lx in (-62, -34, 34, 62):  # 다리
-                L.rect(dx + lx - 9, dy + 20, dx + lx + 9, dy + 100, shade if lx in (-34, 62) else white)
-            L.ellipse((dx - 100, dy - 50, dx + 100, dy + 50), white)  # 몸통
-            L.line([(dx - 96, dy - 20), (dx - 140, dy - 70)], white, 18)  # 꼬리
-            L.ellipse((dx + 66, dy - 130, dx + 156, dy - 40), white)  # 머리
-            L.ellipse((dx + 130, dy - 96, dx + 176, dy - 62), white)  # 주둥이
-            L.ellipse((dx + 168, dy - 90, dx + 180, dy - 78), rgba(50, 40, 34))  # 코
-            L.poly([(dx + 84, dy - 120), (dx + 100, dy - 176), (dx + 116, dy - 118)], white)  # 화면 쪽 귀
-            L.poly([(dx + 91, dy - 148), (dx + 100, dy - 176), (dx + 109, dy - 146)], rgba(150, 96, 56))  # 귀 끝 갈색
-            L.ellipse((dx + 120, dy - 104, dx + 130, dy - 94), rgba(50, 40, 34))  # 눈
-        if i == 0:
-            L.rect(px0 - 14, py1 + 14, px1 + 14, py1 + 140, rgba(244, 236, 216))  # 사진 아래(잘린 몸을 덮는다)
-            L.rect(px0 - 14, py1, px1 + 14, py1 + 14, rgba(250, 248, 240))
-            for (mx, my, sx) in ((px0 - 14, py1 + 14, 1), (px1 + 14, py1 + 14, -1)):
-                L.poly([(mx, my), (mx + 60 * sx, my), (mx, my - 60)], rgba(60, 44, 34))
-        # i == 2: 빈 쪽(사진 귀만 남아 있다)
-    L.rect(page_w - 4, 26, page_w + 4, ALBUM_H - 26, rgba(120, 84, 60))  # 쪽 사이 홈
-    L.rect(2 * page_w - 4, 26, 2 * page_w + 4, ALBUM_H - 26, rgba(120, 84, 60))
-    return L.render()[0].crop((0, 0, ALBUM_W, ALBUM_H))
-
-
-def build_album() -> None:
-    out = OUT_DIR / "album"
-    out.mkdir(parents=True, exist_ok=True)
-    path = out / "album_open.png"
-    album_open().save(path, optimize=True)
-    print(f"{path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB")
-
-
-# ---------------------------------------------------------------- 기억 장면(임시)
-# 진짜 기억 장면은 일러스트 담당이 단색 선 스케치로 그린다(장면표 2-2, 3-1, 4-3, 5-4).
-# 투명 바탕에 어두운 선만. 게임이 셰이더로 색을 입히고 희미하게 겹친다(shaders/memory.gdshader).
-
-MEM_W, MEM_H = 1600, 900
-INK = (52, 44, 38, 255)
-
-
-class Sketch:
-    """흔들리는 손 선. 같은 선을 두 번 살짝 어긋나게 긋는다."""
-
-    def __init__(self, seed: str):
-        self.img = Image.new("RGBA", (MEM_W * SS, MEM_H * SS), (0, 0, 0, 0))
-        self.d = ImageDraw.Draw(self.img)
-        self.rng = random.Random(seed)
-
-    def line(self, pts, width: float = 5, passes: int = 2) -> None:
-        for k in range(passes):
-            j = 3.0 if k else 0.0
-            q = [((x + self.rng.uniform(-j, j)) * SS, (y + self.rng.uniform(-j, j)) * SS) for x, y in pts]
-            self.d.line(q, fill=INK if k == 0 else INK[:3] + (150,), width=max(1, int(width * SS * (0.6 if k else 1))), joint="curve")
-
-    def curve(self, pts, width: float = 5, n: int = 10) -> None:
-        """점 목록을 지나는 부드러운 선(캣멀-롬)."""
-        pts = [pts[0]] + list(pts) + [pts[-1]]
-        out = []
-        for i in range(1, len(pts) - 2):
-            p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
-            for k in range(n):
-                t = k / n
-                t2, t3 = t * t, t * t * t
-                out.append(tuple(0.5 * (2 * p1[a] + (-p0[a] + p2[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2
-                                       + (-p0[a] + 3 * p1[a] - 3 * p2[a] + p3[a]) * t3) for a in (0, 1)))
-        out.append(pts[-2])
-        self.line(out, width)
-
-    def circle(self, cx, cy, r, width: float = 5) -> None:
-        self.curve([(cx + r * math.cos(a / 12 * math.tau), cy + r * math.sin(a / 12 * math.tau)) for a in range(13)], width)
-
-    def hatch(self, x0, y0, x1, y1, step: float = 9, width: float = 2.5) -> None:
-        x = x0
-        while x + (y1 - y0) * 0.6 < x1:
-            self.line([(x, y1), (x + (y1 - y0) * 0.6, y0)], width, passes=1)
-            x += step
-
-    def grass(self, x0, x1, base, lean: float, every: float = 26) -> None:
-        x = x0
-        while x < x1:
-            h = self.rng.uniform(40, 110)
-            self.curve([(x, base), (x + lean * 0.3, base - h * 0.6), (x + lean, base - h)], 3)
-            x += every * self.rng.uniform(0.6, 1.4)
-
-    def render(self) -> Image.Image:
-        return self.img.resize((MEM_W, MEM_H), Image.LANCZOS)
-
-
-def grandpa_back(S: Sketch, x: float, base: float, arm_to=None) -> None:
-    """할아버지 뒷모습: 둥근 모자, 넓은 등, 지팡이 없이 곧게."""
-    S.circle(x, base - 400, 42)
-    S.curve([(x - 70, base - 430), (x, base - 470), (x + 70, base - 430)], 5)  # 모자
-    S.line([(x - 90, base - 432), (x + 90, base - 432)], 5)
-    S.curve([(x - 40, base - 360), (x - 95, base - 330), (x - 110, base - 180), (x - 80, base - 150)], 6)
-    S.curve([(x + 40, base - 360), (x + 95, base - 330), (x + 110, base - 180), (x + 80, base - 150)], 6)
-    S.line([(x - 80, base - 150), (x - 60, base), (x - 20, base)], 6)  # 다리
-    S.line([(x + 80, base - 150), (x + 60, base), (x + 20, base)], 6)
-    if arm_to:
-        S.curve([(x + 90, base - 320), ((x + arm_to[0]) / 2, (base - 320 + arm_to[1]) / 2 - 20), arm_to], 6)
-    else:
-        S.line([(x + 95, base - 320), (x + 105, base - 190)], 6)
-    S.line([(x - 95, base - 320), (x - 108, base - 190)], 6)
-
-
-def mem_wind() -> Image.Image:
-    """2-2 바람을 가리키는 할아버지의 뒷모습. 억새가 한쪽으로 눕는다."""
-    S = Sketch("mem_wind")
-    S.curve([(0, 760), (400, 720), (900, 700), (1600, 740)], 5)  # 언덕
-    S.grass(40, 1560, 760, 60)
-    grandpa_back(S, 640, 720, arm_to=(980, 300))
-    for k in range(4):  # 바람 결
-        y = 200 + k * 90
-        x0 = 1000 + k * 40
-        S.curve([(x0, y), (x0 + 150, y - 25), (x0 + 300, y + 10), (x0 + 380, y - 30), (x0 + 350, y - 60), (x0 + 310, y - 35)], 3)
-    return S.render()
-
-
-def mem_train() -> Image.Image:
-    """3-1 기차 창가에 앉은 젊은 할아버지(옆모습). 창밖으로 들판이 지나간다."""
-    S = Sketch("mem_train")
-    S.line([(260, 120), (1340, 120), (1340, 640), (260, 640), (260, 120)], 7)  # 창틀
-    S.line([(800, 120), (800, 640)], 5)
-    S.curve([(260, 520), (600, 480), (1000, 500), (1340, 470)], 3)  # 창밖 언덕
-    for x in range(300, 1320, 60):
-        S.line([(x, 560 + (x % 3) * 10), (x + 40, 560 + (x % 3) * 10)], 2.5, passes=1)  # 지나가는 선
-    S.circle(1060, 340, 22)  # 해
-    x, y = 520, 430  # 젊은 할아버지 머리
-    S.circle(x, y, 60)
-    S.curve([(x - 55, y - 30), (x - 20, y - 75), (x + 40, y - 70), (x + 62, y - 20)], 6)  # 머리칼
-    S.curve([(x - 30, y + 60), (x - 120, y + 160), (x - 160, y + 420)], 6)  # 등
-    S.curve([(x + 30, y + 60), (x + 70, y + 200), (x + 40, y + 300)], 6)  # 팔
-    S.line([(x + 40, y + 300), (x + 60, y + 60)], 6)  # 턱 괸 손
-    S.line([(140, 860), (1460, 860)], 6)  # 창 아래 턱
-    S.hatch(140, 640, 1460, 860, 26)
-    return S.render()
-
-
-def mem_pup() -> Image.Image:
-    """4-3 할아버지와 어린 흰 개. 개의 왼쪽 귀 끝만 짙게(진짜 그림은 갈색) — 하늘이와 같은 무늬."""
-    S = Sketch("mem_pup")
-    S.curve([(0, 800), (800, 780), (1600, 800)], 4)
-    for x in (260, 420, 1200, 1380):  # 빛줄기
-        S.line([(x, 0), (x + 120, 780)], 2.5, passes=1)
-    gx, base = 640, 790  # 쪼그려 앉은 할아버지(옆모습)
-    S.circle(gx, base - 330, 44)
-    S.curve([(gx - 72, base - 360), (gx, base - 400), (gx + 72, base - 360)], 5)
-    S.line([(gx - 94, base - 362), (gx + 94, base - 362)], 5)
-    S.curve([(gx - 30, base - 290), (gx - 110, base - 200), (gx - 90, base - 80)], 6)  # 등
-    S.curve([(gx - 90, base - 80), (gx - 20, base - 120), (gx + 80, base - 80), (gx + 60, base)], 6)  # 무릎·정강이
-    S.curve([(gx + 20, base - 260), (gx + 130, base - 170), (gx + 220, base - 150)], 6)  # 내민 팔
-    S.circle(gx + 240, base - 150, 18, 4)  # 손
-    px, py = 960, base  # 어린 개(옆모습, 고개 들어 손을 본다)
-    S.curve([(px - 120, py - 70), (px - 60, py - 105), (px + 40, py - 100), (px + 80, py - 80)], 5)  # 등
-    S.curve([(px - 120, py - 70), (px - 110, py - 30), (px - 60, py - 20), (px + 40, py - 25), (px + 80, py - 50)], 5)  # 배
-    for lx in (-100, -70, 30, 60):
-        S.line([(px + lx, py - 25), (px + lx - 4, py)], 5)
-    S.curve([(px - 120, py - 70), (px - 160, py - 110), (px - 150, py - 140)], 4)  # 꼬리(흔든다)
-    S.curve([(px - 160, py - 105), (px - 180, py - 125)], 3)
-    hx, hy = px + 110, py - 130
-    S.circle(hx, hy, 42)
-    S.curve([(hx + 30, hy + 5), (hx + 75, hy + 15), (hx + 70, hy + 35), (hx + 30, hy + 32)], 4)  # 주둥이
-    S.circle(hx + 12, hy - 8, 4, 4)  # 눈
-    ear = [(hx - 30, hy - 30), (hx - 50, hy + 30), (hx - 30, hy + 50), (hx - 10, hy - 10)]
-    S.curve(ear, 4)  # 왼쪽(화면 앞) 귀
-    S.hatch(hx - 52, hy + 22, hx - 26, hy + 52, 6, 2.5)  # 귀 끝 무늬
-    return S.render()
-
-
-def mem_skip() -> Image.Image:
-    """5-4 할아버지의 돌이 다섯 번 튄다. 물 위에 동그란 물결 다섯."""
-    S = Sketch("mem_skip")
-    S.curve([(0, 640), (500, 630), (1100, 640), (1600, 632)], 4)  # 물가
-    for k in range(5):
-        S.line([(80 + k * 290, 720 + k * 25), (240 + k * 290, 720 + k * 25)], 2.5, passes=1)
-    gx, base = 300, 640
-    grandpa_back(S, gx, base, arm_to=(gx + 260, base - 260))
-    x, y = gx + 280, base - 270
-    for i in range(5):  # 튀는 자리
-        bx = 760 + i * 150 - i * i * 6
-        S.curve([(x, y), ((x + bx) / 2, min(y, 660) - 80 + i * 18), (bx, 680)], 2.5)
-        S.curve([(bx - 40 + i * 4, 690), (bx, 676), (bx + 40 - i * 4, 690), (bx, 702), (bx - 40 + i * 4, 690)], 3)
-        x, y = bx, 680
-    S.circle(x + 60, 690, 9, 4)  # 가라앉는 돌
-    return S.render()
-
-
-MEMORIES = {"mem_wind": mem_wind, "mem_train": mem_train, "mem_pup": mem_pup, "mem_skip": mem_skip}
-
-
-def build_memories() -> None:
-    out = OUT_DIR / "memory"
-    out.mkdir(parents=True, exist_ok=True)
-    for name, fn in MEMORIES.items():
-        path = out / f"{name}.png"
-        fn().save(path, optimize=True)
-        print(f"{path.relative_to(ROOT)}  {path.stat().st_size // 1024} KB")
+# 7-4 팔찌 컷신·1-3 앨범·기억 장면 넷·영정사진·할아버지는 tools/story_art/make.py가 만든다(#168).
+# 0-1 사고 뒤 길가(cut_accident)와 7-7 나룻배(cut_boat)는 블렌더가 만든다: tools/blender/render.py cut
 
 
 # ---------------------------------------------------------------- 움직이는 소품(임시)
@@ -2024,46 +1709,6 @@ def prop_apple() -> Image.Image:
     return L.render()[0].crop((0, 0, w, h))
 
 
-def _portrait(sitter) -> Image.Image:
-    """영정사진 액자: 짙은 나무 테, 흑백 사진, 위 두 모서리에 검은 띠. sitter가 사진 속 사람을 그린다."""
-    w, h = 150, 196
-    L = Layer(w)
-    L.rect(0, 0, w, h, rgba(52, 40, 32))  # 테
-    L.rect(12, 12, w - 12, h - 12, rgba(206, 204, 198))  # 사진 바탕
-    L.rect(12, 120, w - 12, h - 12, rgba(184, 182, 178))
-    sitter(L, w / 2)
-    frame = rgba(52, 40, 32)  # 테를 사람 위에 다시(어깨가 테 밖으로 나가지 않게)
-    L.rect(0, 0, w, 12, frame)
-    L.rect(0, h - 12, w, h, frame)
-    L.rect(0, 0, 12, h, frame)
-    L.rect(w - 12, 0, w, h, frame)
-    for x0, x1 in ((0, 46), (w, w - 46)):  # 검은 띠(리본)
-        L.poly([(x0, 0), (x1, 0), (x0, abs(x1 - x0))], rgba(20, 20, 22))
-    return L.render()[0].crop((0, 0, w, h))
-
-
-def prop_portrait_grandpa() -> Image.Image:
-    """1-2 할아버지 영정(흑백). 둥근 모자, 넓은 어깨."""
-    def sitter(L, cx):
-        ink = rgba(70, 68, 66)
-        L.ellipse((cx - 50, 128, cx + 50, 230), ink)  # 어깨
-        L.ellipse((cx - 26, 70, cx + 26, 128), rgba(150, 146, 140))  # 얼굴
-        L.ellipse((cx - 42, 62, cx + 42, 78), ink)  # 모자 챙
-        L.ellipse((cx - 24, 40, cx + 24, 74), ink)  # 모자
-    return _portrait(sitter)
-
-
-def prop_portrait_hayun() -> Image.Image:
-    """1-2 하윤 영정(흑백). 단발 아이. 게임이 흐리게 했다가 7-8에서 또렷하게 한다."""
-    def sitter(L, cx):
-        ink = rgba(64, 62, 62)
-        L.ellipse((cx - 38, 140, cx + 38, 230), rgba(120, 118, 116))  # 어깨
-        L.ellipse((cx - 32, 58, cx + 32, 130), ink)  # 머리카락
-        L.ellipse((cx - 23, 74, cx + 23, 132), rgba(168, 164, 158))  # 얼굴
-        L.rect(cx - 25, 66, cx + 25, 86, ink)  # 앞머리
-    return _portrait(sitter)
-
-
 def prop_key() -> Image.Image:
     """1-4 액자 뒤에서 찾는 작은 열쇠(주웠을 때 떠오르는 그림). 놋쇠 빛, 둥근 손잡이, 이 두 개. 진한 테두리로 밝은 벽 앞에서도 보이게."""
     w, h = 96, 44
@@ -2082,40 +1727,6 @@ def prop_key() -> Image.Image:
     L.line([(10, 14), (18, 9)], shine, 2.5)
     L.line([(40, 20), (84, 20)], shine, 1.5)
     return L.render()[0].crop((0, 0, w, h))
-
-
-def prop_thicket() -> Image.Image:
-    """4-2 갈림길 끝에서 길을 막는 덤불(하윤 앞에 그린다, Gate.art). 그림 아래 가운데가 땅.
-    숲 덤불 벽(tools/painters/forest.py thicket_wall)과 같은 붓으로 그린다(#154)."""
-    sys.path.insert(0, str(ROOT / "tools/painters"))
-    import _brush as br
-    w, h = 200, 560  # 폭 200: 벽(입구 셋 끝 +200)에 가운데를 두면 셋째 입구를 가리지 않는다
-    cv = br.Canvas(w, "thicket")
-    rng = random.Random("thicket")
-    off = H - h  # 캔버스는 높이 1080, 아래 h만 쓴다
-    mass = br.blob(w / 2, off + h * 0.74, w * 0.47, h * 0.34, 5, 0.24, 80, flat_bottom=H - 2)  # 땅에 앉은 둔덕(기둥처럼 서지 않게)
-
-    def f(xx, yy, a):
-        n = br.noise2(xx, yy, 40, 34, 77, 4)
-        c = br.mix(br.col(14, 32, 30), br.col(36, 70, 52), n[..., None])
-        return br.mix(c, br.col(84, 116, 70), (br.smooth(off + 160, off + 40, yy) * br.smooth(0.5, 0.8, n) * 0.7)[..., None])
-    cv.fill([mass], f)
-    dark, lit, thorns = [], [], []
-    for _ in range(220):
-        ang = rng.uniform(0, math.tau)
-        r = rng.uniform(0.2, 1.05)
-        px, py = w / 2 + math.cos(ang) * w * 0.47 * r, off + h * 0.74 + math.sin(ang) * h * 0.34 * r
-        if py > H - 6:
-            continue
-        lf = br.leaf(px, py, rng.uniform(12, 22), rng.uniform(0, math.tau))
-        (lit if (py < off + h * 0.55 and rng.random() < 0.3) else dark).append(lf)
-    for _ in range(7):  # 잎 사이로 비치는 가시 가지(짧게, 덩어리 안에서)
-        x0, y0 = rng.uniform(50, w - 50), rng.uniform(off + 200, H - 80)
-        thorns.append(br.tapered([(x0, y0), (x0 + rng.uniform(-24, 24), y0 - rng.uniform(20, 40))], 4, 1))
-    cv.fill(dark, br.col(26, 54, 42), 0.85)
-    cv.fill(lit, br.col(96, 130, 76), 0.9)
-    cv.fill(thorns, br.col(40, 34, 26))
-    return cv.image(grain=0).crop((0, off, w, H))
 
 
 def prop_deer() -> Image.Image:
@@ -2162,9 +1773,10 @@ def prop_dragonfly() -> Image.Image:
     return L.render()[0].crop((0, 0, w, h))
 
 
-PROPS = {"prop_map_folded": prop_map_folded, "prop_key": prop_key, "prop_thicket": prop_thicket,
+# 길을 막는 덤불(prop_thicket)은 블렌더가 만든다: tools/blender/render.py forest thicket
+PROPS = {"prop_map_folded": prop_map_folded, "prop_key": prop_key,
          "prop_deer": prop_deer, "prop_heron": prop_heron, "prop_dragonfly": prop_dragonfly, "prop_tractor": prop_tractor, "prop_apple": prop_apple,
-         "prop_portrait_grandpa": prop_portrait_grandpa, "prop_portrait_hayun": prop_portrait_hayun}
+        }
 
 
 def build_props() -> None:
@@ -2181,6 +1793,19 @@ def build_props() -> None:
 PAINTERS = {
     "house": house, "field": field, "station": station, "forest": forest,
     "riverside": riverside, "bridge": bridge, "ferry": ferry, "crossing": crossing,
+}
+
+
+# 블렌더로 만든 층(tools/blender/render.py). 이 도구는 이 층의 그림을 지우지도 덮어쓰지도 않는다.
+BLENDER = {
+    "crossing": ("far", "mid", "near", "ground", "props"),
+    "field": ("far", "hills", "mid", "near", "ground", "props"),
+    "forest": ("far", "hills", "mid", "near", "ground", "props"),
+    "riverside": ("far", "hills", "mid", "near", "ground", "props"),
+    "house": ("far", "hills", "mid", "near", "ground", "props"),
+    "station": ("far", "hills", "mid", "near", "ground", "props"),
+    "ferry": ("far", "hills", "mid", "near", "ground", "props"),
+    "bridge": ("far", "hills", "mid", "near", "ground", "props"),
 }
 
 
@@ -2203,9 +1828,13 @@ def build(place_id: str) -> None:
     layers = painter_for(place_id)(width, markers)
     out = OUT_DIR / place_id
     out.mkdir(parents=True, exist_ok=True)
+    keep = BLENDER.get(place_id, ())
     for old in [*out.glob(f"bg_{place_id}_*.png"), *out.glob(f"fx_{place_id}_*.png")]:
-        old.unlink()
+        if old.stem.split("_")[2] not in keep or old.stem.startswith("fx_"):
+            old.unlink()
     for name, layer in layers.items():
+        if name in keep:
+            continue
         if name.startswith("fx_"):
             # 움직이는 띠(구름·안개, #158): fx_<장소>_<이름>.png 한 장. 가로로 이어 되풀이하므로
             # 양 끝이 맞닿게 그린다. 장소 씬의 DriftLayer가 쓴다(그림 가져오기 도구는 bg_만 넣는다).
@@ -2229,19 +1858,10 @@ def main() -> int:
     parser.add_argument("places", nargs="*", help="place_id (그릴 수 있는 것: %s)" % ", ".join(PAINTERS))
     parser.add_argument("--all", action="store_true")
     args = parser.parse_args()
-    places = list(PAINTERS) + ["cut", "memory", "prop", "album"] if args.all else args.places
+    places = list(PAINTERS) + ["prop"] if args.all else args.places
     if not places:
         parser.error("장소를 하나 이상 적거나 --all")
     for p in places:
-        if p == "cut":  # 손그림 컷신 자리(임시)
-            build_cuts()
-            continue
-        if p == "memory":  # 기억 장면 자리(임시)
-            build_memories()
-            continue
-        if p == "album":  # 1-3 펼친 앨범(임시)
-            build_album()
-            continue
         if p == "prop":  # 움직이는 소품(임시)
             build_props()
             continue

@@ -10,7 +10,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/bridge/bg_bridge_ground.png" id="5_1xeqe"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/bridge/bg_bridge_hills.png" id="5_fdpvc"]
 [ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="5_nmgbo"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/bridge/bg_bridge_props.png" id="6_lllq7"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/bridge/bg_bridge_front_01.png" id="7_did7t"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/bridge/bg_bridge_near.png" id="7_i3cf4"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/bridge/bg_bridge_front_02.png" id="8_kt3x1"]
@@ -19,21 +18,33 @@
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/amb_bridge.ogg" id="10_qs1fr"]
 [ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="11_k31dc"]
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="11_lllq7"]
-[ext_resource type="Script" path="res://scripts/game/passage.gd" id="12_did7t"]
 [ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="17_3xery"]
 [ext_resource type="Script" path="res://scripts/game/bridge_whistle.gd" id="bridge_whistle_script"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
+[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
 [ext_resource type="Script" path="res://scripts/game/keepsake.gd" id="keepsake_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
+[ext_resource type="Script" path="res://scripts/game/cable_ride.gd" id="167_cable"]
+[ext_resource type="Script" path="res://scripts/game/slide.gd" id="167_slide"]
+[ext_resource type="Script" path="res://scripts/fx/beam_sweep.gd" id="167_beam"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/prop/prop_basket_back.png" id="167_bback"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/prop/prop_basket_front.png" id="167_bfront"]
 
 [node name="Bridge" unique_id=943413289 instance=ExtResource("1_tpl")]
 place_id = &"bridge"
 display_name = "낡은 철교"
 next_place = "res://scenes/places/ferry.tscn"
 width = 7680.0
+terrain = PackedVector2Array(0, 810, 4900, 810, 5050, 790, 5500, 590, 5650, 560, 6280, 560, 6360, 580, 6860, 795, 6960, 810, 7680, 810)
 greybox = false
 footstep_surface = &"metal"
 footstep_changes = {
-3900.0: &"grass"
+4000.0: &"wood",
+4400.0: &"grass",
+5030.0: &"wood",
+5620.0: &"grass"
 }
 
 [node name="Art" type="Node2D" parent="Layers/Sky" index="0" unique_id=1512856132]
@@ -120,7 +131,7 @@ centered = false
 
 [node name="Fx_LampGlints" type="Node2D" parent="Layers/Ground" index="1" unique_id=1135547301]
 script = ExtResource("11_k31dc")
-area = Rect2(4600, 962, 100, 110)
+area = Rect2(4600, 980, 100, 90)
 count = 14
 color = Color(1, 0.82, 0.55, 0.75)
 mode = "streak"
@@ -128,46 +139,116 @@ size = Vector2(12, 40)
 period = Vector2(0.9, 2.2)
 seed = 25
 
-[node name="Art" type="Node2D" parent="Layers/Props" index="0" unique_id=1791687175]
+[node name="Fx_Ripples" type="Node2D" parent="Layers/Ground" index="2" unique_id=181424983]
+script = ExtResource("fx_rings")
+area = Rect2(4500, 975, 3100, 90)
+interval = Vector2(1.4, 3.2)
+color = Color(0.86, 0.8, 0.95, 0.4)
+max_radius = 40.0
+flatten = 0.22
+fish = 0.12
+seed = 61
 
-[node name="bg_bridge_props" type="Sprite2D" parent="Layers/Props/Art" index="0" unique_id=1265504386]
-texture = ExtResource("6_lllq7")
-centered = false
-
-[node name="Fx_Lamp1" type="Node2D" parent="Layers/Props" index="1" unique_id=1342151076]
+[node name="Fx_Lamp1" type="Node2D" parent="Layers/Props" unique_id=1342151076]
 script = ExtResource("11_k31dc")
-area = Rect2(4646, 510, 0, 0)
+area = Rect2(4646, 388, 0, 0)
 count = 1
 color = Color(1, 0.78, 0.48, 0.42)
 mode = "glow"
-size = Vector2(70, 70)
+size = Vector2(46, 46)
 period = Vector2(1, 1)
 duty = 1.0
 flicker = 0.55
 seed = 22
 
-[node name="Fx_Lamp2" type="Node2D" parent="Layers/Props" index="2" unique_id=1341493981]
+[node name="Fx_Beam" type="Node2D" parent="Layers/Props"]
+position = Vector2(5900, 196)
+script = ExtResource("167_beam")
+
+[node name="Fx_Beacon" type="Node2D" parent="Layers/Props"]
 script = ExtResource("11_k31dc")
-area = Rect2(6741, 537, 0, 0)
+area = Rect2(5900, 196, 0, 0)
 count = 1
-color = Color(1, 0.78, 0.48, 0.42)
+color = Color(1, 0.82, 0.52, 0.55)
 mode = "glow"
-size = Vector2(60, 60)
-period = Vector2(1, 1)
+size = Vector2(80, 80)
+period = Vector2(7, 7)
 duty = 1.0
-flicker = 0.55
+flicker = 0.4
 seed = 23
 
-[node name="Fx_Fireflies" type="Node2D" parent="Layers/Props" index="3" unique_id=1968502872]
+[node name="Fx_Fireflies" type="Node2D" parent="Layers/Props" unique_id=1968502872]
 script = ExtResource("11_k31dc")
-area = Rect2(4400, 620, 3280, 170)
-count = 26
+area = Rect2(4400, 480, 3280, 310)
+count = 36
 color = Color(1, 0.9, 0.6, 0.8)
 size = Vector2(4, 7)
 period = Vector2(2.4, 5)
 duty = 0.5
 wander = 18.0
 seed = 24
+
+[node name="Fx_Moths1" type="Node2D" parent="Layers/Props" unique_id=1318321632]
+script = ExtResource("fx_flitters")
+area = Rect2(4600, 340, 100, 90)
+kind = "moth"
+color = Color(1, 0.93, 0.8, 1)
+size = 4.0
+speed = 46.0
+seed = 62
+
+[node name="Fx_Moths2" type="Node2D" parent="Layers/Props" unique_id=581176446]
+script = ExtResource("fx_flitters")
+area = Rect2(5840, 140, 120, 90)
+count = 2
+kind = "moth"
+color = Color(1, 0.93, 0.8, 1)
+size = 4.0
+speed = 42.0
+seed = 63
+
+[node name="Fx_Leaves" type="Node2D" parent="Layers/Props" unique_id=1769854231]
+script = ExtResource("fx_leaves")
+area = Rect2(6900, 380, 740, 200)
+ground_y = 806.0
+rate = 0.35
+colors = Array[Color]([Color(0.56, 0.42, 0.38, 1), Color(0.68, 0.5, 0.4, 1), Color(0.46, 0.38, 0.42, 1)])
+fall = 30.0
+wind = -18.0
+seed = 64
+
+[node name="Fx_Sign" type="Node2D" parent="Layers/Props" unique_id=1468244998]
+position = Vector2(7030, 608)
+script = ExtResource("fx_swing")
+amp = 5.0
+period = 2.8
+lean = -3.0
+gust = 0.7
+seed = 65
+
+[node name="Chains" type="Line2D" parent="Layers/Props/Fx_Sign" index="0" unique_id=1868723152]
+points = PackedVector2Array(-22, 0, -22, 18, 22, 18, 22, 0)
+width = 2.0
+default_color = Color(0.32, 0.28, 0.34, 1)
+
+[node name="Board" type="Polygon2D" parent="Layers/Props/Fx_Sign" index="1" unique_id=1592521867]
+color = Color(0.2, 0.16, 0.22, 1)
+polygon = PackedVector2Array(-34, 16, 34, 18, 33, 54, -35, 52)
+
+[node name="Lit" type="Line2D" parent="Layers/Props/Fx_Sign" index="2" unique_id=1614829658]
+points = PackedVector2Array(-34, 17, 34, 19, 33, 54)
+width = 2.0
+default_color = Color(0.82, 0.58, 0.52, 0.7)
+
+[node name="Paint1" type="Line2D" parent="Layers/Props/Fx_Sign" index="3" unique_id=85718876]
+points = PackedVector2Array(-24, 30, -4, 30.5, 10, 30)
+width = 3.0
+default_color = Color(0.46, 0.38, 0.44, 0.55)
+
+[node name="Paint2" type="Line2D" parent="Layers/Props/Fx_Sign" index="4" unique_id=1944666295]
+points = PackedVector2Array(-14, 41, 6, 41.5, 22, 41)
+width = 3.0
+default_color = Color(0.46, 0.38, 0.44, 0.45)
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=1809412139]
 
@@ -194,9 +275,9 @@ position = Vector2(1440, 810)
 position = Vector2(3440, 810)
 
 [node name="6-3" type="Marker2D" parent="Markers" index="2" unique_id=2049239677]
-position = Vector2(5840, 810)
+position = Vector2(5900, 560)
 
-[node name="AskSpot_6-3" type="Area2D" parent="." index="5" unique_id=54888425]
+[node name="AskSpot_6-3" type="Area2D" parent="." unique_id=54888425]
 position = Vector2(3500, 810)
 script = ExtResource("9_qxxtq")
 action = 1
@@ -205,39 +286,57 @@ target_offset = Vector2(-900, 0)
 grants_flag = &"bridge_bank_path"
 lines = PackedStringArray()
 
-[node name="Sound" type="Node2D" parent="." index="6" unique_id=2088730734]
+[node name="Sound" type="Node2D" parent="." unique_id=2088730734]
 
 [node name="Ambience" type="AudioStreamPlayer" parent="Sound" index="0" unique_id=1470295647]
 stream = ExtResource("10_qs1fr")
 autoplay = true
 
-[node name="Gate_6-2" type="StaticBody2D" parent="." index="7" unique_id=1287833519]
+[node name="Gate_6-2" type="StaticBody2D" parent="." unique_id=1287833519]
 position = Vector2(3660, 810)
 script = ExtResource("11_lllq7")
 
-[node name="Look_6-3_Slope" type="Area2D" parent="." index="8" unique_id=739503731]
+[node name="Look_6-3_Basket" type="Area2D" parent="."]
 position = Vector2(3560, 810)
-script = ExtResource("12_did7t")
-to_x = 4300.0
-prompt = "강둑으로 내려가기"
+script = ExtResource("167_cable")
+prompt = "바구니 타기"
 lines = PackedStringArray()
 requires_flag = &"bridge_bank_path"
 one_shot = true
+cable_from = Vector2(40, -450)
+cable_to = Vector2(860, -480)
+near_x = 225.0
+far_x = 655.0
+land_x = 770.0
+back_art = ExtResource("167_bback")
+front_art = ExtResource("167_bfront")
+stones = PackedVector2Array(165, 176, 270, 190, 375, 176, 480, 190, 585, 176)
 
-[node name="Moment_6-1_Creak" type="Node2D" parent="." index="9" unique_id=844154274]
+[node name="Gate_6-3" type="StaticBody2D" parent="."]
+position = Vector2(4212, 810)
+script = ExtResource("11_lllq7")
+
+[node name="Slide_6-3" type="Node2D" parent="."]
+position = Vector2(6330, 572.5)
+script = ExtResource("167_slide")
+length = 560.0
+land_sound = "sfx_land_leaves_"
+splash = Color(0.62, 0.7, 0.55, 0.9)
+
+[node name="Moment_6-1_Creak" type="Node2D" parent="." unique_id=844154274]
 position = Vector2(2400, 810)
 script = ExtResource("moment_script")
 dog_to = 0.0
 dog_hold = 1.6
 
-[node name="Moment_6-3_LookBack" type="Node2D" parent="." index="10" unique_id=1966149760]
-position = Vector2(6600, 810)
+[node name="Moment_6-3_LookBack" type="Node2D" parent="." unique_id=1966149760]
+position = Vector2(6080, 560)
 script = ExtResource("moment_script")
 dog_to = 80.0
 dog_hold = 1.8
 dog_look = -1
 
-[node name="BridgeWhistle_6-3" type="Node2D" parent="." index="11" unique_id=1640296791]
+[node name="BridgeWhistle_6-3" type="Node2D" parent="." unique_id=1640296791]
 position = Vector2(3520, 810)
 script = ExtResource("bridge_whistle_script")
 columns = PackedFloat32Array(3725, 3830, 3935, 4040, 4145)
@@ -248,7 +347,7 @@ echo_gap = 0.7
 grants_flag = &"bridge_bank_path"
 start_prompt = "호루라기 불기"
 
-[node name="Keepsake_6-2_Whistle" type="Area2D" parent="." index="12" unique_id=1640296792]
+[node name="Keepsake_6-2_Whistle" type="Area2D" parent="." unique_id=1640296792]
 position = Vector2(3000, 810)
 script = ExtResource("keepsake_script")
 item = &"whistle"

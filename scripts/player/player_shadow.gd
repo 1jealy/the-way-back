@@ -13,10 +13,18 @@ const SETTINGS := {
 	&"field": [0.26, 420.0, -0.13],
 	&"station": [0.20, 520.0, -0.13],
 	&"forest": [0.04, 60.0, -0.13],
-	&"riverside": [0.06, 80.0, -0.13],
+	&"riverside": [0.08, 80.0, -0.13],  # 물가 자갈 위에서 떠 보이지 않게 숲(0.04)보다 조금 진하게(#163)
 	&"bridge": [0.03, 60.0, -0.13],
 	&"ferry": [0.0, 0.0, -0.13],
 	&"crossing": [0.0, 0.0, -0.13],
+}
+## 장소 안에서 빛의 방향이 바뀌는 곳: place_id → [[장소 x, 진하기, 길이, 납작함], …]. x 사이는 이어 섞는다(SETTINGS 대신 쓴다).
+## 간이역: 해가 3-4(x 3800)에 걸려 있다 — 왼쪽 구간은 그림자가 왼쪽, 3-4는 앞쪽, 오른쪽 구간은 오른쪽으로 눕는다.
+const ALONG := {
+	&"station": [
+		[2900.0, 0.20, 520.0, -0.13], [3500.0, 0.22, 40.0, -0.34], [4100.0, 0.22, -40.0, -0.34],
+		[4700.0, 0.20, -520.0, -0.13], [7600.0, 0.20, -520.0, -0.13], [7950.0, 0.10, -60.0, -0.10],
+	],
 }
 const FALLBACK := [0.2, 200.0, -0.13]
 ## 장소가 바뀌면 이만큼에 걸쳐 바뀐다(초).
@@ -34,8 +42,7 @@ func _ready() -> void:
 	self_modulate = Color(0.08, 0.06, 0.08, 0.0)
 	var visual := get_parent().get_node_or_null("Visual") as Node2D
 	if visual:
-		_copy = visual.duplicate(0) as Node2D
-		_copy.name = "Visual"
+		_copy = CharacterLight.plain_copy(visual)
 		add_child(_copy)
 		_blacken(_copy)
 
@@ -55,9 +62,27 @@ func _process(_delta: float) -> void:
 	if pid != _place_id:
 		_place_id = pid
 		_apply(SETTINGS.get(pid, FALLBACK), not is_zero_approx(self_modulate.a))
+	if ALONG.has(pid):
+		_follow(ALONG[pid], global_position.x - (place as Node2D).global_position.x)
 	var visual := get_parent().get_node_or_null("Visual") as Node2D
 	if visual and _copy:
 		_sync(visual, _copy)
+
+
+## 서 있는 자리(x)에 맞춰 그림자 방향을 이어 바꾼다. 장소에 막 들어와 진하기가 바뀌는 중이면 진하기는 건드리지 않는다.
+func _follow(rows: Array, x: float) -> void:
+	var a: Array = rows[0]
+	var b: Array = rows[0]
+	for row: Array in rows:
+		b = row
+		if x <= float(row[0]):
+			break
+		a = row
+	var k := 1.0 if a == b else clampf(inverse_lerp(float(a[0]), float(b[0]), x), 0.0, 1.0)
+	transform = Transform2D(Vector2(1.0, 0.0), Vector2(lerpf(a[2], b[2], k) / 300.0, lerpf(a[3], b[3], k)), Vector2.ZERO)
+	if _tween == null or not _tween.is_running():
+		strength = lerpf(a[1], b[1], k)
+		self_modulate.a = strength
 
 
 ## [진하기, 길이, 납작함]을 그림자에 건다. 하윤 키(약 300px) 높이가 길이만큼 옆으로 눕는다.

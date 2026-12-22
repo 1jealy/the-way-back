@@ -493,6 +493,52 @@ def save_ogg(name: str, x: np.ndarray) -> None:
     print(f"{out.relative_to(ROOT)}  {len(x) / RATE:.2f}s  {out.stat().st_size // 1024} KB")
 
 
+def make_river(rng) -> dict[str, np.ndarray]:
+    """강가의 비탈·물레방아 소리(#167). 따로 난수를 써서 다른 소리가 바뀌지 않는다."""
+    out: dict[str, np.ndarray] = {}
+    # 비탈 미끄러지기(#167): 풀·흙을 스치는 소리 / 물 흐르는 나무 물길 / 끝에서 첨벙
+    for name, lo, hi, tilt in (("grass", 500, 5200, -3), ("water", 260, 7000, -2)):
+        secs = 1.7
+        m = n_samples(secs)
+        t = np.arange(m) / RATE
+        x = shaped_noise(rng, secs, band(lo, hi, tilt))[:m] * (0.65 + 0.35 * np.sin(2 * np.pi * (5 + 4 * t) * t) ** 2)
+        x = x * np.clip(t / 0.25, 0, 1) * np.clip((secs - t) / 0.45, 0, 1)
+        out[f"sfx_slide_{name}_01"] = db_rms(x, -25)
+    x = np.zeros(n_samples(1.1))
+    place_event(x, one_shot(rng, 0.9, band(300, 6500, -3), 0.006, 0.2), 0, wrap=False)
+    for _ in range(9):
+        place_event(x, bubble(rng) * rng.uniform(0.2, 0.5), int(rng.uniform(0.05, 0.6) * RATE), wrap=False)
+    out["sfx_splash_01"] = db_rms(x, -23)
+    # 물레방아 승강대(5-3, #167): 나무 삐걱임 + 톱니 딱딱 + 물 쏟아지는 바탕
+    secs = 4.9
+    m = n_samples(secs)
+    t = np.arange(m) / RATE
+    x = shaped_noise(rng, secs, band(250, 4200, -3))[:m] * 0.35
+    for k in range(int(secs / 0.27)):
+        click = one_shot(rng, 0.12, band(700, 3200, -2), 0.001, 0.018, ring([(420, 0.4), (910, 0.2)], 0.03))
+        place_event(x, click * rng.uniform(0.7, 1.1), int((0.3 + k * 0.27) * RATE), wrap=False)
+    for k in range(4):
+        d = 0.8
+        q = np.arange(n_samples(d)) / RATE
+        f = 190 + 60 * rng.uniform(0, 1) + 40 * np.sin(2 * np.pi * 1.3 * q)
+        creak = np.sign(np.sin(2 * np.pi * np.cumsum(f) / RATE)) * np.sin(np.pi * q / d) ** 2 * 0.16
+        place_event(x, creak, int((0.5 + k * 1.05) * RATE), wrap=False)
+    out["sfx_lift_01"] = db_rms(x * np.clip(t / 0.3, 0, 1) * np.clip((secs - t) / 0.6, 0, 1), -25)
+    # 간이역 짐 미끄럼틀(#167): 매끈한 나무를 스치는 소리(널 이음매마다 톡톡) / 낙엽 더미에 툭
+    secs = 1.7
+    m = n_samples(secs)
+    t = np.arange(m) / RATE
+    x = shaped_noise(rng, secs, band(220, 2600, -4))[:m] * (0.7 + 0.3 * np.sin(2 * np.pi * 6 * t))
+    for k in range(9):
+        place_event(x, one_shot(rng, 0.1, band(300, 1500, -3), 0.001, 0.02, ring([(240, 0.5)], 0.04)) * 0.8, int((0.12 + 1.35 * (k / 9) ** 0.75) * RATE), wrap=False)
+    out["sfx_slide_wood_01"] = db_rms(x * np.clip(t / 0.2, 0, 1) * np.clip((secs - t) / 0.4, 0, 1), -25)
+    x = np.zeros(n_samples(0.8))
+    place_event(x, one_shot(rng, 0.7, band(900, 7000, -3), 0.004, 0.14), 0, wrap=False)
+    place_event(x, one_shot(rng, 0.3, band(60, 260, -4), 0.003, 0.06) * 0.8, 0, wrap=False)
+    out["sfx_land_leaves_01"] = db_rms(x, -25)
+    return out
+
+
 def main() -> int:
     """인자를 주면 그 이름 앞머리로 시작하는 소리만 만든다(예: mus_ pos_house_radio)."""
     only = sys.argv[1:]
@@ -503,6 +549,9 @@ def main() -> int:
         save_ogg(name, fn(np.random.default_rng(sum(map(ord, name)))))
     for name, x in ({} if only else make_steps(np.random.default_rng(7))).items():
         save_ogg(name, x)
+    for name, x in make_river(np.random.default_rng(167)).items():
+        if not only or any(name.startswith(o) for o in only):
+            save_ogg(name, x)
     return 0
 
 

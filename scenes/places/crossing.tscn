@@ -9,14 +9,16 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/bg_crossing_mid.png" id="4_vi51i"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/bg_crossing_ground.png" id="5_fng5p"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/bg_crossing_near.png" id="6_7cx6f"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/bg_crossing_props.png" id="6_8nc6p"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/bg_crossing_front_01.png" id="7_7cx6f"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/bg_crossing_front_02.png" id="8_owuat"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/amb_crossing.ogg" id="11_8slwj"]
 [ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
-[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_tw"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_clouds.png" id="fx_tex_clouds"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_mist.png" id="fx_tex_mist"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/crossing/fx_crossing_sunpath.png" id="fx_tex_sunpath"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_tw"]
 
 [node name="Crossing" unique_id=2130968916 instance=ExtResource("1_tpl")]
 place_id = &"crossing"
@@ -28,6 +30,17 @@ footstep_surface = &"deck"
 
 [node name="bg_crossing_sky" type="Sprite2D" parent="Layers/Sky/Art" index="0" unique_id=327437506]
 texture = ExtResource("2_v8hne")
+centered = false
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" index="1" unique_id=528978268]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_clouds")
+speed = -7.0
+
+[node name="Fx_SunPath" type="Sprite2D" parent="Layers/Sky" index="2" unique_id=2028580662]
+z_index = 32
+position = Vector2(1574, 0)
+texture = ExtResource("fx_tex_sunpath")
 centered = false
 
 [node name="Art" type="Node2D" parent="Layers/Horizon" index="0" unique_id=1792272976]
@@ -42,11 +55,36 @@ centered = false
 texture = ExtResource("3_8slwj")
 centered = false
 
+[node name="Fx_MistFar" type="Node2D" parent="Layers/Far" index="1" unique_id=736091416]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_mist")
+speed = -9.0
+y = -50.0
+tint = Color(1, 1, 1, 0.8)
+bob = 3.0
+
 [node name="Art" type="Node2D" parent="Layers/Mid" index="0" unique_id=1165747099]
 
 [node name="bg_crossing_mid" type="Sprite2D" parent="Layers/Mid/Art" index="0" unique_id=566523694]
 texture = ExtResource("4_vi51i")
 centered = false
+
+[node name="Fx_Mist" type="Node2D" parent="Layers/Mid" index="1" unique_id=1689660856]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_mist")
+speed = -15.0
+bob = 5.0
+
+[node name="Fx_Glints" type="Node2D" parent="Layers/Mid" index="2" unique_id=728632344]
+script = ExtResource("fx_tw")
+area = Rect2(4150, 700, 1200, 330)
+count = 90
+color = Color(1, 0.97, 0.86, 0.85)
+mode = "streak"
+size = Vector2(10, 40)
+period = Vector2(1.2, 3.2)
+duty = 0.35
+seed = 51
 
 [node name="Art" type="Node2D" parent="Layers/Near" index="0" unique_id=1307367798]
 
@@ -60,11 +98,96 @@ centered = false
 texture = ExtResource("5_fng5p")
 centered = false
 
-[node name="Art" type="Node2D" parent="Layers/Props" index="0" unique_id=1491813622]
+[node name="Fx_GlintsNear" type="Node2D" parent="Layers/Ground" index="1" unique_id=472265846]
+script = ExtResource("fx_tw")
+area = Rect2(6150, 850, 1550, 220)
+count = 60
+color = Color(1, 0.96, 0.84, 0.8)
+mode = "streak"
+size = Vector2(16, 52)
+period = Vector2(1.4, 3.4)
+duty = 0.3
+seed = 52
 
-[node name="bg_crossing_props" type="Sprite2D" parent="Layers/Props/Art" index="0" unique_id=943434868]
-texture = ExtResource("6_8nc6p")
-centered = false
+[node name="Fx_GlintsWide" type="Node2D" parent="Layers/Ground" index="2" unique_id=300059387]
+script = ExtResource("fx_tw")
+area = Rect2(0, 850, 7680, 220)
+count = 120
+color = Color(1, 1, 0.96, 0.45)
+mode = "streak"
+size = Vector2(10, 30)
+period = Vector2(2, 5)
+duty = 0.25
+seed = 53
+
+[node name="Fx_Rings" type="Node2D" parent="Layers/Ground" index="3" unique_id=1625906874]
+script = ExtResource("fx_rings")
+area = Rect2(0, 870, 7680, 190)
+interval = Vector2(0.9, 2.2)
+color = Color(1, 1, 1, 0.34)
+max_radius = 44.0
+life = 3.0
+flatten = 0.22
+fish = 0.0
+seed = 71
+
+[node name="Fx_Petals" type="Node2D" parent="Layers/Props" index="0" unique_id=361314217]
+script = ExtResource("fx_leaves")
+area = Rect2(0, 660, 7680, 120)
+ground_y = 848.0
+rate = 1.6
+colors = Array[Color]([Color(1, 0.99, 0.96, 0.9), Color(1, 0.96, 0.88, 0.85)])
+size = Vector2(4, 7)
+fall = 20.0
+wind = -10.0
+linger = 2.0
+seed = 72
+
+[node name="Fx_Motes" type="Node2D" parent="Layers/Props" index="1" unique_id=2018753768]
+script = ExtResource("fx_tw")
+area = Rect2(0, 640, 7680, 200)
+count = 70
+color = Color(1, 0.94, 0.78, 0.7)
+period = Vector2(3, 6)
+duty = 0.6
+wander = 22.0
+seed = 73
+
+[node name="Fx_FloatLight1" type="Node2D" parent="Layers/Props" index="2" unique_id=2123608100]
+script = ExtResource("fx_tw")
+area = Rect2(2350, 832, 0, 0)
+count = 1
+color = Color(1, 0.86, 0.6, 0.32)
+mode = "glow"
+size = Vector2(30, 30)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 80
+
+[node name="Fx_FloatLight2" type="Node2D" parent="Layers/Props" index="3" unique_id=760493504]
+script = ExtResource("fx_tw")
+area = Rect2(3980, 828, 0, 0)
+count = 1
+color = Color(1, 0.86, 0.6, 0.32)
+mode = "glow"
+size = Vector2(24, 24)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 81
+
+[node name="Fx_FloatLight3" type="Node2D" parent="Layers/Props" index="4" unique_id=1781859076]
+script = ExtResource("fx_tw")
+area = Rect2(5520, 836, 0, 0)
+count = 1
+color = Color(1, 0.86, 0.6, 0.32)
+mode = "glow"
+size = Vector2(33, 33)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 82
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=1474150497]
 
@@ -93,55 +216,3 @@ script = ExtResource("2_ride")
 [node name="Ambience" type="AudioStreamPlayer" parent="Sound" index="0" unique_id=1795031172]
 stream = ExtResource("11_8slwj")
 autoplay = true
-
-[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky"]
-script = ExtResource("fx_drift")
-texture = ExtResource("fx_tex_clouds")
-speed = -7.0
-
-[node name="Fx_MistFar" type="Node2D" parent="Layers/Far"]
-script = ExtResource("fx_drift")
-texture = ExtResource("fx_tex_mist")
-speed = -9.0
-y = -50.0
-bob = 3.0
-tint = Color(1, 1, 1, 0.8)
-
-[node name="Fx_Mist" type="Node2D" parent="Layers/Mid"]
-script = ExtResource("fx_drift")
-texture = ExtResource("fx_tex_mist")
-speed = -15.0
-bob = 5.0
-
-[node name="Fx_Glints" type="Node2D" parent="Layers/Mid"]
-script = ExtResource("fx_tw")
-area = Rect2(4150, 700, 1200, 330)
-count = 90
-color = Color(1, 0.97, 0.86, 0.85)
-mode = "streak"
-size = Vector2(10, 40)
-period = Vector2(1.2, 3.2)
-duty = 0.35
-seed = 51
-
-[node name="Fx_GlintsNear" type="Node2D" parent="Layers/Ground"]
-script = ExtResource("fx_tw")
-area = Rect2(6150, 850, 1550, 220)
-count = 60
-color = Color(1, 0.96, 0.84, 0.8)
-mode = "streak"
-size = Vector2(16, 52)
-period = Vector2(1.4, 3.4)
-duty = 0.3
-seed = 52
-
-[node name="Fx_GlintsWide" type="Node2D" parent="Layers/Ground"]
-script = ExtResource("fx_tw")
-area = Rect2(0, 850, 7680, 220)
-count = 120
-color = Color(1, 1, 0.96, 0.45)
-mode = "streak"
-size = Vector2(10, 30)
-period = Vector2(2, 5)
-duty = 0.25
-seed = 53

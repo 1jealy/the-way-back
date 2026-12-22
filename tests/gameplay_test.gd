@@ -653,8 +653,12 @@ func _run() -> void:
 	await _check_phrase_game()
 	await _check_motes()
 	await _check_shadow()
+	await _check_character_light()
 	await _check_cutout()
 	await _check_portraits()
+	await _check_whistle_call()
+	_check_echo_nearer()
+	_check_grandpa_art()
 	await _check_opening()
 	await _check_pause()
 	await _check_save()
@@ -1287,6 +1291,33 @@ func _check_shadow() -> void:
 	var copy: Node2D = shadow.get_node("Visual")
 	_check(copy.transform.x.x < 0.0, "그림자: 하윤이 돌아서면 그림자도 돈다")
 	_player.face(1)
+## 인물 명암(CharacterLight, #169): 장소마다 빛이 오는 쪽이 있고, 그림자가 눕는 쪽과 어긋나지 않고, 복사한 모습(그림자)에는 걸리지 않는다.
+func _check_character_light() -> void:
+	var script: GDScript = load("res://scripts/fx/character_light.gd")
+	var look: Dictionary = script.get_script_constant_map()["LOOK"]
+	var missing := []
+	for pid in [&"house", &"field", &"station", &"forest", &"riverside", &"bridge", &"ferry", &"crossing"]:
+		if not look.has(pid):
+			missing.append(pid)
+	_check(missing.is_empty(), "명암: 장소마다 빛이 있다 (빠진 곳 %s)" % [missing])
+	var field_dir: Vector2 = script.call("look_at_x", &"field", 1500.0)[0]
+	var west: Vector2 = script.call("look_at_x", &"station", 2000.0)[0]
+	var east: Vector2 = script.call("look_at_x", &"station", 5500.0)[0]
+	_check(field_dir.x > 0.0 and west.x > 0.0 and east.x < 0.0, "명암: 해가 있는 쪽이 밝다(간이역은 해를 지나면 반대쪽, 그림자와 같다)")
+	await _wait(0.2)
+	var place: Node2D = _main.current_place()
+	var want: Array = script.call("look_at_x", place.place_id, _player.global_position.x - place.global_position.x)
+	for who in [_player, _dog]:
+		var vis: CanvasGroup = who.get_node("Visual") as CanvasGroup
+		var mat: ShaderMaterial = vis.material as ShaderMaterial if vis else null
+		_check(mat != null and vis.use_mipmaps and (mat.get_shader_parameter("light_dir") as Vector2).distance_to(want[0]) < 0.2,
+				"명암: %s에게 지금 장소의 빛이 걸려 있다" % who.name)
+	_check(not (_player.get_node("Shadow/Visual") is CanvasGroup), "명암: 그림자 속 모습은 CanvasGroup이 아니다(겹쳐 넣을 수 없다)")
+	var g: Node = load("res://scenes/characters/grandpa.tscn").instantiate()
+	_check(g.get_node("Visual") is CanvasGroup and g.has_node("Light"), "명암: 할아버지도 같은 빛을 받는다")
+	g.free()
+
+
 ## 컷아웃 조립(Cutout): psd_split.py가 만드는 JSON·조각을 읽어 PSD 모습 그대로 맞추고,
 ## 눈·입은 상태 하나만 보이고, 자세 조각은 그 자세만, 눈 깜빡임은 감았다가 원래 눈으로 돌아온다.
 func _check_cutout() -> void:
@@ -1350,6 +1381,71 @@ func _check_portraits() -> void:
 	_check(pics.grandpa.material == null and is_equal_approx(pics.hayun_blur(), 1.0), "영정사진: 할아버지는 또렷하고 옆 사진(하윤)만 흐리다")
 	_check(not pics is Area2D and pics.find_children("*", "Area2D", true, false).is_empty(), "영정사진: 조사할 수 없는 배경이다")
 	pics.queue_free()
+
+
+## 1-6 부르는 소리(WhistleCall, #168): 지도가 있어야, 한 번만, 길 앞쪽(오른쪽)에서. 듣는 동안만 멈춘다.
+func _check_whistle_call() -> void:
+	var had: bool = _state.has_flag(&"has_map")
+	_state.flags.erase(&"has_map")
+	_state.flags.erase(&"whistle_called")
+	var c: Node2D = load("res://scripts/game/whistle_call.gd").new()
+	c.position = _player.global_position
+	_main.current_place().add_child(c)
+	await _wait(0.3)
+	_check(not c.playing and _player.controls_enabled, "부르는 소리: 지도를 찾기 전에는 들리지 않는다")
+	_state.set_flag(&"has_map")
+	await _wait(0.3)
+	_check(c.playing and _player.is_locked_by(&"whistle_call"), "부르는 소리: 지도를 가지고 대문 앞에 서면 휘파람에 멈춘다")
+	var voice := c.get_node_or_null("Voice") as Node2D
+	_check(voice != null and voice.global_position.x > _player.global_position.x + 200.0, "부르는 소리: 문 너머(오른쪽)에서 들린다")
+	var ok := await _wait_until(func(): return not c.playing, 7.0)
+	_check(ok and _player.controls_enabled and _state.has_flag(&"whistle_called") and c.motes == 3,
+			"부르는 소리: 세 음이 끝나면 다시 걷는다(빛 %d개)" % c.motes)
+	await _wait(0.4)
+	_check(not c.playing, "부르는 소리: 한 번만 들린다")
+	_state.flags.erase(&"whistle_called")
+	c.position.x = _player.global_position.x - 400.0
+	await _wait(0.3)
+	_check(not c.playing and _player.controls_enabled, "부르는 소리: 이미 지나쳤으면 붙잡아 세우지 않는다")
+	c.queue_free()
+	if not had:
+		_state.flags.erase(&"has_map")
+
+
+## 휘파람은 장소를 지날수록 가까워진다(#168): 들판 < 숲 < 강가 < 철교, 대답은 늘 메아리보다 크다.
+func _check_echo_nearer() -> void:
+	var script: GDScript = load("res://scripts/game/phrase_game.gd")
+	var call: Node = load("res://scripts/game/whistle_call.gd").new()
+	var last: float = call.volume_db
+	call.free()
+	var ok := true
+	var seen: Array = []
+	for id in [&"field", &"forest", &"riverside", &"bridge"]:
+		var g: Node = script.new()
+		g.phrase_id = id
+		ok = ok and g.echo_db() > last and g.answer_db() > g.echo_db()
+		last = g.echo_db()
+		seen.append(last)
+		g.free()
+	_check(ok, "휘파람: 집 대문 → 들판 → 숲 → 강가 → 철교로 갈수록 크게 들린다 %s" % [seen])
+
+
+## 할아버지 그림(#168): 발이 원점, 카메라를 들면 그림이 바뀐다.
+func _check_grandpa_art() -> void:
+	var g: Node2D = load("res://scenes/characters/grandpa.tscn").instantiate()
+	g.appears_on_flag = &""
+	_main.current_place().add_child(g)
+	var stand: Sprite2D = g.get_node("Visual/Stand")
+	var cam: Sprite2D = g.get_node("Visual/Camera")
+	var h: float = stand.texture.get_height() * absf(stand.scale.y) if stand.texture else 0.0
+	_check(absf(h - 446.0) < 1.0 and cam.texture != null and stand.visible and not cam.visible, "할아버지: 그림이 게임 키로 선다(%.0f px)" % h)
+	g.raise_camera()
+	_check(cam.visible and not stand.visible, "할아버지: 카메라를 들면 카메라 든 그림만 보인다")
+	g.set_pose(&"sit")
+	g.face(1)
+	var sit: Sprite2D = g.get_node("Visual/Sit")
+	_check(sit.visible and sit.texture != null and not cam.visible and sit.scale.x > 0.0, "할아버지: 배 위에서는 앉아 앞(오른쪽)을 본다")
+	g.free()
 
 
 ## 0-1 오프닝(OpeningScene): "처음부터"일 때만 컷신 0이 나오고 그동안 하윤이 멈춘다. 끝나면 일어나 걸을 수 있다.
@@ -1430,8 +1526,22 @@ func _check_hayun_rig() -> void:
 	_check(rig.walk_amount() > 0.9 and seen.size() >= 3, "하윤 컷아웃: 걸으면 다리가 흔들린다 (%d가지 각도)" % seen.size())
 	var a: Dictionary = rig.joint_angles()
 	_check(signf(a["hip"]) == -signf(a["far_hip"]) or is_zero_approx(a["hip"]), "하윤 컷아웃: 두 다리가 반대로 움직인다")
+	# 관성(#161): 멈춘 직후 몸은 앞으로 쏠리고 꽁지머리는 앞으로 넘어온다
+	await _wait(0.1)
+	var sec: Dictionary = rig.secondary_angles()
+	_check(float(sec.get("torso", 0.0)) > 0.5 and float(sec.get("ponytail", 0.0)) < -1.0,
+			"하윤 관성: 멈추면 몸이 앞으로 쏠리고 꽁지머리가 앞으로 넘어온다 (몸 %.1f도, 머리카락 %.1f도)" % [sec.get("torso", 0.0), sec.get("ponytail", 0.0)])
 	await _wait(0.8)
 	_check(rig.walk_amount() < 0.05 and absf(leg.rotation) < 0.01, "하윤 컷아웃: 멈추면 다시 선다")
+	# 돌아서기(#161): 가장 얇을 때도 폭이 남는다(종이 인형처럼 세로 줄이 되지 않게)
+	var vis: Node2D = _player.get_node("Visual")
+	var thinnest := 1.0
+	Input.action_press(&"move_left")
+	for i in 20:
+		await process_frame
+		thinnest = minf(thinnest, absf(vis.scale.x))
+	Input.action_release(&"move_left")
+	_check(thinnest >= 0.55 and vis.scale.x < 0.0, "하윤 돌아서기: 가장 얇을 때도 폭이 남고 뒤집힌다 (%.2f)" % thinnest)
 	await _hold(&"move_left", 0.96)
 	await _wait(0.5)
 	# 자세(#98): 쪼그려 앉으면 관절이 접히고 몸이 내려가며(그림은 찌그러지지 않는다), 일어서면 돌아온다.
@@ -1502,12 +1612,19 @@ func _check_dog_rig() -> void:
 ## 화면 다듬기(#90): 카메라가 걷는 쪽을 앞서 보고, 장소마다 떠다니는 알갱이, 가장자리 비네트.
 func _check_screen_polish() -> void:
 	var camera: Camera2D = _player.get_node("Camera")
+	var back_to := _player.global_position
+	# 장소 왼쪽 끝에서는 앞서 보기가 장소 밖을 비추지 않는다(#167)
+	_player.global_position = Vector2(600.0, back_to.y)
+	await _hold(&"move_left", 0.8)
+	_check(camera.get_screen_center_position().x >= 959.0, "카메라: 장소 끝에서는 밖을 비추지 않는다 (%.0f)" % camera.get_screen_center_position().x)
+	_player.global_position = Vector2(2000.0, back_to.y)
 	await _hold(&"move_right", 1.2)
 	_check(camera.offset.x > 40.0, "카메라: 오른쪽으로 걸으면 오른쪽을 앞서 본다 (%.0f)" % camera.offset.x)
 	await _hold(&"move_left", 1.6)
 	_check(camera.offset.x < -40.0, "카메라: 돌아서 걸으면 반대쪽을 앞서 본다 (%.0f)" % camera.offset.x)
 	await _wait(5.0)
 	_check(absf(camera.offset.x) < 25.0, "카메라: 멈추면 천천히 가운데로 돌아온다 (%.0f)" % camera.offset.x)
+	_player.global_position = back_to
 	var dust: CPUParticles2D = camera.get_node("Dust")
 	_check(dust.emitting and dust.place_id == &"house", "알갱이: 집 안에서는 햇빛 속 먼지가 떠다닌다")
 	dust.set_place(&"forest")
