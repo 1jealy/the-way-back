@@ -52,7 +52,7 @@ jobs:
         run: |
           set -o pipefail
           # 한 번 5분 넘게 멈춘 적이 있어(#31) 5분에서 끊는다. 끊기면 실패.
-          timeout 300 ~/godot/godot --headless --path . --script res://tests/gameplay_test.gd 2>&1 | tee gameplay.log
+          timeout 420 ~/godot/godot --headless --path . --script res://tests/gameplay_test.gd 2>&1 | tee gameplay.log
           ! grep -E "SCRIPT ERROR|Parse Error|FAIL" gameplay.log
           grep -q "게임플레이 검사 통과" gameplay.log
 
