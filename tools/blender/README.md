@@ -22,3 +22,10 @@ godot --headless --path . --import && godot --headless --path . --script res://t
 - 물건 자리를 옮기면 장소 씬의 조사 대상·`Fx_*` 자리도 같이 고친다.
 - 새 장소를 만들면 `tools/placeholder_art.py`의 `BLENDER`에 층 이름을 적는다(옛 도구가 덮어쓰지 않게). `scripts/fx/character_light.gd`에 인물 색도 넣는다.
 - 난수 씨앗이 고정이라 같은 코드는 같은 모양이 나온다(렌더 잡음 때문에 PNG가 한 글자까지 같지는 않다).
+
+## 덧붙임
+
+- `JOBS`의 `parts`는 `(빛 이름, x0, x1)`이다. 이웃 조각은 24px 겹쳐 렌더해 서서히 섞으므로 빛이 달라도 이음매가 없다.
+- `mask`에 재질 이름을 적으면 `finish(layer, img, P, s, mask)`에 그 재질이 보이는 곳(물 등)이 0~1로 온다. 물 위에만 빛길(`P.streaks`)을 놓을 때 쓴다.
+- `sprite=(이름, y0, y1)`이 있는 작업은 장소 층이 아니라 물건 그림 하나로 `prop/`에 저장한다.
+- 같은 풀·나무를 많이 놓을 때는 `kit.mesh()`·`tree_mesh()`로 한 번 만들고 `place_tree()`로 놓는다(메모리).

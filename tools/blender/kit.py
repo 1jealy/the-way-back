@@ -40,8 +40,8 @@ def lin(r, g, b):
     return (f(r), f(g), f(b), 1)
 
 
-def mat(name, c1, c2, scale=3.0, stretch=(1, 1, 1), rough=.85, bump=0.0, metal=0.0, emit=None, line=1.0, vary=.2, patch=None):
-    """잡음으로 두 색을 섞는 재질. vary = 조각마다 다른 밝기, patch = (색, 크기, 문턱) 얼룩(이끼·벗겨짐)."""
+def mat(name, c1, c2, scale=3.0, stretch=(1, 1, 1), rough=.85, bump=0.0, metal=0.0, emit=None, line=1.0, vary=.2, patch=None, thin=0.0):
+    """잡음으로 두 색을 섞는 재질. vary = 조각마다 다른 밝기, patch = (색, 크기, 문턱) 얼룩(이끼·벗겨짐), thin = 뒤에서 온 빛이 비쳐 드는 정도(잎)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -76,6 +76,11 @@ def mat(name, c1, c2, scale=3.0, stretch=(1, 1, 1), rough=.85, bump=0.0, metal=0
         link(n.outputs[0], bp.inputs['Height']); link(bp.outputs[0], b.inputs['Normal'])
     if emit:
         b.inputs['Emission Color'].default_value = lin(*emit[0]); b.inputs['Emission Strength'].default_value = emit[1]
+    if thin:
+        tr, ms = new('ShaderNodeBsdfTranslucent'), new('ShaderNodeMixShader')
+        end = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
+        link(out, tr.inputs['Color']); ms.inputs[0].default_value = thin
+        link(b.outputs[0], ms.inputs[1]); link(tr.outputs[0], ms.inputs[2]); link(ms.outputs[0], end.inputs[0])
     MATS[name] = m
     LINE[name] = line
     m.pass_index = len(MATS)
@@ -285,6 +290,16 @@ def ivy(x, y, h, n, sp, m='leaf', stem='bark'):
         leaf(m, (q[0] + R.gauss(0, sp), y - .09 - R.random() * .1, max(.03, q[2] + R.gauss(0, .2))), R.uniform(.07, .13), (0, -1, .35))
 
 
+def mesh(name, draw, seed=1):
+    """draw()가 그린 것을 메시 자료로 만든다(place_tree로 여러 번 놓는다 — 메모리를 아낀다)."""
+    keep, state = dict(_buf), R.getstate()
+    _buf.clear(); R.seed(seed)
+    draw()
+    parts = _take(name)
+    _buf.clear(); _buf.update(keep); R.setstate(state)
+    return parts
+
+
 def tree_mesh(name, height, lobes, leaves, leaf_size, m_leaf=('leaf', 'leaf2'), trunk=.09, spread=1.0, seed=1):
     """잎 뭉치 나무 하나를 메시 자료로 만든다(place_tree로 여러 번 심는다). lobes = (x, y, z, r) 비율 목록."""
     keep, state = dict(_buf), R.getstate()
@@ -437,6 +452,8 @@ def flush():
         n += len(q.v)
         me = bpy.data.meshes.new(m)
         me.from_pydata(q.v, [], q.f); me.update(); me.materials.append(MATS[m])
+        if not bev:                          # 둥근 것은 매끈하게, 모난 것은 그대로(모따기한 조각은 건드리지 않는다)
+            me.shade_smooth(); me.set_sharp_from_angle(angle=math.radians(50))
         o = bpy.data.objects.new(m, me)
         sc.collection.objects.link(o)
         bpy.context.view_layer.objects.active = o

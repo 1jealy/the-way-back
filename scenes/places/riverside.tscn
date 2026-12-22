@@ -9,7 +9,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/fx_riverside_clouds.png" id="4_u7gyp"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_ground.png" id="5_862vo"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_hills.png" id="5_aruyk"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_props.png" id="6_sws2n"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_front_01.png" id="7_5vltc"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_near.png" id="7_w1di5"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/riverside/bg_riverside_front_02.png" id="8_q62ua"]
@@ -21,14 +20,13 @@
 [ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="11_ev1qu"]
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="12_sws2n"]
 [ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="17_iokv5"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="164_rings"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
+[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
 [ext_resource type="Script" path="res://scripts/game/memory_scene.gd" id="mem_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
 [ext_resource type="Script" path="res://scripts/game/water_reflection.gd" id="reflection_script"]
 [ext_resource type="Script" path="res://scripts/game/stone_skip.gd" id="skip_script"]
-[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
-[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
-[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
-[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="164_rings"]
 
 [node name="Riverside" unique_id=22785897 instance=ExtResource("1_tpl")]
 place_id = &"riverside"
@@ -81,7 +79,7 @@ y = 606.0
 bob = 4.0
 
 [node name="Fx_MillSmoke" type="Node2D" parent="Layers/Mid" index="2" unique_id=406276757]
-position = Vector2(3431, 458)
+position = Vector2(3431, 412)
 script = ExtResource("10_emwwu")
 rate = 1.1
 rise = 16.0
@@ -92,8 +90,8 @@ color = Color(0.74, 0.74, 0.86, 0.32)
 
 [node name="Fx_MillWindows" type="Node2D" parent="Layers/Mid" index="3" unique_id=327812702]
 script = ExtResource("11_ev1qu")
-area = Rect2(3330, 584, 120, 0)
-count = 3
+area = Rect2(3330, 584, 0, 0)
+count = 1
 color = Color(1, 0.72, 0.4, 0.38)
 mode = "glow"
 size = Vector2(26, 34)
@@ -104,7 +102,7 @@ seed = 11
 
 [node name="Fx_MillLamp" type="Node2D" parent="Layers/Mid" index="4" unique_id=1319531474]
 script = ExtResource("11_ev1qu")
-area = Rect2(3421, 616, 0, 0)
+area = Rect2(3421, 570, 0, 0)
 count = 1
 color = Color(1, 0.78, 0.45, 0.5)
 mode = "glow"
@@ -146,6 +144,30 @@ size = Vector2(8, 22)
 period = Vector2(0.9, 2)
 seed = 15
 
+[node name="Fx_MillWindow2" type="Node2D" parent="Layers/Mid" index="8" unique_id=2006871492]
+script = ExtResource("11_ev1qu")
+area = Rect2(3366, 584, 0, 0)
+count = 1
+color = Color(1, 0.72, 0.4, 0.38)
+mode = "glow"
+size = Vector2(26, 34)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.55
+seed = 12
+
+[node name="Fx_MillWindow3" type="Node2D" parent="Layers/Mid" index="9" unique_id=1846304065]
+script = ExtResource("11_ev1qu")
+area = Rect2(3450, 584, 0, 0)
+count = 1
+color = Color(1, 0.72, 0.4, 0.38)
+mode = "glow"
+size = Vector2(26, 34)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.55
+seed = 13
+
 [node name="Art" type="Node2D" parent="Layers/Near" index="0" unique_id=1896047783]
 
 [node name="bg_riverside_near" type="Sprite2D" parent="Layers/Near/Art" index="0" unique_id=711602983]
@@ -180,14 +202,33 @@ period = Vector2(1, 2.8)
 duty = 0.4
 seed = 18
 
-[node name="Art" type="Node2D" parent="Layers/Props" index="0" unique_id=1230112573]
+[node name="Fx_RipplesWest" type="Node2D" parent="Layers/Ground" index="3" unique_id=522939934]
+script = ExtResource("164_rings")
+area = Rect2(120, 905, 1360, 150)
+interval = Vector2(1.6, 3.6)
+color = Color(0.82, 0.86, 1, 0.42)
+max_radius = 44.0
+flatten = 0.24
+seed = 71
 
-[node name="bg_riverside_props" type="Sprite2D" parent="Layers/Props/Art" index="0" unique_id=158951649]
-texture = ExtResource("6_sws2n")
-centered = false
+[node name="Fx_RipplesEast" type="Node2D" parent="Layers/Ground" index="4" unique_id=1292471481]
+script = ExtResource("164_rings")
+area = Rect2(2640, 905, 3880, 150)
+interval = Vector2(1, 2.4)
+color = Color(0.82, 0.86, 1, 0.42)
+flatten = 0.24
+fish = 0.18
+seed = 72
 
-[node name="Fx_Fireflies" type="Node2D" parent="Layers/Props" index="1" unique_id=693836890]
-scatter_radius = 150.0
+[node name="Fx_StepRings" type="Node2D" parent="Layers/Ground" index="5" unique_id=1623717617]
+script = ExtResource("164_rings")
+area = Rect2(1660, 812, 1, 1)
+interval = Vector2(9999, 9999)
+color = Color(0.92, 0.95, 1, 0.55)
+max_radius = 38.0
+step_range = Vector2(1660, 2420)
+
+[node name="Fx_Fireflies" type="Node2D" parent="Layers/Props" index="0" unique_id=693836890]
 script = ExtResource("11_ev1qu")
 area = Rect2(0, 600, 7680, 190)
 count = 60
@@ -197,6 +238,68 @@ period = Vector2(2.2, 5)
 duty = 0.5
 wander = 22.0
 seed = 16
+
+[node name="Fx_Dragonflies" type="Node2D" parent="Layers/Props" index="1" unique_id=1349249700]
+script = ExtResource("fx_flitters")
+area = Rect2(2700, 640, 700, 120)
+count = 2
+kind = "dragonfly"
+color = Color(0.4, 0.6, 0.82, 1)
+size = 8.0
+speed = 44.0
+seed = 73
+
+[node name="Fx_Dragonflies2" type="Node2D" parent="Layers/Props" index="2" unique_id=1872520173]
+script = ExtResource("fx_flitters")
+area = Rect2(4900, 630, 1000, 130)
+count = 2
+kind = "dragonfly"
+color = Color(0.46, 0.66, 0.7, 1)
+size = 8.0
+speed = 44.0
+seed = 74
+
+[node name="Fx_Lantern" type="Node2D" parent="Layers/Props" index="3" unique_id=1290395412]
+position = Vector2(7012, 604)
+script = ExtResource("fx_swing")
+amp = 4.0
+period = 2.4
+gust = 0.6
+seed = 75
+
+[node name="Chain" type="Line2D" parent="Layers/Props/Fx_Lantern" index="0" unique_id=641532208]
+points = PackedVector2Array(0, 0, 0, 20)
+width = 2.0
+default_color = Color(0.25, 0.22, 0.28, 1)
+
+[node name="Frame" type="Polygon2D" parent="Layers/Props/Fx_Lantern" index="1" unique_id=18515832]
+color = Color(0.17, 0.15, 0.2, 1)
+polygon = PackedVector2Array(-6, 18, 6, 18, 11, 24, 10, 46, -10, 46, -11, 24)
+
+[node name="Glass" type="Polygon2D" parent="Layers/Props/Fx_Lantern" index="2" unique_id=91715417]
+color = Color(1, 0.82, 0.52, 1)
+polygon = PackedVector2Array(-7, 26, 7, 26, 7, 42, -7, 42)
+
+[node name="Glow" type="Node2D" parent="Layers/Props/Fx_Lantern" index="3" unique_id=1112863715]
+script = ExtResource("11_ev1qu")
+area = Rect2(0, 34, 0, 0)
+count = 1
+color = Color(1, 0.78, 0.48, 0.45)
+mode = "glow"
+size = Vector2(56, 56)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 76
+
+[node name="Fx_Moths" type="Node2D" parent="Layers/Props" index="4" unique_id=551536162]
+script = ExtResource("fx_flitters")
+area = Rect2(6962, 580, 100, 90)
+kind = "moth"
+color = Color(1, 0.93, 0.8, 1)
+size = 4.0
+speed = 44.0
+seed = 77
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=60158465]
 
@@ -298,97 +401,3 @@ target_offset = Vector2(260, 0)
 grants_flag = &"item_flat_stone"
 lines = PackedStringArray()
 optional = true
-
-[node name="Fx_RipplesWest" type="Node2D" parent="Layers/Ground"]
-script = ExtResource("fx_rings")
-area = Rect2(120, 905, 1360, 150)
-interval = Vector2(1.6, 3.6)
-color = Color(0.82, 0.86, 1, 0.42)
-max_radius = 44.0
-flatten = 0.24
-fish = 0.15
-seed = 71
-
-[node name="Fx_RipplesEast" type="Node2D" parent="Layers/Ground"]
-script = ExtResource("fx_rings")
-area = Rect2(2640, 905, 3880, 150)
-interval = Vector2(1.0, 2.4)
-color = Color(0.82, 0.86, 1, 0.42)
-max_radius = 46.0
-flatten = 0.24
-fish = 0.18
-seed = 72
-
-[node name="Fx_Dragonflies" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(2700, 640, 700, 120)
-count = 2
-kind = "dragonfly"
-color = Color(0.4, 0.6, 0.82, 1)
-size = 8.0
-speed = 44.0
-seed = 73
-
-[node name="Fx_Dragonflies2" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(4900, 630, 1000, 130)
-count = 2
-kind = "dragonfly"
-color = Color(0.46, 0.66, 0.7, 1)
-size = 8.0
-speed = 44.0
-seed = 74
-
-[node name="Fx_Lantern" type="Node2D" parent="Layers/Props"]
-excite_radius = 120.0
-position = Vector2(7012, 604)
-script = ExtResource("fx_swing")
-amp = 4.0
-period = 2.4
-lean = -2.0
-gust = 0.6
-seed = 75
-
-[node name="Chain" type="Line2D" parent="Layers/Props/Fx_Lantern"]
-points = PackedVector2Array(0, 0, 0, 20)
-width = 2.0
-default_color = Color(0.25, 0.22, 0.28, 1)
-
-[node name="Frame" type="Polygon2D" parent="Layers/Props/Fx_Lantern"]
-color = Color(0.17, 0.15, 0.2, 1)
-polygon = PackedVector2Array(-6, 18, 6, 18, 11, 24, 10, 46, -10, 46, -11, 24)
-
-[node name="Glass" type="Polygon2D" parent="Layers/Props/Fx_Lantern"]
-color = Color(1, 0.82, 0.52, 1)
-polygon = PackedVector2Array(-7, 26, 7, 26, 7, 42, -7, 42)
-
-[node name="Glow" type="Node2D" parent="Layers/Props/Fx_Lantern"]
-script = ExtResource("11_ev1qu")
-area = Rect2(0, 34, 0, 0)
-count = 1
-color = Color(1, 0.78, 0.48, 0.45)
-mode = "glow"
-size = Vector2(56, 56)
-period = Vector2(1, 1)
-duty = 1.0
-flicker = 0.5
-seed = 76
-
-[node name="Fx_Moths" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(6962, 580, 100, 90)
-count = 3
-kind = "moth"
-color = Color(1, 0.93, 0.8, 1)
-size = 4.0
-speed = 44.0
-seed = 77
-
-[node name="Fx_StepRings" type="Node2D" parent="Layers/Ground"]
-script = ExtResource("164_rings")
-area = Rect2(1660, 812.0, 1, 1)
-interval = Vector2(9999, 9999)
-color = Color(0.92, 0.95, 1, 0.55)
-max_radius = 38.0
-step_range = Vector2(1660, 2420)
-step_y = 812.0

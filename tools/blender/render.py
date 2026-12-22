@@ -87,6 +87,12 @@ def main():
     for layer in a.layers or place.JOBS:
         job, t = place.JOBS[layer], time.time()
         img, n = render_layer(place, layer, job, a.scale, a.samples, a.span)
+        if 'sprite' in job:                     # 장소 층이 아니라 물건 그림 하나(prop/)
+            name, y0, y1 = job['sprite']
+            to = out if a.out else out.parent / 'prop'
+            paint.save(img[round(y0 * a.scale):round(y1 * a.scale)], str(to / f'{name}.png'))
+            print(f'{name}: 꼭짓점 {n}, {time.time() - t:.0f}초', flush=True)
+            continue
         tiles = job.get('tiles', 1)
         w = img.shape[1] // tiles
         for i in range(tiles):

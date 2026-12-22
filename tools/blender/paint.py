@@ -106,6 +106,14 @@ def mist(img, color, density, seed=1, cell=(420, 70), rough=.7, under=False, sca
     return np.dstack([rgb, oa]).astype(np.float32)
 
 
+def streaks(img, color, density, seed=1, cell=(170, 6), scale=1.0):
+    """물비늘: 가로로 긴 밝은 결. density(x, y) → 0~1. 그림이 있는 곳에만 묻는다."""
+    h, w = img.shape[:2]
+    x, y = grid(img, scale)
+    n = _noise(h, w, seed, (cell[0] * scale, max(2.0, cell[1] * scale)))
+    return tint(img, color, np.clip((n - .53) * 7, 0, 1) * density(x, y))
+
+
 def tint(img, color, k):
     """그림이 있는 곳만 색에 묻는다. k = 0~1 배열."""
     out = img.copy()

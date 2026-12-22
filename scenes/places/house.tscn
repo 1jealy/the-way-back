@@ -7,31 +7,29 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/bg_house_mid.png" id="4_idm51"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/bg_house_hills.png" id="5_mg76m"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/bg_house_ground.png" id="5_mxv64"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/house/bg_house_props.png" id="6_bdaxg"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/bg_house_front.png" id="7_i8y7p"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/bg_house_near.png" id="7_mw18l"]
 [ext_resource type="Script" path="res://scripts/game/interactable.gd" id="8_sauk6"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/amb_house.ogg" id="9_idm51"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/pos_house_radio.ogg" id="10_mxv64"]
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="11_bdaxg"]
-[ext_resource type="Script" path="res://scripts/game/keepsake.gd" id="keepsake_script"]
+[ext_resource type="Script" path="res://scripts/fx/ground_birds.gd" id="164_birds"]
+[ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
+[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="fx_birds"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/house/fx_house_clouds.png" id="fx_clouds_tex"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
+[ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="fx_smoke"]
+[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_twinkles"]
 [ext_resource type="Script" path="res://scripts/game/opening.gd" id="opening_script"]
 [ext_resource type="Script" path="res://scripts/game/funeral_portraits.gd" id="portraits_script"]
 [ext_resource type="Script" path="res://scripts/game/shake_drop.gd" id="shake_script"]
-[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
-[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="fx_birds"]
-[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_twinkles"]
-[ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="fx_smoke"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/house/fx_house_clouds.png" id="fx_clouds_tex"]
-[ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
-[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
-[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_pendulum.png" id="tex_pendulum"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_shirt.png" id="tex_shirt"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_towel.png" id="tex_towel"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_socks.png" id="tex_socks"]
-[ext_resource type="Script" path="res://scripts/fx/ground_birds.gd" id="164_birds"]
-[ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_towel.png" id="tex_towel"]
 
 [node name="House" unique_id=721323629 instance=ExtResource("1_tpl")]
 place_id = &"house"
@@ -49,6 +47,18 @@ footstep_changes = {
 [node name="bg_house_sky" type="Sprite2D" parent="Layers/Sky/Art" index="0" unique_id=643596921]
 texture = ExtResource("2_tpxrr")
 centered = false
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" index="1" unique_id=918248759]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_clouds_tex")
+speed = -9.0
+
+[node name="Fx_Birds" type="Node2D" parent="Layers/Sky" index="2" unique_id=772052258]
+script = ExtResource("fx_birds")
+interval = Vector2(10, 22)
+y_range = Vector2(120, 360)
+color = Color(0.32, 0.24, 0.24, 0.7)
+first_delay = 4.0
 
 [node name="Art" type="Node2D" parent="Layers/Horizon" index="0" unique_id=488628234]
 
@@ -74,6 +84,15 @@ centered = false
 texture = ExtResource("4_idm51")
 centered = false
 
+[node name="Fx_Smoke" type="Node2D" parent="Layers/Mid" index="1" unique_id=119170966]
+position = Vector2(3867, 452)
+script = ExtResource("fx_smoke")
+rate = 2.2
+rise = 22.0
+drift = -12.0
+size = Vector2(14, 80)
+color = Color(0.96, 0.94, 0.92, 0.3)
+
 [node name="Art" type="Node2D" parent="Layers/Near" index="0" unique_id=228136315]
 
 [node name="bg_house_near" type="Sprite2D" parent="Layers/Near/Art" index="0" unique_id=812034308]
@@ -86,11 +105,134 @@ centered = false
 texture = ExtResource("5_mxv64")
 centered = false
 
-[node name="Art" type="Node2D" parent="Layers/Props" index="0" unique_id=510371285]
+[node name="Fx_Embers" type="Node2D" parent="Layers/Props" index="0" unique_id=148091057]
+script = ExtResource("fx_twinkles")
+area = Rect2(1290, 770, 100, 12)
+count = 3
+color = Color(1, 0.5, 0.22, 0.3)
+mode = "glow"
+size = Vector2(46, 72)
+period = Vector2(2.4, 4.2)
+duty = 1.0
+flicker = 0.8
 
-[node name="bg_house_props" type="Sprite2D" parent="Layers/Props/Art" index="0" unique_id=1153198397]
-texture = ExtResource("6_bdaxg")
+[node name="Fx_CandleL" type="Node2D" parent="Layers/Props" index="1" unique_id=1386111002]
+script = ExtResource("fx_twinkles")
+area = Rect2(1190, 526, 0, 0)
+count = 1
+color = Color(1, 0.78, 0.45, 0.4)
+mode = "glow"
+size = Vector2(26, 26)
+duty = 1.0
+flicker = 0.6
+seed = 2
+
+[node name="Fx_CandleR" type="Node2D" parent="Layers/Props" index="2" unique_id=816403746]
+script = ExtResource("fx_twinkles")
+area = Rect2(1490, 526, 0, 0)
+count = 1
+color = Color(1, 0.78, 0.45, 0.4)
+mode = "glow"
+size = Vector2(26, 26)
+duty = 1.0
+flicker = 0.6
+seed = 5
+
+[node name="Fx_Pendulum" type="Node2D" parent="Layers/Props" index="3" unique_id=1624488503]
+position = Vector2(3830, 514)
+script = ExtResource("fx_swing")
+amp = 7.0
+period = 2.0
+lean = 0.0
+gust = 0.0
+
+[node name="Sprite" type="Sprite2D" parent="Layers/Props/Fx_Pendulum" index="0" unique_id=932798272]
+position = Vector2(-20, -2)
+texture = ExtResource("tex_pendulum")
 centered = false
+
+[node name="Fx_LampMoth" type="Node2D" parent="Layers/Props" index="4" unique_id=168167725]
+script = ExtResource("fx_flitters")
+area = Rect2(2180, 330, 160, 90)
+count = 1
+kind = "moth"
+color = Color(0.98, 0.94, 0.84, 1)
+size = 5.0
+speed = 30.0
+seed = 21
+
+[node name="Fx_Laundry1" type="Node2D" parent="Layers/Props" index="5" unique_id=1967976884]
+position = Vector2(4824, 227)
+script = ExtResource("fx_swing")
+amp = 4.0
+period = 2.4
+lean = -3.0
+gust = 0.7
+seed = 31
+
+[node name="Sprite" type="Sprite2D" parent="Layers/Props/Fx_Laundry1" index="0" unique_id=543138867]
+position = Vector2(-35, -2)
+texture = ExtResource("tex_shirt")
+centered = false
+
+[node name="Fx_Laundry2" type="Node2D" parent="Layers/Props" index="6" unique_id=1629421440]
+position = Vector2(4888, 211)
+script = ExtResource("fx_swing")
+amp = 5.0
+period = 2.0
+lean = -3.5
+gust = 0.7
+seed = 32
+
+[node name="Sprite" type="Sprite2D" parent="Layers/Props/Fx_Laundry2" index="0" unique_id=909481472]
+position = Vector2(-28, -2)
+texture = ExtResource("tex_towel")
+centered = false
+
+[node name="Fx_Laundry3" type="Node2D" parent="Layers/Props" index="7" unique_id=620944134]
+position = Vector2(4942, 188)
+script = ExtResource("fx_swing")
+amp = 7.0
+period = 1.6
+lean = -4.0
+gust = 0.8
+seed = 33
+
+[node name="Sprite" type="Sprite2D" parent="Layers/Props/Fx_Laundry3" index="0" unique_id=1072916919]
+position = Vector2(-22, -2)
+texture = ExtResource("tex_socks")
+centered = false
+
+[node name="Fx_AppleLeaves" type="Node2D" parent="Layers/Props" index="8" unique_id=1773298412]
+script = ExtResource("fx_leaves")
+area = Rect2(4860, 250, 440, 170)
+ground_y = 802.0
+rate = 0.45
+colors = Array[Color]([Color(0.86, 0.66, 0.24, 1), Color(0.78, 0.42, 0.18, 1), Color(0.62, 0.62, 0.26, 1), Color(0.8, 0.28, 0.2, 1)])
+size = Vector2(6, 10)
+fall = 30.0
+wind = -12.0
+seed = 41
+
+[node name="Fx_Butterflies" type="Node2D" parent="Layers/Props" index="9" unique_id=2072292596]
+script = ExtResource("fx_flitters")
+area = Rect2(4790, 610, 470, 160)
+count = 2
+color = Color(1, 0.86, 0.4, 1)
+size = 8.0
+speed = 34.0
+seed = 51
+
+[node name="Fx_YardSparrows" type="Node2D" parent="Layers/Props" index="10" unique_id=502019614]
+script = ExtResource("164_birds")
+area = Rect2(4420, 0, 240, 0)
+count = 3
+seed = 31
+
+[node name="Fx_YardKick" type="Node2D" parent="Layers/Props" index="11" unique_id=2137943643]
+script = ExtResource("164_kick")
+x_range = Vector2(4300, 5300)
+seed = 33
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=1803970321]
 
@@ -175,159 +317,3 @@ script = ExtResource("opening_script")
 [node name="Portraits_1-2" type="Node2D" parent="." index="12" unique_id=1776216442]
 position = Vector2(1340, 810)
 script = ExtResource("portraits_script")
-
-[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky"]
-script = ExtResource("fx_drift")
-texture = ExtResource("fx_clouds_tex")
-speed = -9.0
-
-[node name="Fx_Birds" type="Node2D" parent="Layers/Sky"]
-script = ExtResource("fx_birds")
-interval = Vector2(10, 22)
-y_range = Vector2(120, 360)
-color = Color(0.32, 0.24, 0.24, 0.7)
-first_delay = 4.0
-
-[node name="Fx_Smoke" type="Node2D" parent="Layers/Mid"]
-position = Vector2(3867, 452)
-script = ExtResource("fx_smoke")
-rate = 2.2
-rise = 22.0
-drift = -12.0
-life = 7.0
-size = Vector2(14, 80)
-color = Color(0.96, 0.94, 0.92, 0.3)
-
-[node name="Fx_Embers" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_twinkles")
-area = Rect2(1290, 770, 100, 12)
-count = 3
-color = Color(1, 0.5, 0.22, 0.3)
-mode = "glow"
-size = Vector2(46, 72)
-period = Vector2(2.4, 4.2)
-duty = 1.0
-flicker = 0.8
-
-[node name="Fx_CandleL" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_twinkles")
-area = Rect2(1190, 526, 0, 0)
-count = 1
-color = Color(1, 0.78, 0.45, 0.4)
-mode = "glow"
-size = Vector2(26, 26)
-duty = 1.0
-flicker = 0.6
-seed = 2
-
-[node name="Fx_CandleR" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_twinkles")
-area = Rect2(1490, 526, 0, 0)
-count = 1
-color = Color(1, 0.78, 0.45, 0.4)
-mode = "glow"
-size = Vector2(26, 26)
-duty = 1.0
-flicker = 0.6
-seed = 5
-
-[node name="Fx_Pendulum" type="Node2D" parent="Layers/Props"]
-position = Vector2(3830, 514)
-script = ExtResource("fx_swing")
-amp = 7.0
-period = 2.0
-lean = 0.0
-gust = 0.0
-
-[node name="Sprite" type="Sprite2D" parent="Layers/Props/Fx_Pendulum"]
-position = Vector2(-20, -2)
-texture = ExtResource("tex_pendulum")
-centered = false
-
-[node name="Fx_LampMoth" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(2180, 330, 160, 90)
-count = 1
-kind = "moth"
-color = Color(0.98, 0.94, 0.84, 1)
-size = 5.0
-speed = 30.0
-seed = 21
-
-[node name="Fx_Laundry1" type="Node2D" parent="Layers/Props"]
-excite_radius = 120.0
-position = Vector2(4824, 227)
-script = ExtResource("fx_swing")
-amp = 4.0
-period = 2.4
-lean = -3.0
-gust = 0.7
-seed = 31
-
-[node name="Sprite" type="Sprite2D" parent="Layers/Props/Fx_Laundry1"]
-position = Vector2(-35, -2)
-texture = ExtResource("tex_shirt")
-centered = false
-
-[node name="Fx_Laundry2" type="Node2D" parent="Layers/Props"]
-excite_radius = 120.0
-position = Vector2(4888, 211)
-script = ExtResource("fx_swing")
-amp = 5.0
-period = 2.0
-lean = -3.5
-gust = 0.7
-seed = 32
-
-[node name="Sprite" type="Sprite2D" parent="Layers/Props/Fx_Laundry2"]
-position = Vector2(-28, -2)
-texture = ExtResource("tex_towel")
-centered = false
-
-[node name="Fx_Laundry3" type="Node2D" parent="Layers/Props"]
-excite_radius = 120.0
-position = Vector2(4942, 188)
-script = ExtResource("fx_swing")
-amp = 7.0
-period = 1.6
-lean = -4.0
-gust = 0.8
-seed = 33
-
-[node name="Sprite" type="Sprite2D" parent="Layers/Props/Fx_Laundry3"]
-position = Vector2(-22, -2)
-texture = ExtResource("tex_socks")
-centered = false
-
-[node name="Fx_AppleLeaves" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_leaves")
-area = Rect2(4860, 250, 440, 170)
-ground_y = 802.0
-rate = 0.45
-colors = Array[Color]([Color(0.86, 0.66, 0.24, 1), Color(0.78, 0.42, 0.18, 1), Color(0.62, 0.62, 0.26, 1), Color(0.8, 0.28, 0.2, 1)])
-size = Vector2(6, 10)
-fall = 30.0
-wind = -12.0
-seed = 41
-
-[node name="Fx_Butterflies" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(4790, 610, 470, 160)
-count = 2
-color = Color(1, 0.86, 0.4, 1)
-size = 8.0
-speed = 34.0
-seed = 51
-
-[node name="Fx_YardSparrows" type="Node2D" parent="Layers/Props"]
-script = ExtResource("164_birds")
-area = Rect2(4420, 0, 240, 0)
-count = 3
-color = Color(0.42, 0.32, 0.24, 1)
-belly = Color(0.78, 0.68, 0.52, 1)
-seed = 31
-
-[node name="Fx_YardKick" type="Node2D" parent="Layers/Props"]
-script = ExtResource("164_kick")
-x_range = Vector2(4300, 5300)
-seed = 33

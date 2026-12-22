@@ -7,7 +7,6 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_mid.png" id="4_r1owm"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_ground.png" id="5_4cyny"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_hills.png" id="5_61u6e"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_props.png" id="6_0tiiu"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_near.png" id="6_1ps8m"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/bg_ferry_front.png" id="7_34ljx"]
 [ext_resource type="Script" path="res://scripts/game/interactable.gd" id="8_qn10e"]
@@ -17,17 +16,17 @@
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="12_k8810"]
 [ext_resource type="Script" path="res://scripts/game/mist_reveal.gd" id="13_tlvh7"]
 [ext_resource type="Script" path="res://scripts/game/ferry_call.gd" id="ferry_call_script"]
-[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
-[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_tw"]
 [ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="fx_birds"]
-[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="fx_sway"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/fx_ferry_clouds.png" id="fx_tex_clouds"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/fx_ferry_mist.png" id="fx_tex_mist"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
 [ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flit"]
 [ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
+[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="fx_sway"]
 [ext_resource type="Script" path="res://scripts/fx/swing.gd" id="fx_swing"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/fx_ferry_clouds.png" id="fx_tex_clouds"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/fx_ferry_mist.png" id="fx_tex_mist"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/ferry/sprite_ferry_sign.png" id="fx_tex_sign"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_tw"]
 
 [node name="Ferry" unique_id=1705164281 instance=ExtResource("1_tpl")]
 place_id = &"ferry"
@@ -44,6 +43,18 @@ footstep_changes = {
 [node name="bg_ferry_sky" type="Sprite2D" parent="Layers/Sky/Art" index="0" unique_id=765231291]
 texture = ExtResource("2_0t58y")
 centered = false
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" index="1" unique_id=1102396848]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_clouds")
+speed = -9.0
+
+[node name="Fx_Birds" type="Node2D" parent="Layers/Sky" index="2" unique_id=797953733]
+script = ExtResource("fx_birds")
+interval = Vector2(12, 24)
+y_range = Vector2(160, 400)
+color = Color(0.38, 0.4, 0.48, 0.65)
+bird_size = 8.0
 
 [node name="Art" type="Node2D" parent="Layers/Horizon" index="0" unique_id=235896614]
 
@@ -69,6 +80,23 @@ centered = false
 texture = ExtResource("4_r1owm")
 centered = false
 
+[node name="Fx_Mist" type="Node2D" parent="Layers/Mid" index="1" unique_id=268222187]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_tex_mist")
+speed = -16.0
+bob = 4.0
+
+[node name="Fx_Glints" type="Node2D" parent="Layers/Mid" index="2" unique_id=2004718595]
+script = ExtResource("fx_tw")
+area = Rect2(1900, 690, 950, 360)
+count = 80
+color = Color(1, 0.97, 0.86, 0.9)
+mode = "streak"
+size = Vector2(10, 36)
+period = Vector2(1.2, 3.2)
+duty = 0.35
+seed = 11
+
 [node name="Art" type="Node2D" parent="Layers/Near" index="0" unique_id=2101950158]
 
 [node name="bg_ferry_near" type="Sprite2D" parent="Layers/Near/Art" index="0" unique_id=2027866647]
@@ -81,17 +109,176 @@ centered = false
 texture = ExtResource("5_4cyny")
 centered = false
 
-[node name="Art" type="Node2D" parent="Layers/Props" index="0" unique_id=1410514940]
+[node name="Fx_GlintsNear" type="Node2D" parent="Layers/Ground" index="1" unique_id=2144919849]
+script = ExtResource("fx_tw")
+area = Rect2(2850, 860, 900, 200)
+count = 46
+color = Color(1, 0.96, 0.84, 0.85)
+mode = "streak"
+size = Vector2(16, 48)
+period = Vector2(1.4, 3.4)
+duty = 0.3
+seed = 12
 
-[node name="bg_ferry_props" type="Sprite2D" parent="Layers/Props/Art" index="0" unique_id=1588150213]
-texture = ExtResource("6_0tiiu")
-centered = false
+[node name="Fx_Rings" type="Node2D" parent="Layers/Ground" index="2" unique_id=861133081]
+script = ExtResource("fx_rings")
+area = Rect2(1150, 880, 2650, 170)
+interval = Vector2(2.2, 5)
+color = Color(1, 1, 1, 0.38)
+max_radius = 40.0
+life = 2.6
+flatten = 0.24
+fish = 0.08
+seed = 65
+
+[node name="Fx_LampBoat" type="Node2D" parent="Layers/Props" index="0" unique_id=273852267]
+script = ExtResource("fx_tw")
+area = Rect2(1776, 664, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.5)
+mode = "glow"
+size = Vector2(46, 46)
+period = Vector2(2.6, 2.6)
+duty = 1.0
+flicker = 0.55
+seed = 21
+
+[node name="Fx_Lamp1" type="Node2D" parent="Layers/Props" index="1" unique_id=1148288151]
+script = ExtResource("fx_tw")
+area = Rect2(1380, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+period = Vector2(3, 3)
+duty = 1.0
+flicker = 0.45
+seed = 30
+
+[node name="Fx_Lamp2" type="Node2D" parent="Layers/Props" index="2" unique_id=926258714]
+script = ExtResource("fx_tw")
+area = Rect2(1800, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+period = Vector2(3, 3)
+duty = 1.0
+flicker = 0.45
+seed = 31
+
+[node name="Fx_Lamp3" type="Node2D" parent="Layers/Props" index="3" unique_id=1240672145]
+script = ExtResource("fx_tw")
+area = Rect2(2220, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+period = Vector2(3, 3)
+duty = 1.0
+flicker = 0.45
+seed = 32
+
+[node name="Fx_Lamp4" type="Node2D" parent="Layers/Props" index="4" unique_id=151372377]
+script = ExtResource("fx_tw")
+area = Rect2(2640, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+period = Vector2(3, 3)
+duty = 1.0
+flicker = 0.45
+seed = 33
+
+[node name="Fx_Lamp5" type="Node2D" parent="Layers/Props" index="5" unique_id=1531892685]
+script = ExtResource("fx_tw")
+area = Rect2(3060, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+period = Vector2(3, 3)
+duty = 1.0
+flicker = 0.45
+seed = 34
+
+[node name="Fx_Lamp6" type="Node2D" parent="Layers/Props" index="6" unique_id=116228255]
+script = ExtResource("fx_tw")
+area = Rect2(3480, 690, 0, 0)
+count = 1
+color = Color(1, 0.82, 0.5, 0.42)
+mode = "glow"
+size = Vector2(34, 34)
+period = Vector2(3, 3)
+duty = 1.0
+flicker = 0.45
+seed = 35
+
+[node name="Fx_Motes" type="Node2D" parent="Layers/Props" index="7" unique_id=1660336465]
+script = ExtResource("fx_tw")
+area = Rect2(0, 430, 1100, 360)
+count = 16
+color = Color(1, 0.98, 0.9, 0.75)
+period = Vector2(3, 6)
+duty = 0.7
+wander = 28.0
+seed = 41
+
+[node name="Fx_Butterflies" type="Node2D" parent="Layers/Props" index="8" unique_id=137665598]
+script = ExtResource("fx_flit")
+area = Rect2(60, 640, 760, 130)
+color = Color(1, 0.98, 0.92, 0.95)
+speed = 34.0
+seed = 61
+
+[node name="Fx_Moths" type="Node2D" parent="Layers/Props" index="9" unique_id=294079950]
+script = ExtResource("fx_flit")
+area = Rect2(1736, 620, 84, 70)
+kind = "moth"
+color = Color(1, 0.96, 0.86, 0.9)
+size = 4.0
+speed = 22.0
+seed = 62
+
+[node name="Fx_Petals" type="Node2D" parent="Layers/Props" index="10" unique_id=193328496]
+script = ExtResource("fx_leaves")
+area = Rect2(0, 260, 1150, 260)
+ground_y = 800.0
+rate = 0.35
+colors = Array[Color]([Color(1, 0.99, 0.95, 0.95), Color(0.96, 0.95, 0.9, 0.9), Color(1, 0.94, 0.8, 0.9)])
+size = Vector2(4, 7)
+fall = 26.0
+wind = -12.0
+linger = 2.5
+seed = 63
+
+[node name="Fx_Sign" type="Node2D" parent="Layers/Props" index="11" unique_id=1854457209]
+position = Vector2(670, 612)
+script = ExtResource("fx_swing")
+amp = 3.0
+period = 3.4
+lean = -1.5
+gust = 0.4
+seed = 64
+
+[node name="Board" type="Sprite2D" parent="Layers/Props/Fx_Sign" index="0" unique_id=1934998508]
+position = Vector2(0, 46)
+texture = ExtResource("fx_tex_sign")
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=490612569]
 
 [node name="bg_ferry_front" type="Sprite2D" parent="Layers/Front/Art" index="0" unique_id=1971236732]
 texture = ExtResource("7_34ljx")
 centered = false
+
+[node name="Fx_Sway" type="Node" parent="Layers/Front" index="1" unique_id=178461560]
+script = ExtResource("fx_sway")
+amp = 7.0
+speed = 1.1
+root_y = 1120.0
+reach = 340.0
+lean = 0.3
 
 [node name="7-1" type="Marker2D" parent="Markers" index="0" unique_id=1260902235]
 position = Vector2(450, 810)
@@ -156,205 +343,3 @@ echo_gap = 0.55
 echo_audible = false
 grants_flag = &"grandpa_called"
 start_prompt = "호루라기 불기"
-
-[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky"]
-script = ExtResource("fx_drift")
-texture = ExtResource("fx_tex_clouds")
-speed = -9.0
-
-[node name="Fx_Birds" type="Node2D" parent="Layers/Sky"]
-script = ExtResource("fx_birds")
-y_range = Vector2(160, 400)
-color = Color(0.38, 0.4, 0.48, 0.65)
-interval = Vector2(12, 24)
-bird_size = 8.0
-
-[node name="Fx_Mist" type="Node2D" parent="Layers/Mid"]
-script = ExtResource("fx_drift")
-texture = ExtResource("fx_tex_mist")
-speed = -16.0
-bob = 4.0
-
-[node name="Fx_Glints" type="Node2D" parent="Layers/Mid"]
-script = ExtResource("fx_tw")
-area = Rect2(1900, 690, 950, 360)
-count = 80
-color = Color(1, 0.97, 0.86, 0.9)
-mode = "streak"
-size = Vector2(10, 36)
-period = Vector2(1.2, 3.2)
-duty = 0.35
-seed = 11
-
-[node name="Fx_GlintsNear" type="Node2D" parent="Layers/Ground"]
-script = ExtResource("fx_tw")
-area = Rect2(2850, 860, 900, 200)
-count = 46
-color = Color(1, 0.96, 0.84, 0.85)
-mode = "streak"
-size = Vector2(16, 48)
-period = Vector2(1.4, 3.4)
-duty = 0.3
-seed = 12
-
-[node name="Fx_LampBoat" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(1776, 664, 0, 0)
-count = 1
-color = Color(1, 0.82, 0.5, 0.5)
-mode = "glow"
-size = Vector2(46, 46)
-duty = 1.0
-flicker = 0.55
-period = Vector2(2.6, 2.6)
-seed = 21
-
-[node name="Fx_Lamp1" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(1380, 690, 0, 0)
-count = 1
-color = Color(1, 0.82, 0.5, 0.42)
-mode = "glow"
-size = Vector2(34, 34)
-duty = 1.0
-flicker = 0.45
-period = Vector2(3, 3)
-seed = 30
-
-[node name="Fx_Lamp2" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(1800, 690, 0, 0)
-count = 1
-color = Color(1, 0.82, 0.5, 0.42)
-mode = "glow"
-size = Vector2(34, 34)
-duty = 1.0
-flicker = 0.45
-period = Vector2(3, 3)
-seed = 31
-
-[node name="Fx_Lamp3" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(2220, 690, 0, 0)
-count = 1
-color = Color(1, 0.82, 0.5, 0.42)
-mode = "glow"
-size = Vector2(34, 34)
-duty = 1.0
-flicker = 0.45
-period = Vector2(3, 3)
-seed = 32
-
-[node name="Fx_Lamp4" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(2640, 690, 0, 0)
-count = 1
-color = Color(1, 0.82, 0.5, 0.42)
-mode = "glow"
-size = Vector2(34, 34)
-duty = 1.0
-flicker = 0.45
-period = Vector2(3, 3)
-seed = 33
-
-[node name="Fx_Lamp5" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(3060, 690, 0, 0)
-count = 1
-color = Color(1, 0.82, 0.5, 0.42)
-mode = "glow"
-size = Vector2(34, 34)
-duty = 1.0
-flicker = 0.45
-period = Vector2(3, 3)
-seed = 34
-
-[node name="Fx_Lamp6" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(3480, 690, 0, 0)
-count = 1
-color = Color(1, 0.82, 0.5, 0.42)
-mode = "glow"
-size = Vector2(34, 34)
-duty = 1.0
-flicker = 0.45
-period = Vector2(3, 3)
-seed = 35
-
-[node name="Fx_Motes" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_tw")
-area = Rect2(0, 430, 1100, 360)
-count = 16
-color = Color(1, 0.98, 0.9, 0.75)
-mode = "dot"
-size = Vector2(3, 6)
-wander = 28.0
-period = Vector2(3, 6)
-duty = 0.7
-seed = 41
-
-[node name="Fx_Sway" type="Node" parent="Layers/Front"]
-script = ExtResource("fx_sway")
-amp = 7.0
-speed = 1.1
-root_y = 1120.0
-reach = 340.0
-lean = 0.3
-
-[node name="Fx_Butterflies" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flit")
-area = Rect2(60, 640, 760, 130)
-count = 3
-kind = "butterfly"
-color = Color(1, 0.98, 0.92, 0.95)
-size = 7.0
-speed = 34.0
-seed = 61
-
-[node name="Fx_Moths" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flit")
-area = Rect2(1736, 620, 84, 70)
-count = 3
-kind = "moth"
-color = Color(1, 0.96, 0.86, 0.9)
-size = 4.0
-speed = 22.0
-seed = 62
-
-[node name="Fx_Petals" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_leaves")
-area = Rect2(0, 260, 1150, 260)
-ground_y = 800.0
-rate = 0.35
-colors = Array[Color]([Color(1, 0.99, 0.95, 0.95), Color(0.96, 0.95, 0.9, 0.9), Color(1, 0.94, 0.8, 0.9)])
-size = Vector2(4, 7)
-fall = 26.0
-wind = -12.0
-linger = 2.5
-seed = 63
-
-[node name="Fx_Sign" type="Node2D" parent="Layers/Props"]
-excite_radius = 120.0
-position = Vector2(670, 612)
-script = ExtResource("fx_swing")
-amp = 3.0
-period = 3.4
-lean = -1.5
-gust = 0.4
-seed = 64
-
-[node name="Board" type="Sprite2D" parent="Layers/Props/Fx_Sign"]
-position = Vector2(0, 46)
-texture = ExtResource("fx_tex_sign")
-
-[node name="Fx_Rings" type="Node2D" parent="Layers/Ground"]
-script = ExtResource("fx_rings")
-area = Rect2(1150, 880, 2650, 170)
-interval = Vector2(2.2, 5.0)
-color = Color(1, 1, 1, 0.38)
-max_radius = 40.0
-life = 2.6
-flatten = 0.24
-fish = 0.08
-seed = 65
-

@@ -2186,7 +2186,10 @@ PAINTERS = {
 
 # 블렌더로 만든 층(tools/blender/render.py). 이 도구는 이 층의 그림을 지우지도 덮어쓰지도 않는다.
 BLENDER = {
+    "riverside": ("far", "hills", "mid", "near", "ground", "props"),
+    "house": ("far", "hills", "mid", "near", "ground", "props"),
     "station": ("far", "hills", "mid", "near", "ground", "props"),
+    "ferry": ("far", "hills", "mid", "near", "ground", "props"),
     "bridge": ("far", "hills", "mid", "near", "ground", "props"),
 }
 
