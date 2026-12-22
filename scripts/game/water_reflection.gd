@@ -86,8 +86,7 @@ func _make_copy(player: Player) -> void:
 	mat.set_shader_parameter("water_y", water_y)
 	_holder.material = mat
 	add_child(_holder)
-	_copy = visual.duplicate(0) as Node2D  # 스크립트·신호 없이 모습만
-	_copy.name = "Visual"
+	_copy = CharacterLight.plain_copy(visual)
 	_holder.add_child(_copy)
 	_use_parent_material(_copy)
 

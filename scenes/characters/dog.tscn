@@ -14,7 +14,10 @@ script = ExtResource("1_dog")
 [node name="Shape" type="CollisionShape2D" parent="."]
 shape = SubResource("Shape_dog")
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="CanvasGroup" parent="."]
+fit_margin = 90.0
+clear_margin = 90.0
+use_mipmaps = true
 
 [node name="Stand" type="Node2D" parent="Visual"]
 

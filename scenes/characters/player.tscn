@@ -16,7 +16,10 @@ script = ExtResource("1_player")
 [node name="Shape" type="CollisionShape2D" parent="."]
 shape = SubResource("Shape_body")
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="CanvasGroup" parent="."]
+fit_margin = 90.0
+clear_margin = 90.0
+use_mipmaps = true
 
 [node name="Rig" type="Node2D" parent="Visual"]
 script = ExtResource("3_rig")

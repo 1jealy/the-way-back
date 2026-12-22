@@ -1,11 +1,15 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/game/grandpa.gd" id="1_grandpa"]
+[ext_resource type="Script" path="res://scripts/fx/character_light.gd" id="2_light"]
 
 [node name="Grandpa" type="Node2D"]
 script = ExtResource("1_grandpa")
 
-[node name="Visual" type="Node2D" parent="."]
+[node name="Visual" type="CanvasGroup" parent="."]
+fit_margin = 90.0
+clear_margin = 90.0
+use_mipmaps = true
 
 [node name="Stand" type="Sprite2D" parent="Visual"]
 
@@ -14,3 +18,8 @@ visible = false
 
 [node name="Sit" type="Sprite2D" parent="Visual"]
 visible = false
+
+[node name="Light" type="Node2D" parent="."]
+script = ExtResource("2_light")
+size = Vector2(170, 24)
+center = Vector2(0, 2)

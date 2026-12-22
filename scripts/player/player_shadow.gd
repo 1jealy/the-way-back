@@ -42,8 +42,7 @@ func _ready() -> void:
 	self_modulate = Color(0.08, 0.06, 0.08, 0.0)
 	var visual := get_parent().get_node_or_null("Visual") as Node2D
 	if visual:
-		_copy = visual.duplicate(0) as Node2D
-		_copy.name = "Visual"
+		_copy = CharacterLight.plain_copy(visual)
 		add_child(_copy)
 		_blacken(_copy)
 

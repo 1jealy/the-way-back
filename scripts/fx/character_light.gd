@@ -1,6 +1,6 @@
 class_name CharacterLight
 extends Node2D
-## 인물을 장소의 빛에 붙인다: 형제 `Visual`에 장소 빛 색을 옅게 입히고, 발밑에 부드러운 그늘을 깐다.
+## 인물을 장소의 빛에 붙인다: 형제 `Visual`(CanvasGroup)에 장소 빛 색과 면의 명암(#169)을 입히고, 발밑에 부드러운 그늘을 깐다.
 ## 블렌더로 다시 만든 장소(tools/blender)에만 값이 있다. 없는 장소에서는 아무것도 하지 않는다.
 ## 길게 눕는 그림자는 PlayerShadow, 이것은 발이 땅에 닿은 자리의 짧은 그늘이다. 담당: B(월드·연출).
 
@@ -42,12 +42,12 @@ const SETTINGS := {
 	],
 	&"forest": [  # 잎 그늘의 청록, 빛줄기가 닿는 곳은 금빛
 		[500.0, Color(0.95, 0.95, 0.86), 0.36],
-		[1500.0, Color(0.85, 0.90, 0.84), 0.34],
-		[3100.0, Color(0.89, 0.92, 0.84), 0.34],
-		[4700.0, Color(0.85, 0.90, 0.84), 0.34],
-		[5700.0, Color(0.88, 0.91, 0.84), 0.34],
+		[1500.0, Color(0.88, 0.86, 0.80), 0.40],
+		[3100.0, Color(0.92, 0.90, 0.80), 0.40],
+		[4700.0, Color(0.88, 0.86, 0.80), 0.40],
+		[5700.0, Color(0.92, 0.89, 0.80), 0.40],
 		[6200.0, Color(1.0, 0.98, 0.87), 0.34],   # 하늘이 열린 빈터
-		[7000.0, Color(0.87, 0.91, 0.84), 0.32],
+		[7000.0, Color(0.90, 0.88, 0.81), 0.38],
 		[8900.0, Color(0.90, 0.94, 0.94), 0.30],  # 숲 끝 안개
 	],
 	&"riverside": [  # 해는 졌고 하늘만 밝다. 물에서 되비친 분홍, 끝에는 등불
@@ -66,7 +66,30 @@ const SETTINGS := {
 		[3400.0, Color(1.0, 0.94, 0.86), 0.14],
 	],
 }
+## 면의 명암(#169): place_id → [[장소 x, 빛이 오는 쪽, 그늘에 곱하는 색, 테 색, 테 세기, 공기 색, 공기 세기], …]
+## 빛 방향은 배경을 렌더한 해(tools/blender/places/*.py의 k.sun)와 맞춘다. 화면 기준이라 x +는 오른쪽, y -는 위.
+const LOOK := {
+	&"house": [
+		[4300.0, Vector2(0.75, -0.65), Color(0.70, 0.58, 0.60), Color(1.0, 0.86, 0.66), 0.28, Color(0.42, 0.30, 0.26), 0.07],
+		[4900.0, Vector2(-0.75, -0.65), Color(0.66, 0.57, 0.66), Color(1.0, 0.86, 0.58), 0.38, Color(0.50, 0.40, 0.38), 0.06],
+	],
+	&"field": [[0.0, Vector2(0.9, -0.44), Color(0.72, 0.54, 0.50), Color(1.0, 0.80, 0.45), 0.50, Color(0.62, 0.42, 0.26), 0.09]],
+	&"station": [
+		[3300.0, Vector2(0.92, -0.40), Color(0.74, 0.55, 0.60), Color(1.0, 0.70, 0.42), 0.48, Color(0.44, 0.24, 0.24), 0.10],
+		[4400.0, Vector2(-0.92, -0.40), Color(0.74, 0.55, 0.60), Color(1.0, 0.70, 0.42), 0.48, Color(0.44, 0.24, 0.24), 0.10],
+	],
+	&"forest": [[0.0, Vector2(0.62, -0.78), Color(0.56, 0.56, 0.60), Color(1.0, 0.92, 0.62), 0.40, Color(0.24, 0.33, 0.29), 0.10]],
+	&"riverside": [
+		[2600.0, Vector2(-0.80, -0.60), Color(0.56, 0.52, 0.78), Color(1.0, 0.70, 0.62), 0.34, Color(0.34, 0.32, 0.52), 0.10],
+		[3600.0, Vector2(0.55, -0.83), Color(0.54, 0.52, 0.78), Color(0.76, 0.84, 1.0), 0.34, Color(0.34, 0.32, 0.52), 0.10],
+	],
+	&"bridge": [[0.0, Vector2(0.90, -0.44), Color(0.56, 0.44, 0.63), Color(1.0, 0.64, 0.60), 0.42, Color(0.30, 0.18, 0.36), 0.11]],
+	&"ferry": [[0.0, Vector2(0.88, -0.48), Color(0.78, 0.74, 0.82), Color(1.0, 0.94, 0.78), 0.36, Color(0.84, 0.82, 0.76), 0.10]],
+	&"crossing": [[0.0, Vector2(0.88, -0.48), Color(0.74, 0.70, 0.82), Color(1.0, 0.86, 0.62), 0.40, Color(0.74, 0.72, 0.74), 0.10]],
+}
+const SHADER := preload("res://shaders/character_light.gdshader")
 const SHADE := Color(0.12, 0.06, 0.13)
+const KEYS := ["light_dir", "shade", "rim", "rim_strength", "haze", "haze_strength"]
 const BLEND_SECONDS := 1.2
 
 ## 그늘 크기(px). 하윤은 두 발, 하늘이는 네 발.
@@ -77,6 +100,8 @@ var strength := 0.0
 var tint := Color.WHITE
 var _place_id: StringName = &""
 var _t := 1.0
+var _mat: ShaderMaterial
+var _look: Array = []
 static var _texture: GradientTexture2D
 
 
@@ -110,6 +135,36 @@ static func light_at(pid: StringName, x: float) -> Array:
 	return [rows[-1][1], rows[-1][2]]
 
 
+## 그 장소 x에서의 면 명암 [빛 쪽, 그늘 색, 테 색, 테 세기, 공기 색, 공기 세기]. 값이 없는 장소는 빈 배열.
+static func look_at_x(pid: StringName, x: float) -> Array:
+	var rows: Array = LOOK.get(pid, [])
+	if rows.is_empty():
+		return []
+	var a: Array = rows[0]
+	var b: Array = rows[0]
+	for row: Array in rows:
+		b = row
+		if x <= float(row[0]):
+			break
+		a = row
+	var k := smoothstep(float(a[0]), float(b[0]), x) if a != b else 0.0
+	var out := []
+	for i in range(1, a.size()):
+		out.append(lerp(a[i], b[i], k))
+	return out
+
+
+## 인물 모습(Visual)을 명암 없이 복사한다. 그림자·물그림자는 CanvasGroup 안에 들어가거나 제 재질을 쓰므로
+## (CanvasGroup은 겹쳐 넣을 수 없다) 껍데기를 Node2D로 바꿔 조각만 옮긴다.
+static func plain_copy(visual: Node2D) -> Node2D:
+	var copy := Node2D.new()
+	copy.name = "Visual"
+	copy.transform = visual.transform
+	for child in visual.get_children():
+		copy.add_child(child.duplicate(0))  # 스크립트·신호 없이 모습만
+	return copy
+
+
 func _process(delta: float) -> void:
 	var place := get_tree().get_first_node_in_group("place") as Node2D
 	var pid: StringName = place.get("place_id") if place else &""
@@ -124,9 +179,33 @@ func _process(delta: float) -> void:
 	var visual := get_parent().get_node_or_null("Visual") as CanvasItem
 	if visual:
 		visual.modulate = Color(tint.r, tint.g, tint.b, visual.modulate.a)
+	if visual is CanvasGroup:
+		_light(visual as CanvasGroup, look_at_x(pid, global_position.x - (place.global_position.x if place else 0.0)))
 	queue_redraw()
+
+
+func _light(visual: CanvasGroup, want: Array) -> void:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = SHADER
+	visual.material = null if want.is_empty() else _mat
+	if want.is_empty():
+		_look = []
+		return
+	if _look.is_empty():
+		_look = want
+	for i in want.size():
+		_look[i] = lerp(_look[i], want[i], _t)
+	var canvas := visual.get_canvas_transform()
+	var screen := visual.get_viewport_rect().size
+	_mat.set_shader_parameter("px", canvas.get_scale() / screen)
+	_mat.set_shader_parameter("feet", canvas * global_position / screen)
+	for i in KEYS.size():
+		_mat.set_shader_parameter(KEYS[i], _look[i])
 
 
 func _draw() -> void:
 	if strength > 0.01:
 		draw_texture_rect(_texture, Rect2(center - size / 2.0, size), false, Color(SHADE.r, SHADE.g, SHADE.b, strength))
+		var core := size * Vector2(0.62, 0.5)  # 발이 닿은 자리는 좁고 짙게
+		draw_texture_rect(_texture, Rect2(center - core / 2.0, core), false, Color(SHADE.r, SHADE.g, SHADE.b, strength * 0.7))

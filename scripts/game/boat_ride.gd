@@ -232,7 +232,7 @@ func _make_reflections() -> void:
 		var holder := Node2D.new()
 		holder.position = Vector2(pair[1], -WATER_Y)
 		water.add_child(holder)
-		var copy := vis.duplicate(0) as Node2D  # 모습만(스크립트까지 복사하면 하윤 컷아웃이 조각을 한 번 더 붙인다)
+		var copy := CharacterLight.plain_copy(vis)
 		holder.add_child(copy)
 		_mirrors.append([vis, copy])
 	var front := _boat.get_node_or_null("Front") as Sprite2D

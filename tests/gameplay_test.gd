@@ -653,6 +653,7 @@ func _run() -> void:
 	await _check_phrase_game()
 	await _check_motes()
 	await _check_shadow()
+	await _check_character_light()
 	await _check_cutout()
 	await _check_portraits()
 	await _check_whistle_call()
@@ -1290,6 +1291,33 @@ func _check_shadow() -> void:
 	var copy: Node2D = shadow.get_node("Visual")
 	_check(copy.transform.x.x < 0.0, "그림자: 하윤이 돌아서면 그림자도 돈다")
 	_player.face(1)
+## 인물 명암(CharacterLight, #169): 장소마다 빛이 오는 쪽이 있고, 그림자가 눕는 쪽과 어긋나지 않고, 복사한 모습(그림자)에는 걸리지 않는다.
+func _check_character_light() -> void:
+	var script: GDScript = load("res://scripts/fx/character_light.gd")
+	var look: Dictionary = script.get_script_constant_map()["LOOK"]
+	var missing := []
+	for pid in [&"house", &"field", &"station", &"forest", &"riverside", &"bridge", &"ferry", &"crossing"]:
+		if not look.has(pid):
+			missing.append(pid)
+	_check(missing.is_empty(), "명암: 장소마다 빛이 있다 (빠진 곳 %s)" % [missing])
+	var field_dir: Vector2 = script.call("look_at_x", &"field", 1500.0)[0]
+	var west: Vector2 = script.call("look_at_x", &"station", 2000.0)[0]
+	var east: Vector2 = script.call("look_at_x", &"station", 5500.0)[0]
+	_check(field_dir.x > 0.0 and west.x > 0.0 and east.x < 0.0, "명암: 해가 있는 쪽이 밝다(간이역은 해를 지나면 반대쪽, 그림자와 같다)")
+	await _wait(0.2)
+	var place: Node2D = _main.current_place()
+	var want: Array = script.call("look_at_x", place.place_id, _player.global_position.x - place.global_position.x)
+	for who in [_player, _dog]:
+		var vis: CanvasGroup = who.get_node("Visual") as CanvasGroup
+		var mat: ShaderMaterial = vis.material as ShaderMaterial if vis else null
+		_check(mat != null and vis.use_mipmaps and (mat.get_shader_parameter("light_dir") as Vector2).distance_to(want[0]) < 0.2,
+				"명암: %s에게 지금 장소의 빛이 걸려 있다" % who.name)
+	_check(not (_player.get_node("Shadow/Visual") is CanvasGroup), "명암: 그림자 속 모습은 CanvasGroup이 아니다(겹쳐 넣을 수 없다)")
+	var g: Node = load("res://scenes/characters/grandpa.tscn").instantiate()
+	_check(g.get_node("Visual") is CanvasGroup and g.has_node("Light"), "명암: 할아버지도 같은 빛을 받는다")
+	g.free()
+
+
 ## 컷아웃 조립(Cutout): psd_split.py가 만드는 JSON·조각을 읽어 PSD 모습 그대로 맞추고,
 ## 눈·입은 상태 하나만 보이고, 자세 조각은 그 자세만, 눈 깜빡임은 감았다가 원래 눈으로 돌아온다.
 func _check_cutout() -> void:
