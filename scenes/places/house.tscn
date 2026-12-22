@@ -26,6 +26,7 @@
 [ext_resource type="Script" path="res://scripts/game/opening.gd" id="opening_script"]
 [ext_resource type="Script" path="res://scripts/game/funeral_portraits.gd" id="portraits_script"]
 [ext_resource type="Script" path="res://scripts/game/shake_drop.gd" id="shake_script"]
+[ext_resource type="Script" path="res://scripts/game/whistle_call.gd" id="call_script"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_pendulum.png" id="tex_pendulum"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_shirt.png" id="tex_shirt"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/house/sprite_house_socks.png" id="tex_socks"]
@@ -352,3 +353,7 @@ script = ExtResource("opening_script")
 [node name="Portraits_1-2" type="Node2D" parent="." index="12" unique_id=1776216442]
 position = Vector2(1340, 810)
 script = ExtResource("portraits_script")
+
+[node name="Call_1-6" type="Node2D" parent="."]
+position = Vector2(6215, 585)
+script = ExtResource("call_script")

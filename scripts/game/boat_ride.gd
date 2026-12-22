@@ -31,7 +31,7 @@ const GHOST_REGION_X := {"house": 2560.0, "field": 1300.0, "station": 3160.0, "f
 ## 끝나면 타이틀로(검사는 끈다).
 @export var return_to_title: bool = true
 ## 7-8 영정사진: 크기, 하윤 사진이 또렷해지는 시간(초).
-@export var portrait_scale: float = 1.6
+@export var portrait_scale: float = 1.9
 @export var portrait_reveal_seconds: float = 4.0
 
 ## 7-8 영정사진에서 하윤 사진이 다 또렷해졌다.
@@ -67,6 +67,9 @@ func _start() -> void:
 	if _dog and _dog.is_joined():
 		_dog.script_move_to(_dog.global_position.x)  # 멈춰 앉힌다(뱃머리)
 	_player.set_pose(&"sit_floor")  # 배 위에 앉은 자세
+	if _grandpa is Grandpa:  # 하윤 곁에 나란히 앉아 앞을 본다
+		_grandpa.set_pose(&"sit")
+		_grandpa.face(1)
 	_make_reflections()
 	var main := get_tree().get_first_node_in_group("main")
 	if main and main.has_method("play_music"):
@@ -280,7 +283,7 @@ func _portraits_card() -> void:
 		var tex := TextureRect.new()
 		tex.name = pair[0]
 		tex.texture = load(path)
-		tex.size = tex.texture.get_size() * portrait_scale
+		tex.size = tex.texture.get_size() * portrait_scale * FuneralPortraits.FRAME_H / tex.texture.get_height()
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.position = Vector2(960.0 + pair[1], 540.0) - tex.size * 0.5
 		if pair[2]:

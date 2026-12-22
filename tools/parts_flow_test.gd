@@ -485,7 +485,7 @@ func _flow_ferry() -> void:
 	# 나루터 엔딩(7-2 ~ 7-5, 지금은 사진 뒤 바로 제목)
 	var ferry: Node = await _go("ferry")
 	var ending: Node = ferry.get_node("Ending_7-3")
-	_check(_main.music_playing(), "나루터: 들어서면 휘파람 선율이 시작된다(7-1)")
+	_check(not _main.music_playing(), "나루터: 들어서면 음악 없이 물소리뿐이다(7-1, #168)")
 	var grandpa: Node2D = ferry.get_node("Grandpa_7-3")
 	var end_gate: Node2D = ferry.get_node("Gate_7-3")
 	_check(not grandpa.visible, "나루터: 다섯째 동그라미 전에는 할아버지가 안 보인다")

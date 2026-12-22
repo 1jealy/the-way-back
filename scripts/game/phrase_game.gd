@@ -40,6 +40,13 @@ var phase: StringName = &"idle"
 
 const MIX_RATE := 22050
 
+## 메아리 크기(dB, 소절마다). 할아버지에게 가까워질수록 커진다(#168): 휘파람은 길 앞에서 부르는 소리다.
+## 집 대문 앞의 첫 부름(WhistleCall, -12)이 가장 멀고, 나루터(ferry)에서는 바로 옆에서 대답한다.
+const ECHO_DB := {&"field": -10.0, &"forest": -7.5, &"riverside": -5.0, &"bridge": -2.5}
+const HELP_DB := 0.0
+## 다 맞췄을 때의 대답은 메아리보다 이만큼 크다.
+const ANSWER_LOUDER := 3.0
+
 var _tones: Array[AudioStreamWAV] = []
 var _whistles: Array[AudioStreamWAV] = []
 var _breath: AudioStreamWAV
@@ -65,6 +72,16 @@ func round_length() -> int:
 ## 메아리가 들려오는 자리.
 func echo_position() -> Vector2:
 	return Vector2(echo_x if echo_x != 0.0 else global_position.x + 900.0, 600.0)
+
+
+## 이 장소 메아리의 크기(dB).
+func echo_db() -> float:
+	return ECHO_DB.get(phrase_id, -6.0)
+
+
+## 할아버지 대답의 크기(dB).
+func answer_db() -> float:
+	return minf(echo_db() + ANSWER_LOUDER, 0.0)
 
 
 func _begin() -> void:
@@ -123,7 +140,7 @@ func _echo(level: int) -> void:
 		return
 	dog_react(0.5 + 0.25 * level)  # 메아리에 귀를 쫑긋(#120)
 	_echo_player.stream = _whistles[level]
-	_echo_player.volume_db = 0.0 if help else -6.0
+	_echo_player.volume_db = HELP_DB if help else echo_db()
 	_echo_player.play()
 
 
@@ -209,7 +226,7 @@ func _finish() -> void:
 		if not running:
 			return
 		_echo_player.stream = _whistles[melody[i]]
-		_echo_player.volume_db = -3.0
+		_echo_player.volume_db = answer_db()
 		_echo_player.play()
 		await _wait(float(beats[i][1]) * 0.75)
 	phase = &"done"

@@ -269,17 +269,19 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
 
 - **0-1 오프닝** `scripts/game/opening.gd`(`OpeningScene`, 집 `Opening_0-1`): 손그림 컷신 0(`cut_accident`, 사고 뒤 비 오는 밤 길가에 할아버지의 모자와 카메라. 사람·하윤 물건은 그리지 않는다)과 빗소리(`sfx_rain_`) → 어둠이 걷히고 하윤이 일어난다(잠금 `opening`, 끝나면 `opening_seen`).
   타이틀 "처음부터"가 `GameState.opening_pending`을 켰을 때만 나온다. 이어하기·검사(main을 바로 띄움)에는 없다.
-- **1-2 영정사진** `scripts/game/funeral_portraits.gd`(`FuneralPortraits`, 집 `Portraits_1-2`): 할아버지(`prop_portrait_grandpa`)는 또렷하고 옆 하윤(`prop_portrait_hayun`)은 `shaders/blur.gdshader`로 누구인지 안 보이게 흐리다. 조사할 수 없는 배경.
-  하윤 사진은 또렷하게 그린 것을 받는다. 흐리게는 게임이 한다.
+- **1-6 부르는 소리** `scripts/game/whistle_call.gd`(`WhistleCall`, 집 `Call_1-6`, 대문 앞 x 6215, #168): `has_map`인 하윤이 닿으면 문 너머 오른쪽에서 들판 소절 세 음이 들리고 빛 셋이 음 높이대로 흘러온다. 듣는 동안만 멈춰(잠금 `whistle_call`) 고개를 든다. 한 번만(`whistle_called`). 휘파람은 **길 앞쪽에서 부르는 소리**다 — 새로 넣는 휘파람도 오른쪽에서, 장소를 지날수록 크게(`PhraseGame.ECHO_DB`, 검사가 본다). 나루터에는 음악이 없다(하윤이 먼저 분다).
+- **이야기 그림**(#168)은 `tools/story_art/make.py`가 만든다(node + playwright로 SVG를 찍는다): 앨범, 기억 장면 넷, 영정 둘, 팔찌 컷신, 할아버지 세 자세, 하윤 팔찌 조각. 하윤·하늘이는 컷아웃 조각을 조립해 쓰므로 인물 그림이 바뀌면 다시 돌린다.
+- **1-2 영정사진** `scripts/game/funeral_portraits.gd`(`FuneralPortraits`, 집 `Portraits_1-2`): 할아버지(`prop_portrait_grandpa`)는 또렷하고 옆 하윤(`prop_portrait_hayun`)은 `shaders/blur.gdshader`로 유리에 햇빛이 비친 것처럼 가려 누구인지 안 보인다. 조사할 수 없는 배경.
+  하윤 사진은 또렷하게 그린 것을 받는다. 가리는 것은 게임이 한다. 그림 크기와 상관없이 높이 `FRAME_H`(196)로 건다.
 - **7-8** `BoatRide._portraits_card`: 제목 뒤 하얀 화면에 같은 두 장이 비치고 하윤 사진이 `portrait_reveal_seconds`(4초)에 걸쳐 또렷해진다(`portraits_revealed`) → 타이틀로.
 - 캔버스 셰이더의 fragment `COLOR`는 이미 그림 색을 곱한 값이다. 그림을 직접 읽어 섞는 셰이더(흐림 등)는 꼭짓점 색을 `vertex()`에서 따로 받아 곱한다(`blur.gdshader`).
 
 ## 엔딩 (나루터 7-3 ~ 7-8)
 
-- **할아버지** `scenes/characters/grandpa.tscn`(`Grandpa`): B가 나루터 씬에 놓는다(`Grandpa_7-3`, 배 옆 땅 위). `appears_on_flag`(나루터 씬에서는 `grandpa_called`, #147)가 서면 천천히 나타난다. `raise_camera()`/`lower_camera()`. 걷지 않는다(기획서).
+- **할아버지** `scenes/characters/grandpa.tscn`(`Grandpa`): B가 나루터 씬에 놓는다(`Grandpa_7-3`, 배 옆 땅 위). `appears_on_flag`(나루터 씬에서는 `grandpa_called`, #147)가 서면 천천히 나타난다. 그림은 세 장(`grandpa_stand`·`grandpa_camera`·`grandpa_sit`, 높이 446px)이고 `set_pose`·`face`, `raise_camera()`/`lower_camera()`가 바꿔 보인다. 걷지 않는다(기획서).
 - **엔딩 연출** `scripts/game/ending.gd`(`EndingDirector`): 할아버지 옆에 놓는다(`Ending_7-3`). `start_flag`(나루터 씬에서는 `grandpa_called`) 뒤 하윤이 `trigger_distance`(380px) 안으로 오면 시작하고 끝까지 조작을 막는다(잠금 이유 `ending`).
   하윤이 달려가다 멈춤(`player.auto_move_to`) → 하늘이가 먼저 할아버지에게(`dog.script_move_to`) → "할아버지: 왔니." → 컷신 1(팔찌) → 하늘이가 발치에 앉고 셔터(`ending_photo`) → 강 위 구간으로(`crossing_scene`).
-- **7-1 안개** `scripts/game/mist_reveal.gd`(`MistReveal`, 나루터 `Mist_7-1`): 들어서면 하얀 안개가 걷히고 휘파람 선율이 작게 시작된다.
+- **7-1 안개** `scripts/game/mist_reveal.gd`(`MistReveal`, 나루터 `Mist_7-1`): 들어서면 하얀 안개가 걷힌다. 음악은 없다(#168 — 하윤이 먼저 불고 할아버지가 대답하는 7-3을 살리려고. 선율은 배 위에서 처음).
 - **7-6 강 위 구간** `scenes/places/crossing.tscn`(place_id `crossing`, 지도에는 없음) + `scripts/game/boat_ride.gd`(`BoatRide_7-6`): 셋이 탄 배가 `ride_seconds`(42초, #118에서 70 → 42) 동안 저절로 흘러간다(조작 없음, 잠금 `ending`). 강 건너 안개에 지나온 장소 다섯이 차례로 비친다(각 장소의 `bg_<장소>_mid` 그림을 `shaders/ghost.gdshader`로 바래게 — 진짜 그림이 오면 그것이 비친다). 배는 두 장(`prop_boat_back` 뒤·등불 / `prop_boat_front` 앞 뱃전)이라 셋이 배 안에 앉아 보인다. 물에 비친 배와 셋은 또렷하다(`CanvasGroup`에 모아 물 선 `WATER_Y`에서 뒤집고 `REFLECT_SQUASH`로 누른 복사, 매 프레임 맞춤, `shaders/boat_reflection.gdshader`). 하윤이 물을 한 번 만진다. 휘파람 선율을 처음부터 끝까지(`restart`) → 컷신 2(`cut_boat`, 하얗게 번짐) → 제목 → `ending_seen` → 타이틀로(`return_to_title`, 검사는 끈다).
 - **음악**: `main.play_music(이름, dB, 페이드, restart)` / `fade_music` / `stop_music`. 장소를 옮겨도 끊기지 않는다(`Music` 버스).
 - **컷신 재생** `scripts/ui/cutscene_player.gd`(`CutscenePlayer`, B): 한 장짜리 그림에 천천히 확대·이동, 글자는 글꼴로 얹는다(팔찌 "이하윤 / 9세"). 그림은 이름(`cut_bracelet`)으로 `assets/art` 아래에서 찾고 진짜 그림 → SVG 소품 → placeholder 순이다. 대사 상자보다 아래 층(5)이라 컷신 위로 대사가 보인다.
@@ -345,7 +347,7 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
 ## 하윤 조작 잠금
 
 - `player.lock(이유)` / `player.unlock(이유)`. 이유가 하나라도 남아 있으면 걷지도 조사하지도 않는다.
-- 쓰는 이유: `place_change`(장소 전환), `dog_task`(하늘이 가져와·냄새), `dialogue`(대사 상자), `meeting`(하늘이 만남), `map`(지도), `album`(앨범 1-3), `cutscene`(조사 대상의 손그림 컷신 1-5), `map_chase`(날아간 지도 2-3), `tractor`(트랙터 2-4), `memory`(기억 장면), `sit`(벤치), `ending`(엔딩), `opening`(오프닝 0-1), `moment`(작은 순간), `stone_skip`(물수제비 5-4), `minigame`(미니게임, #111), `pickup`(물건 줍는 동작, #114), `slide`(미끄럼), `lift`(승강대, #167), `cable`(줄 바구니, #167). 새로 막을 일이 생기면 새 이유 이름을 쓴다 — 남의 이유를 풀지 않는다.
+- 쓰는 이유: `place_change`(장소 전환), `dog_task`(하늘이 가져와·냄새), `dialogue`(대사 상자), `meeting`(하늘이 만남), `map`(지도), `album`(앨범 1-3), `cutscene`(조사 대상의 손그림 컷신 1-5), `map_chase`(날아간 지도 2-3), `tractor`(트랙터 2-4), `memory`(기억 장면), `sit`(벤치), `ending`(엔딩), `opening`(오프닝 0-1), `moment`(작은 순간), `stone_skip`(물수제비 5-4), `minigame`(미니게임, #111), `pickup`(물건 줍는 동작, #114), `slide`(미끄럼), `lift`(승강대, #167), `cable`(줄 바구니, #167), `whistle_call`(부르는 소리 1-6, #168). 새로 막을 일이 생기면 새 이유 이름을 쓴다 — 남의 이유를 풀지 않는다.
 
 ## 인물 컷아웃 (Cutout)
 
@@ -354,7 +356,7 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
   - 눈·입·눈썹(`eye_`/`mouth_`/`brow_` + 상태)은 한 번에 하나만 보인다: `set_state("eye", "closed")`. 처음은 open·neutral.
   - 자세(`poses`, 예: `stand`, `sit`)가 있으면 `set_pose("sit")`로 그 자세 조각만.
   - `blink`면 2.5~6초마다 eye_half → eye_closed → eye_half → 원래 눈.
-- **하윤**(#94, `HayunRig` — "하윤" 절)과 **하늘이**(#101, `DogRig` — "하늘이" 절)는 붙였다. 할아버지는 그림이 오면 같은 방식으로 `Visual` 아래에 넣고 회색 네모를 끈다. 그림자·물그림자는 `Visual`을 복사하므로 같이 따라온다.
+- **하윤**(#94, `HayunRig` — "하윤" 절)과 **하늘이**(#101, `DogRig` — "하늘이" 절)는 붙였다. 할아버지는 지금 통그림 세 장이다(#168). 조각 그림이 오면 같은 방식으로 `Visual` 아래에 넣는다. 그림자·물그림자는 `Visual`을 복사하므로 같이 따라온다.
 - 관절(Skeleton2D)·움직임(AnimationPlayer)은 그림 담당과 관절 자리를 정한 뒤 더한다.
 
 ## 하늘이
@@ -387,7 +389,7 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
   - 먼 쪽 팔다리는 가까운 쪽을 복사해 그늘 색(`FAR_TINT`)으로 맨 뒤에 깐다(원본 레이어 순서대로 — 정강이가 허벅지 위에 오면 무릎이 인형 관절처럼 보인다)(그림 담당과 정함: 한 세트만 그린다). 반창고가 허벅지에 같이 그려져 있어 먼 쪽 다리에도 보인다.
   - 걷기는 걸은 거리로 굴린다(`CYCLE` 220px = 두 걸음): 허벅지·무릎·발목(발은 땅과 나란히), 팔을 다리와 반대로, 뒤(14도)보다 앞(30도)으로 크게, 어깨는 원본 자리 그대로(`ARM_SHIFT` 0 — 앞으로 옮겼더니 팔이 앞에 달린 것 같았다). 몸통 그림의 겨드랑이 진한 주황 그늘은 팔을 흔들면 드러나 몸통 옆면 색으로 바꿔 둔다(`ARMPIT_SHADE` → `BODY_SIDE`)(팔꿈치는 팔이 앞으로 올 때만 18도까지 굽힌다. 아래팔 소매의 둥근 윗단은 `FOREARM_CROP`줄 지우고 `FOREARM_FADE`줄에 걸쳐 서서히 나타나게 해 굽혀도 윗소매 밖으로 안 튀어나온다(딱 자르면 윤곽선에 턱이 생긴다)). 바지는 먼 쪽에도 하나 깔아 먼 다리를 따라 흔든다(뒤쪽 바짓단이 보이게). 바지는 모양 그대로 엉덩이 관절 높이, 허벅지 앞쪽의 축(208,328)을 중심으로 돌린다(앞 0.5·뒤 0.6. 기울이기로 밀면 늘어나 보였다). 앉는 자세(앉기·쪼그리기·바닥 앉기)에서는 바지가 허벅지를 따라 거의 눕고(가까운 쪽·먼 쪽 모두 허벅지 각도 가까이) 허리 쪽 윗단이 뒤로 돌아 엉덩이가 된다 — 예전에는 바지가 몸통 아래 수직으로 매달려 앉아도 치마처럼 보였다(사람 의견). 축이 윗옷 밑단 높이(300)였을 때는 눕히면 무릎 위에 상자를 얹은 것처럼 보였고, 축이 엉덩이 뒤쪽(190)이면 허리 윗단이 등 뒤로 삐져나왔다, 무릎은 발을 든 쪽만 가운데에서 뾰족하게(22도) 굽히고, 발은 다리를 절반만 따라 돈다(`ANKLE_FLATTEN` 0.5 — 늘 땅과 나란히 두면 종아리가 흐물거린다, #96). 몸 높이는 낮은 발바닥이 땅에 닿게 계산한다(고정 오르내림이면 다리를 벌릴 때 두 발이 뜬다), 꽁지머리는 뒤로 날리며 가만히 있어도 살랑인다. 눈은 가끔 눌러서 깜빡인다(감은 눈 그림이 없어서). **손목 만지기**(#110, 장면표 대기 동작·팔찌 복선): 5초 넘게 가만히 서 있거나 벤치에 앉아 있으면 화면 쪽 손목을 몸 앞에 들고 먼 손으로 문지르며 내려다본다(약 2.8초, 그 뒤 9~15초마다). `HayunRig.WRIST_KEYS`/`WRIST_SIT_KEYS`, 시작은 `player._update_idle`(잠금은 `sit`만 허용), 신호 `wrist_touched`. 걷기 시작하면 서둘러 내린다. 멈추면 0.25초에 걸쳐 선다.
   - **자세**(#98): `player.set_pose(&"stand"|&"crouch"|&"sit"|&"sit_floor")`. 컷아웃은 `HayunRig.POSES`의 관절 각도로 옮겨 가는데, 관절마다 용수철(`POSE_OMEGA`, `POSE_DAMPING` 0.72, #114)이라 몸통·다리가 먼저 가고 팔·머리·꽁지머리가 조금 늦게 따라와 살짝 넘쳤다 돌아온다(모든 관절이 같이 도착하면 꼭두각시처럼 보였다). 장면이 매 프레임 얹는 움직임은 `player.set_motion({관절: 도})`(자세 위에 더해지고 같은 용수철로 따라간다). 가만히 있으면 숨쉬기(`BREATH_*`), 걸으면 몸이 `WALK_LEAN`(3.5도) 앞으로 기운다. 몸 높이는 발바닥·바지 아랫단 중 낮은 것이 땅에 닿게 맞춘다. 컷아웃이 없으면 예전처럼 `Visual`을 세로로 누른다. 쪼그리기 = 하늘이 만남·돌 줍기·배 위에서 물 만지기, 앉기 = 벤치, 바닥 앉기 = 오프닝 거실 바닥·배 위, `kite` = 연줄 잡기(2-3), `flute` = 피리 불기(4-2). `player.crouching`은 서 있지 않으면 참. 상체는 엉덩이를 축으로 숙인다(`torso` 관절 — 몸통·머리·팔·바지가 같이 기울고 다리는 그대로. 쪼그리기 22도, 던질 때 8~26도).
-  - **팔찌가 아직 없다**(그림 담당에게 `팔찌` 레이어를 부탁했다, 이름표에는 `bracelet`으로 미리 넣어 둠). 할아버지는 아직 회색 네모(1.5배). 인물 그림 크기 기준은 `assets/art/README.md` "크기".
+  - 팔찌는 임시 조각이다(#168, `tools/story_art/make.py bracelet`이 `char_hayun_bracelet.png`와 JSON의 `bracelet`을 넣는다. PSB를 다시 자르면 JSON이 새로 써지므로, 그 PSB에 `팔찌` 레이어가 없으면 이 명령을 다시 돌린다). 할아버지는 임시 그림이다. 인물 그림 크기 기준은 `assets/art/README.md` "크기".
 - **그림자** `scripts/player/player_shadow.gd`(`PlayerShadow`, `Player/Shadow`, CanvasGroup): 하윤 모습을 복사해 땅에 눕힌다. 장소마다 진하기·길이·방향은 `SETTINGS`(place_id별). 장소를 지날수록 옅어지고(복선) 숲부터는 거의 없다. 들판에서는 임시 배경의 전봇대 그림자(진하기 약 0.43)보다 옅게(0.26).
 - 걷는 속도 300px/초 = 화면 하나를 약 6.4초(#29에서 200 → 250, 2026-11-21 250 → 300). 장소 폭은 200 기준으로 잡았다. 하늘이 속도(따라오기·심부름·만남·힌트)는 200 기준의 1.5배로 같이 올렸다. 속도를 또 바꾸면 장면표 시간도 다시 본다.
 

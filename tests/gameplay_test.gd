@@ -655,6 +655,9 @@ func _run() -> void:
 	await _check_shadow()
 	await _check_cutout()
 	await _check_portraits()
+	await _check_whistle_call()
+	_check_echo_nearer()
+	_check_grandpa_art()
 	await _check_opening()
 	await _check_pause()
 	await _check_save()
@@ -1350,6 +1353,71 @@ func _check_portraits() -> void:
 	_check(pics.grandpa.material == null and is_equal_approx(pics.hayun_blur(), 1.0), "영정사진: 할아버지는 또렷하고 옆 사진(하윤)만 흐리다")
 	_check(not pics is Area2D and pics.find_children("*", "Area2D", true, false).is_empty(), "영정사진: 조사할 수 없는 배경이다")
 	pics.queue_free()
+
+
+## 1-6 부르는 소리(WhistleCall, #168): 지도가 있어야, 한 번만, 길 앞쪽(오른쪽)에서. 듣는 동안만 멈춘다.
+func _check_whistle_call() -> void:
+	var had: bool = _state.has_flag(&"has_map")
+	_state.flags.erase(&"has_map")
+	_state.flags.erase(&"whistle_called")
+	var c: Node2D = load("res://scripts/game/whistle_call.gd").new()
+	c.position = _player.global_position
+	_main.current_place().add_child(c)
+	await _wait(0.3)
+	_check(not c.playing and _player.controls_enabled, "부르는 소리: 지도를 찾기 전에는 들리지 않는다")
+	_state.set_flag(&"has_map")
+	await _wait(0.3)
+	_check(c.playing and _player.is_locked_by(&"whistle_call"), "부르는 소리: 지도를 가지고 대문 앞에 서면 휘파람에 멈춘다")
+	var voice := c.get_node_or_null("Voice") as Node2D
+	_check(voice != null and voice.global_position.x > _player.global_position.x + 200.0, "부르는 소리: 문 너머(오른쪽)에서 들린다")
+	var ok := await _wait_until(func(): return not c.playing, 7.0)
+	_check(ok and _player.controls_enabled and _state.has_flag(&"whistle_called") and c.motes == 3,
+			"부르는 소리: 세 음이 끝나면 다시 걷는다(빛 %d개)" % c.motes)
+	await _wait(0.4)
+	_check(not c.playing, "부르는 소리: 한 번만 들린다")
+	_state.flags.erase(&"whistle_called")
+	c.position.x = _player.global_position.x - 400.0
+	await _wait(0.3)
+	_check(not c.playing and _player.controls_enabled, "부르는 소리: 이미 지나쳤으면 붙잡아 세우지 않는다")
+	c.queue_free()
+	if not had:
+		_state.flags.erase(&"has_map")
+
+
+## 휘파람은 장소를 지날수록 가까워진다(#168): 들판 < 숲 < 강가 < 철교, 대답은 늘 메아리보다 크다.
+func _check_echo_nearer() -> void:
+	var script: GDScript = load("res://scripts/game/phrase_game.gd")
+	var call: Node = load("res://scripts/game/whistle_call.gd").new()
+	var last: float = call.volume_db
+	call.free()
+	var ok := true
+	var seen: Array = []
+	for id in [&"field", &"forest", &"riverside", &"bridge"]:
+		var g: Node = script.new()
+		g.phrase_id = id
+		ok = ok and g.echo_db() > last and g.answer_db() > g.echo_db()
+		last = g.echo_db()
+		seen.append(last)
+		g.free()
+	_check(ok, "휘파람: 집 대문 → 들판 → 숲 → 강가 → 철교로 갈수록 크게 들린다 %s" % [seen])
+
+
+## 할아버지 그림(#168): 발이 원점, 카메라를 들면 그림이 바뀐다.
+func _check_grandpa_art() -> void:
+	var g: Node2D = load("res://scenes/characters/grandpa.tscn").instantiate()
+	g.appears_on_flag = &""
+	_main.current_place().add_child(g)
+	var stand: Sprite2D = g.get_node("Visual/Stand")
+	var cam: Sprite2D = g.get_node("Visual/Camera")
+	var h: float = stand.texture.get_height() * absf(stand.scale.y) if stand.texture else 0.0
+	_check(absf(h - 446.0) < 1.0 and cam.texture != null and stand.visible and not cam.visible, "할아버지: 그림이 게임 키로 선다(%.0f px)" % h)
+	g.raise_camera()
+	_check(cam.visible and not stand.visible, "할아버지: 카메라를 들면 카메라 든 그림만 보인다")
+	g.set_pose(&"sit")
+	g.face(1)
+	var sit: Sprite2D = g.get_node("Visual/Sit")
+	_check(sit.visible and sit.texture != null and not cam.visible and sit.scale.x > 0.0, "할아버지: 배 위에서는 앉아 앞(오른쪽)을 본다")
+	g.free()
 
 
 ## 0-1 오프닝(OpeningScene): "처음부터"일 때만 컷신 0이 나오고 그동안 하윤이 멈춘다. 끝나면 일어나 걸을 수 있다.

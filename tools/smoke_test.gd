@@ -379,6 +379,17 @@ func _check_parts() -> void:
 		art_ok = art_ok and not find_art.call(art).is_empty()
 	_check(opening.size() == 1 and portraits.size() == 1 and String(portraits[0][0]) == "Portraits_1-2" and art_ok,
 			"부품: 집에 오프닝(0-1)과 영정사진 두 개(1-2), 그림(컷신 0·영정 2장)이 있다 %s %s" % [opening, portraits])
+	var call_scene: Node = load("res://scenes/places/house.tscn").instantiate()
+	var whistle_call: Node2D = call_scene.get_node_or_null("Call_1-6")
+	var house_gate: Node2D = call_scene.get_node_or_null("Gate_1-6")
+	_check(whistle_call != null and house_gate != null and whistle_call.position.x < house_gate.position.x
+			and whistle_call.position.x + whistle_call.from_x > house_gate.position.x,
+			"부품: 부르는 소리(Call_1-6)는 대문 앞에 있고 소리는 문 너머에서 온다")
+	call_scene.free()
+	for art in ["grandpa_stand", "grandpa_camera", "grandpa_sit", "cut_bracelet", "album_open", "mem_wind", "mem_train", "mem_pup", "mem_skip"]:
+		_check(not find_art.call(art).is_empty(), "그림: 이야기 그림 %s" % art)
+	_check(FileAccess.file_exists("res://assets/art/char/hayun/char_hayun_bracelet.png")
+			and "\"bracelet\"" in FileAccess.get_file_as_string("res://assets/art/char/hayun/char_hayun.json"), "그림: 하윤 손목에 팔찌 조각이 있다")
 	var clearing_scene: Node = load("res://scenes/places/forest.tscn").instantiate()
 	var clear_sit: Node = clearing_scene.get_node_or_null("Sit_4-3")
 	var clear_light: Node = clearing_scene.get_node_or_null("Light_4-3")
