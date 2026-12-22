@@ -32,15 +32,20 @@
 [ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
 [ext_resource type="Script" path="res://scripts/game/memory_scene.gd" id="mem_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
+[ext_resource type="Script" path="res://scripts/game/slide.gd" id="167_slide"]
 
 [node name="Station" unique_id=83172775 instance=ExtResource("1_tpl")]
 place_id = &"station"
 display_name = "버려진 간이역"
 next_place = "res://scenes/places/forest.tscn"
 width = 9600.0
+terrain = PackedVector2Array(0, 897, 610, 897, 790, 810, 4690, 810, 5190, 475, 6030, 475, 6070, 487, 6640, 808, 6720, 810, 9600, 810)
 greybox = false
-footstep_surface = &"concrete"
+footstep_surface = &"pebble"
 footstep_changes = {
+610.0: &"concrete",
+4690.0: &"wood",
+6720.0: &"concrete",
 7855.0: &"wood"
 }
 
@@ -113,9 +118,9 @@ size = Vector2(8, 40)
 color = Color(0.86, 0.72, 0.72, 0.3)
 seed = 21
 
-[node name="Fx_Lamp_4750" type="Node2D" parent="Layers/Props" index="1" unique_id=1520392713]
+[node name="Fx_Lamp_4590" type="Node2D" parent="Layers/Props" index="1" unique_id=1520392713]
 script = ExtResource("16_0b5nq")
-area = Rect2(4750, 420, 0, 0)
+area = Rect2(4590, 420, 0, 0)
 count = 1
 color = Color(1, 0.72, 0.42, 0.45)
 mode = "glow"
@@ -125,9 +130,9 @@ duty = 1.0
 flicker = 0.7
 seed = 31
 
-[node name="Fx_Lamp_6400" type="Node2D" parent="Layers/Props" index="2" unique_id=56026632]
+[node name="Fx_Lamp_6790" type="Node2D" parent="Layers/Props" index="2" unique_id=56026632]
 script = ExtResource("16_0b5nq")
-area = Rect2(6400, 420, 0, 0)
+area = Rect2(6790, 420, 0, 0)
 count = 1
 color = Color(1, 0.72, 0.42, 0.38)
 mode = "glow"
@@ -172,7 +177,7 @@ texture = ExtResource("163_hang")
 centered = false
 
 [node name="Fx_CatTail" type="Node2D" parent="Layers/Props" index="6" unique_id=1882750001]
-position = Vector2(5972, 666)
+position = Vector2(7032, 666)
 script = ExtResource("163_swing")
 amp = 16.0
 period = 3.4
@@ -185,18 +190,18 @@ position = Vector2(-25, -3)
 texture = ExtResource("163_tail")
 centered = false
 
-[node name="Fx_Moths_4750" type="Node2D" parent="Layers/Props" index="7" unique_id=302871117]
+[node name="Fx_Moths_BridgeA" type="Node2D" parent="Layers/Props" index="7" unique_id=302871117]
 script = ExtResource("163_flit")
-area = Rect2(4700, 370, 100, 80)
+area = Rect2(5205, 200, 100, 80)
 kind = "moth"
 color = Color(1, 0.92, 0.78, 1)
 size = 3.5
 speed = 34.0
 seed = 43
 
-[node name="Fx_Moths_6400" type="Node2D" parent="Layers/Props" index="8" unique_id=2118510335]
+[node name="Fx_Moths_BridgeB" type="Node2D" parent="Layers/Props" index="8" unique_id=2118510335]
 script = ExtResource("163_flit")
-area = Rect2(6350, 370, 100, 80)
+area = Rect2(5995, 200, 100, 80)
 kind = "moth"
 color = Color(1, 0.92, 0.78, 1)
 size = 3.5
@@ -216,7 +221,7 @@ seed = 45
 
 [node name="Fx_PlatformPigeons" type="Node2D" parent="Layers/Props" index="10" unique_id=1960621045]
 script = ExtResource("164_birds")
-area = Rect2(900, 0, 350, 0)
+area = Rect2(1500, 0, 350, 0)
 count = 3
 color = Color(0.48, 0.48, 0.54, 1)
 belly = Color(0.66, 0.6, 0.66, 1)
@@ -224,12 +229,12 @@ seed = 51
 
 [node name="Fx_PlatformSparrows" type="Node2D" parent="Layers/Props" index="11" unique_id=1362494863]
 script = ExtResource("164_birds")
-area = Rect2(6000, 0, 350, 0)
+area = Rect2(6900, 0, 350, 0)
 seed = 52
 
 [node name="Fx_PlatformKick" type="Node2D" parent="Layers/Props" index="12" unique_id=89992973]
 script = ExtResource("164_kick")
-x_range = Vector2(4500, 7800)
+x_range = Vector2(6750, 7800)
 seed = 53
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=1937488445]
@@ -253,7 +258,7 @@ reach = 260.0
 lean = 0.3
 
 [node name="3-1" type="Marker2D" parent="Markers" index="0" unique_id=132638462]
-position = Vector2(776, 810)
+position = Vector2(1090, 810)
 
 [node name="3-2" type="Marker2D" parent="Markers" index="1" unique_id=737042328]
 position = Vector2(2118, 810)
@@ -271,7 +276,7 @@ position = Vector2(4000, 810)
 position = Vector2(8555, 810)
 
 [node name="Look_3-1_Sign" type="Area2D" parent="." index="5" unique_id=432922346]
-position = Vector2(776, 810)
+position = Vector2(1090, 810)
 script = ExtResource("11_dd10l")
 prompt = "지도 펼치기"
 lines = PackedStringArray()
@@ -332,14 +337,14 @@ lines = PackedStringArray()
 grants_flag = &"station_sat"
 
 [node name="Memory_3-1" type="Node2D" parent="." index="13" unique_id=786596953]
-position = Vector2(1176, 890)
+position = Vector2(1490, 890)
 script = ExtResource("mem_script")
 circle = 2
 art = "mem_train"
 phrase = "mus_phrase_2"
 
 [node name="Moment_3-6_Sniff" type="Node2D" parent="." index="14" unique_id=1123454824]
-position = Vector2(5300, 810)
+position = Vector2(5480, 475)
 script = ExtResource("moment_script")
 dog_to = 120.0
 dog_hold = 2.0
@@ -350,3 +355,55 @@ script = ExtResource("moment_script")
 dog_to = 600.0
 dog_hold = 1.6
 dog_look = -1
+
+[node name="Fx_Lamp_BridgeA" type="Node2D" parent="Layers/Props"]
+script = ExtResource("16_0b5nq")
+area = Rect2(5253, 247, 0, 0)
+count = 1
+color = Color(1, 0.72, 0.42, 0.45)
+mode = "glow"
+size = Vector2(46, 46)
+period = Vector2(2.9, 2.9)
+duty = 1.0
+flicker = 0.7
+seed = 35
+
+[node name="Fx_Lamp_BridgeB" type="Node2D" parent="Layers/Props"]
+script = ExtResource("16_0b5nq")
+area = Rect2(6043, 247, 0, 0)
+count = 1
+color = Color(1, 0.72, 0.42, 0.45)
+mode = "glow"
+size = Vector2(46, 46)
+period = Vector2(2.9, 2.9)
+duty = 1.0
+flicker = 0.7
+seed = 36
+
+[node name="Fx_SidingButterflies" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_flit")
+area = Rect2(60, 700, 620, 130)
+kind = "butterfly"
+color = Color(1, 0.86, 0.6, 1)
+size = 6.0
+speed = 46.0
+seed = 46
+
+[node name="Fx_LocoButterflies" type="Node2D" parent="Layers/Props"]
+script = ExtResource("163_flit")
+area = Rect2(5250, 560, 800, 200)
+kind = "butterfly"
+color = Color(1, 0.9, 0.74, 1)
+size = 6.0
+speed = 40.0
+seed = 47
+
+[node name="Slide_3-6" type="Node2D" parent="."]
+position = Vector2(6045, 479.5)
+script = ExtResource("167_slide")
+length = 595.0
+top_speed = 660.0
+sound = "sfx_slide_wood_"
+land_sound = "sfx_land_leaves_"
+spray = Color(0.85, 0.55, 0.3, 0.7)
+splash = Color(0.88, 0.62, 0.3, 0.9)

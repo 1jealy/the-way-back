@@ -51,6 +51,17 @@ signal auto_arrived
 ## 손목 만지기 대기 동작을 시작했을 때.
 signal wrist_touched
 var _steps: AudioStreamPlayer
+## 지금 미끄러지는 비탈(#167). Slide가 begin_slide로 태우고, 평지에서 느려지면 스스로 내린다.
+var _slide: Slide
+var _slide_speed: float = 0.0
+var sliding: bool:
+	get:
+		return _slide != null
+## 비탈에 선 몸: 발 선은 비탈을 이만큼 따라가고(1 = 그대로) 몸은 곧게 선다.
+const SLOPE_FOLLOW := 0.62
+var _slope: float = 0.0
+## 승강대에 실려 가는 중(#167). 중력·걷기 없이 태운 쪽이 자리를 정한다.
+var carried: bool = false
 
 @onready var _visual: Node2D = $Visual
 
@@ -62,6 +73,8 @@ func _ready() -> void:
 	_steps.bus = SoundBank.BUS_SFX
 	_steps.volume_db = -4.0
 	add_child(_steps)
+	floor_snap_length = 26.0      # 비탈을 내려갈 때 떠서 통통 튀지 않게
+	floor_constant_speed = true
 
 
 ## reason 이름으로 조작을 막는다. 같은 reason으로 unlock해야 풀린다.
@@ -160,7 +173,53 @@ func _unhandled_input(event: InputEvent) -> void:
 		target.interact()
 
 
+## 비탈을 타기 시작한다(Slide가 부른다). 조작은 잠기고(slide) 다 내려가 느려지면 풀린다.
+func begin_slide(slide: Slide) -> void:
+	if _slide:
+		return
+	lock(&"slide")
+	_slide = slide
+	_slide_speed = maxf(walk_speed * 0.8, 1.0)
+	face(1)
+	set_pose(&"slide")
+
+
+func _tick_slide(delta: float) -> float:
+	var on_slope := global_position.x < _slide.end_x()
+	if on_slope:
+		_slide_speed = move_toward(_slide_speed, _slide.top_speed, _slide.accel * delta)
+	else:
+		_slide_speed = move_toward(_slide_speed, 0.0, _slide.brake * delta)
+		if _slide_speed <= 60.0:
+			var done := _slide
+			_slide = null
+			set_pose(&"stand")
+			unlock(&"slide")
+			done.finish()
+			return 0.0
+	return _slide_speed
+
+
+## 비탈에 맞춰 선다: 미끄러질 때는 몸째 눕고, 걸을 때는 발 선만 기운다(몸은 곧게).
+func _update_slope(delta: float) -> void:
+	var place := get_tree().get_first_node_in_group("place") as Place
+	var a := place.ground_angle(global_position.x - place.global_position.x) if place and is_on_floor() else 0.0
+	_slope = lerpf(_slope, a, 1.0 - exp(-14.0 * delta))
+	if absf(_slope) < 0.001:
+		_slope = 0.0
+	if sliding:
+		_visual.rotation = _slope
+		_visual.skew = 0.0
+	else:
+		_visual.rotation = _slope * SLOPE_FOLLOW
+		_visual.skew = -_slope * SLOPE_FOLLOW
+
+
 func _physics_process(delta: float) -> void:
+	if carried:
+		velocity = Vector2.ZERO
+		_update_slope(delta)
+		return
 	var direction := 0.0
 	var speed := walk_speed
 	if not is_nan(_auto_x):
@@ -174,6 +233,9 @@ func _physics_process(delta: float) -> void:
 			speed = _auto_speed
 	elif controls_enabled:
 		direction = Input.get_axis("move_left", "move_right")
+	if _slide:
+		direction = 1.0
+		speed = _tick_slide(delta)
 	velocity.x = direction * speed
 	if not is_on_floor():
 		velocity.y += gravity * delta
@@ -184,6 +246,7 @@ func _physics_process(delta: float) -> void:
 	_turn = move_toward(_turn, facing, delta * 2.0 / TURN_SECONDS)
 	var side := signf(_turn) if _turn != 0.0 else float(facing)
 	_visual.scale.x = side * lerpf(TURN_MIN_WIDTH, 1.0, absf(_turn))
+	_update_slope(delta)
 	_update_steps(delta)
 	_update_idle(delta)
 
@@ -213,7 +276,7 @@ func _update_idle(delta: float) -> void:
 
 
 func _update_steps(delta: float) -> void:
-	if not is_on_floor() or absf(velocity.x) < 1.0:
+	if not is_on_floor() or absf(velocity.x) < 1.0 or sliding:
 		_step_left = STEP_DISTANCE * 0.5  # 다시 걸으면 반 걸음 만에 첫 소리
 		return
 	_step_left -= absf(velocity.x) * delta

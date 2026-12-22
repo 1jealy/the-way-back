@@ -100,6 +100,10 @@ const POSES := {
 	# 손전등 비추기(철교 6-2, #116): 가까운 팔을 앞으로 뻗어 아래를 비추고, 먼 팔은 몸 옆에. 고개는 아래를 본다.
 	&"flashlight": {"shoulder": -48.0, "elbow": -14.0, "far_shoulder": -14.0, "far_elbow": -24.0, "head": 9.0,
 			"torso": 5.0, "ponytail": 3.0},
+	# 비탈 미끄러지기(#167): 엉덩이로 타고 다리를 앞으로 뻗는다. 뒷손은 땅을 짚고 먼 팔은 번쩍 든다.
+	&"slide": {"hip": -78.0, "knee": 18.0, "ankle": -10.0, "far_hip": -88.0, "far_knee": 34.0, "far_ankle": -14.0,
+			"skirt": -82.0, "far_skirt": -80.0, "shoulder": 34.0, "elbow": -22.0, "far_shoulder": -128.0, "far_elbow": -18.0,
+			"torso": -20.0, "head": 12.0, "ponytail": 30.0},
 	# 바닥에 앉기(오프닝 0-1 마루, 배 위 7-6): 다리를 앞으로 뻗는다.
 	&"sit_floor": {"hip": -92.0, "knee": 10.0, "ankle": -6.0, "far_hip": -90.0, "far_knee": 14.0, "far_ankle": -6.0,
 			"skirt": -90.0, "far_skirt": -86.0, "shoulder": -30.0, "elbow": -30.0, "far_shoulder": -26.0, "far_elbow": -30.0,
@@ -293,7 +297,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	var player := get_parent().get_parent() as CharacterBody2D
 	var speed := absf(player.velocity.x) if player else 0.0
-	var walking := speed > 10.0 and (player == null or player.is_on_floor())
+	var walking: bool = speed > 10.0 and (player == null or (player.is_on_floor() and not player.get("sliding")))
 	_walk = move_toward(_walk, 1.0 if walking else 0.0, delta * 4.0)
 	if walking:
 		_phase = fmod(_phase + speed * delta / CYCLE * TAU, TAU)

@@ -118,6 +118,18 @@ func _run() -> void:
 	_finish()
 
 
+## 비탈(#167): top까지 올라갔다가 slide로 미끄러져 내려와 평지에 선다.
+func _slide_hill(place: Node, slide_name: String, top: float, top_y: float, what: String) -> void:
+	var slide: Node2D = place.get_node(slide_name)
+	var slid: Array = [0]
+	slide.started.connect(func(): slid[0] += 1)
+	await _walk_to(top)
+	_check(_player.global_position.y < top_y, "%s: 언덕 위로 오른다(y %d)" % [what, _player.global_position.y])
+	await _walk_to(slide.end_x() + 200.0)
+	await _wait_until(func(): return _player.controls_enabled, 6.0)
+	_check(slid[0] == 1 and absf(_player.global_position.y - 810.0) < 6.0, "%s: 비탈을 미끄러져 평지에 내려온다" % what)
+
+
 func _flow_house() -> void:
 	# 집: 잠긴 서랍(덜컹) → 액자 뒤 열쇠 → 서랍에서 지도. 지도 없이는 대문에서 막힌다.
 	var house: Node = _main.current_place()
@@ -146,7 +158,8 @@ func _flow_house() -> void:
 	var hint: Label = _main.get_node("Overlay/MapHint")
 	_check(hint.visible, "집: 지도를 얻으면 [M] 지도 안내가 뜬다")
 	await _walk_to(gate.global_position.x + 200.0)
-	_check(_player.global_position.x > gate.global_position.x, "집: 지도를 얻으면 대문을 지나간다")
+	_check(_player.global_position.x > gate.global_position.x and _player.global_position.y < 600.0,
+			"집: 지도를 얻으면 꽃 계단밭을 올라 언덕 위 대문을 지나간다")
 
 
 func _flow_field() -> void:
@@ -157,6 +170,7 @@ func _flow_field() -> void:
 	var field_gate: Node2D = field.get_node("Gate_2-3")
 	var kite_item: Node2D = field.get_node("Keepsake_2-3_Kite")
 	var kite_game: Node2D = field.get_node("KiteFly_2-3")
+	await _slide_hill(field, "Slide_2-2", 2803.0, 575.0, "들판")
 	await _walk_to(chase.global_position.x + 60.0)
 	await _wait(0.5)
 	_check(chase.state == 1 and _main.dialogue_box().visible, "들판: 지나가면 바람에 지도가 날아가고 대사가 뜬다")
@@ -245,6 +259,15 @@ func _flow_station() -> void:
 			break
 	_check(thanked, "간이역: 하늘이가 돌아오면 \"하윤: 고마워.\"")
 	await _close_dialogue()
+	# 3-6 앞(#167): 철 계단 → 기관차 위 육교 → 짐 미끄럼틀
+	var chute: Node2D = station.get_node("Slide_3-6")
+	var slid: Array = [0]
+	chute.started.connect(func(): slid[0] += 1)
+	await _walk_to(5700.0)
+	_check(_player.global_position.y < 500.0, "간이역: 철 계단으로 육교에 올라선다(y %d)" % _player.global_position.y)
+	await _walk_to(chute.end_x() + 300.0)
+	await _wait_until(func(): return _player.controls_enabled, 6.0)
+	_check(slid[0] == 1 and absf(_player.global_position.y - 810.0) < 6.0, "간이역: 짐 미끄럼틀로 뒤 승강장에 내려온다")
 	var door_gate: Node2D = station.get_node("Gate_3-6")
 	await _walk_to(door_gate.global_position.x + 200.0)
 	_check(_player.global_position.x < door_gate.global_position.x, "간이역: 문을 열기 전에는 대합실 문에서 막힌다")
@@ -262,6 +285,7 @@ func _flow_forest() -> void:
 	var forest: Node = await _go("forest")
 	var ask: Node2D = forest.get_node("AskSpot_4-2_1")
 	var fork_gate: Node2D = forest.get_node("Gate_4-2_1")
+	await _slide_hill(forest, "Slide_4-1", 1000.0, 625.0, "숲 입구")
 	await _walk_to(fork_gate.global_position.x + 200.0)
 	_check(_player.global_position.x < fork_gate.global_position.x, "숲: 갈림길 1은 걸어서는 못 지나간다")
 	await _walk_to(ask.global_position.x)
@@ -313,6 +337,7 @@ func _flow_forest() -> void:
 	await _press(&"interact")
 	await _wait(2.0)
 	_check(_player.global_position.x > gate2.global_position.x, "숲: 따라 분 뒤에는 맞는 빛을 따라가면 지나간다")
+	await _slide_hill(forest, "Slide_4-4", 7760.0, 603.0, "숲 끝 돌다리")
 
 
 func _flow_riverside() -> void:
@@ -321,6 +346,74 @@ func _flow_riverside() -> void:
 
 func _flow_bridge() -> void:
 	await _flow_water("bridge")
+
+
+## 강가 5-1~5-3(#167): 풀 비탈 미끄럼 → 하늘이가 밧줄을 붙들면 물레방아 승강대 → 데크 → 물길 미끄럼틀
+func _flow_mill(place: Node, spot: Node) -> void:
+	var grass: Node2D = place.get_node("Slide_5-1")
+	var chute: Node2D = place.get_node("Slide_5-3")
+	var lift: Node2D = place.get_node("Lift_5-3")
+	var slid: Array = [0]
+	grass.started.connect(func(): slid[0] += 1)
+	chute.started.connect(func(): slid[0] += 1)
+	await _walk_to(grass.global_position.x - 40.0)
+	await _walk_to(grass.end_x() + 500.0)
+	await _wait_until(func(): return _player.controls_enabled, 6.0)
+	_check(slid[0] == 1 and not _player.sliding and _player.global_position.x > grass.end_x(), "강가: 풀 비탈에서 미끄러져 내려와 일어난다")
+	await _walk_to(lift.global_position.x)
+	await _wait(1.5)
+	_check(not lift.moving and not lift.up, "강가: 하늘이가 밧줄을 붙들기 전에는 승강대가 움직이지 않는다")
+	await _walk_to(lift.global_position.x + 400.0)
+	_check(_player.global_position.x < lift.global_position.x + 125.0, "강가: 승강대 오른쪽은 방앗간 돌벽이라 걸어서 못 지나간다")
+	await _walk_to(spot.global_position.x)
+	await _wait(3.0)
+	await _press(&"ask_dog")
+	_check(await _wait_flag(spot.grants_flag, 20.0), "강가: 하늘이가 밧줄을 붙든다(%s)" % spot.grants_flag)
+	await _walk_to(lift.global_position.x)
+	_check(await _wait_flag(lift.done_flag, 12.0), "강가: 물레방아가 돌고 승강대가 올라간다(%s)" % lift.done_flag)
+	_check(absf(_player.global_position.y - (lift.global_position.y - lift.rise)) < 6.0, "강가: 하윤이 방앗간 데크 높이에 섰다")
+	await _wait_until(func(): return _player.controls_enabled, 4.0)
+	await _walk_to(4600.0)
+	await _wait_until(func(): return absf(_dog.global_position.y - place.ground_y(_dog.global_position.x)) < 6.0 and _dog.global_position.x > 4060.0, 12.0)
+	_check(_dog.global_position.x > 4060.0 and _dog.global_position.y < 500.0, "강가: 하늘이가 궤짝을 딛고 데크로 뛰어 따라온다")
+	await _walk_to(chute.end_x() + 400.0)
+	await _wait_until(func(): return _player.controls_enabled, 6.0)
+	_check(slid[0] == 2 and _player.global_position.x > chute.end_x() and absf(_player.global_position.y - 810.0) < 6.0, "강가: 물길을 타고 조약돌 물가로 내려온다")
+	await _wait_until(func(): return absf(_dog.global_position.x - _player.global_position.x) < 250.0, 10.0)
+	_check(absf(_dog.global_position.x - _player.global_position.x) < 250.0, "강가: 하늘이도 물길을 타고 내려와 곁에 선다")
+
+
+## 강가 5-4: 조약돌 부탁(#148, 선택) → 동그라미 4 → 기억 장면 4 → 물수제비 미니게임
+func _flow_shallows(place: Node) -> void:
+	var pebble: Node2D = place.get_node("AskSpot_5-4_Pebble")
+	var shallows: Node2D = place.get_node("Look_5-4_Shallows")
+	var memory: Node = place.get_node("Memory_5-4")
+	await _walk_to(pebble.global_position.x)
+	await _wait(3.0)
+	await _press(&"ask_dog")
+	_check(await _wait_flag(&"item_flat_stone", 20.0), "강가: 하늘이에게 가져와 → 물가에서 납작한 조약돌을 물어 온다(item_flat_stone)")
+	await _wait_until(func(): return _player.controls_enabled, 8.0)
+	await _wait(1.0)
+	await _walk_to(shallows.global_position.x)
+	await _press(&"interact")
+	await _wait(2.5)
+	await _press(&"open_map")  # 지도 접기
+	await _wait(1.0)
+	_check(memory.playing and not _main.dialogue_box().visible, "강가: 동그라미 4를 접으면 기억 장면 4가 겹쳐 뜬다")
+	await memory.ended
+	var skip: Node = place.get_node("Skip_5-4")
+	await _wait(0.3)
+	_check(skip.playing and skip.running and not _main.dialogue_box().visible,
+			"강가: 기억 장면 뒤 조약돌로 물수제비(휘파람 따라 하기)를 한다")
+	skip.echo_gap = 0.25
+	var auto_skip: Script = load("res://scripts/game/minigame.gd")
+	auto_skip.autoplay = true
+	await skip.finished
+	auto_skip.autoplay = false
+	await _wait(0.8)
+	_check(skip.best >= 5 and _state.has_flag(&"skip_five") and not _main.dialogue_box().visible,
+			"강가: 강가 소절을 다 따라 하면 skip_five, \"다섯 번은 어렵다\" 글은 안 나온다")
+	_check(_player.controls_enabled, "강가: 물수제비가 끝나면 다시 걷는다")
 
 
 ## 강가·철교의 부탁 자리
@@ -332,10 +425,10 @@ func _flow_water(pid: String) -> void:
 		if pid == "bridge":  # 호루라기를 주우면 냄새 부탁 자리는 닫힌다(#147). 주운 뒤에 본다(아래)
 			_check(not spot.used, "철교: 호루라기를 줍기 전에는 냄새 부탁(AskSpot_6-3)이 열려 있다")
 			continue
-		var stones: Node2D = place.get_node_or_null("Gate_5-3")
-		if stones:
-			await _walk_to(stones.global_position.x + 200.0)
-			_check(_player.global_position.x < stones.global_position.x, "강가: 하늘이가 버티기 전에는 징검다리에서 막힌다")
+		if pid == "riverside":
+			await _flow_mill(place, spot)
+			await _flow_shallows(place)
+			continue
 		await _walk_to(spot.global_position.x)
 		await _wait(3.0)
 		await _press(&"ask_dog")
@@ -345,38 +438,8 @@ func _flow_water(pid: String) -> void:
 			await _wait(3.0)
 			_check(absf(_dog.global_position.x - _player.global_position.x) < 250.0, "%s: 건너간 뒤 하늘이가 따라온다" % pid)
 		await _wait(6.0)
-		if pid == "riverside":  # 5-4 조약돌 부탁(#148, 선택) → 동그라미 4 → 기억 장면 4 → 물수제비 미니게임
-			var pebble: Node2D = place.get_node("AskSpot_5-4_Pebble")
-			var shallows: Node2D = place.get_node("Look_5-4_Shallows")
-			var memory: Node = place.get_node("Memory_5-4")
-			await _walk_to(pebble.global_position.x)
-			await _wait(3.0)
-			await _press(&"ask_dog")
-			_check(await _wait_flag(&"item_flat_stone", 20.0), "강가: 하늘이에게 가져와 → 물가에서 납작한 조약돌을 물어 온다(item_flat_stone)")
-			await _wait_until(func(): return _player.controls_enabled, 8.0)
-			await _wait(1.0)
-			await _walk_to(shallows.global_position.x)
-			await _press(&"interact")
-			await _wait(2.5)
-			await _press(&"open_map")  # 지도 접기
-			await _wait(1.0)
-			_check(memory.playing and not _main.dialogue_box().visible, "강가: 동그라미 4를 접으면 기억 장면 4가 겹쳐 뜬다")
-			await memory.ended
-			var skip: Node = place.get_node("Skip_5-4")
-			await _wait(0.3)
-			_check(skip.playing and skip.running and not _main.dialogue_box().visible,
-					"강가: 기억 장면 뒤 조약돌로 물수제비(휘파람 따라 하기)를 한다")
-			skip.echo_gap = 0.25
-			var auto_skip: Script = load("res://scripts/game/minigame.gd")
-			auto_skip.autoplay = true
-			await skip.finished
-			auto_skip.autoplay = false
-			await _wait(0.8)
-			_check(skip.best >= 5 and _state.has_flag(&"skip_five") and not _main.dialogue_box().visible,
-					"강가: 강가 소절을 다 따라 하면 skip_five, \"다섯 번은 어렵다\" 글은 안 나온다")
-			_check(_player.controls_enabled, "강가: 물수제비가 끝나면 다시 걷는다")
 	if pid == "bridge":
-		var slope: Node2D = place.get_node("Look_6-3_Slope")
+		var basket: Node2D = place.get_node("Look_6-3_Basket")
 		var edge: Node2D = place.get_node("Gate_6-2")
 		var whistle_item: Node2D = place.get_node("Keepsake_6-2_Whistle")
 		var game: Node = place.get_node("BridgeWhistle_6-3")
@@ -397,10 +460,25 @@ func _flow_water(pid: String) -> void:
 		_check(await _wait_until(func(): return _player.controls_enabled, 8.0), "철교: 다 건너면 다시 걷는다")
 		_check(absf(_dog.global_position.x - game.bank_x) < 10.0 and absf(_dog.global_position.y - 810.0) < 4.0 and not _dog.get("hopping"),
 				"철교: 하늘이가 강둑에 올라 기다린다 (%.0f, %.0f)" % [_dog.global_position.x, _dog.global_position.y])
-		await _walk_to(slope.global_position.x)
+		_check(await _wait_until(func(): return basket.at_near, 5.0), "철교: 하늘이가 줄을 당기면 바구니가 온다(#167)")
+		await _walk_to(basket.global_position.x)
 		await _press(&"interact")
-		await _wait(2.0)
-		_check(absf(_player.global_position.x - slope.to_x) < 5.0, "철교: 디딤돌을 찾은 뒤 강둑으로 내려가면 강둑 길에 선다 (%.0f)" % _player.global_position.x)
+		await _wait(3.0)
+		_check(basket.riding and _player.carried and _player.global_position.x > edge.global_position.x, "철교: 바구니를 타고 강 위를 건넌다")
+		_check(await _wait_until(func(): return not basket.riding, 8.0) and _player.controls_enabled
+				and absf(_player.global_position.x - basket.global_position.x - basket.land_x) < 5.0,
+				"철교: 바구니가 강둑에 내려 준다 (%.0f)" % _player.global_position.x)
+		Input.action_press(&"move_left")
+		await _wait(1.5)
+		Input.action_release(&"move_left")
+		_check(_player.global_position.x > 4212.0, "철교: 강둑에서 강 위로 되돌아가지 못한다")
+		var hill: Node2D = place.get_node("Slide_6-3")
+		await _walk_to(5900.0)
+		_check(_player.global_position.y < 570.0, "철교: 언덕 위 등대까지 오른다(y %d)" % _player.global_position.y)
+		await _walk_to(hill.end_x() + 200.0)
+		await _wait_until(func(): return _player.controls_enabled, 6.0)
+		_check(absf(_player.global_position.y - 810.0) < 6.0 and absf(_dog.global_position.x - _player.global_position.x) < 900.0,
+				"철교: 언덕을 미끄러져 내려오고 하늘이가 따라온다")
 
 
 func _flow_ferry() -> void:

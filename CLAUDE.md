@@ -56,7 +56,9 @@
 ```
 
 - 하윤·하늘이는 장소 씬 안에 두지 않는다. `main.tscn`이 들고 있고 z 0이다. 그래서 z가 0보다 크면 하윤 앞, 작으면 뒤에 그려진다.
-- **땅 높이 `Place.GROUND_Y` = 810**(화면 아래 1/4). 모든 장소에서 같다.
+- **땅 높이 `Place.GROUND_Y` = 810**(화면 아래 1/4)이 기본이다. 높낮이가 있는 장소는 루트의 `terrain`(왼쪽→오른쪽 꺾은선, 같은 x 두 점 = 수직 벽, 비우면 810 평지)에 적는다(#167). 카메라는 위아래로 움직이지 않으니 땅은 화면 안(대략 470~900)에 둔다.
+  - 땅 위에 놓는 것(표시·부탁 자리·조사 대상)의 y는 `place.ground_y(x)`와 같아야 한다(스모크 검사). 아래 절들의 "땅 위(y = 810)"도 그 뜻이다. 배경 그림의 길 높이(`tools/blender/places/<장소>.py`의 `PATH`)와 `terrain`은 같은 선이다 — 하나를 고치면 둘 다.
+  - 하윤·하늘이는 비탈에서 조금 기운다(`player._update_slope`). 충돌 모양은 발이 좁은 볼록 다각형이라 비탈에 발이 뜨지 않는다.
 - 루트에서 정하는 값: `place_id`, `display_name`, `next_place`, `width`(장면표의 화면 길이 × 1920), `greybox`, `footstep_surface`(발소리 바닥), `footstep_changes`(`{x: 바닥}`, 그 x부터 바닥이 바뀜).
 - 장소 소리는 장소 씬 `Sound/` 아래에 둔다(`Ambience` = 환경음, 그 밖 `AudioStreamPlayer2D` = 자리 소리). 버스는 씬에 적지 않는다 — `main`이 들어올 때 `Ambience` 버스로 보낸다(에디터에는 코드로 만든 버스가 없어 씬에 적으면 Master로 바뀐다).
 - `greybox = true`면 `place.gd`가 회색 네모 배경을 만든다. 그림이 들어오면 끈다.
@@ -116,6 +118,7 @@
 | `grants_flag` | 행동의 핵심 순간에 세우는 플래그 (예: `station_key`) |
 | `release_offset` | HOLD에서, 하윤이 target보다 이만큼 오른쪽으로 가면 하늘이가 놓고 따라온다 |
 | `lines` | 하늘이가 돌아와 부탁이 끝나면 대사 상자에 띄울 줄(3-5 "하윤: 고마워.") |
+| `hint` | F 안내 문구를 바꿀 때(5-3 "밧줄 잡아 줘"). 비우면 `Dog.ASK_HINTS` |
 | `optional` | 안 해도 되는 부탁(5-4 조약돌, #148). 하늘이 힌트(지나쳐 온 부탁 자리·다음 목표)가 가리키지 않는다 |
 
 - 신호: `started`(출발) / `acted`(물었다·짖었다·버티기 시작) / `completed`(돌아왔다). 퍼즐 반응(문이 열린다, 길이 열린다)은 `grants_flag`나 이 신호를 받아 만든다.
@@ -151,11 +154,28 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
 
 진행을 막는 곳. **B가 장소 씬에 놓고, 동작은 A가 만든다.** 원점은 땅 위(y = 810).
 
-- **Gate**: `StaticBody2D` + `scripts/game/gate.gd`. 이름 `Gate_<장면>`. `opens_on_flag`가 서면 사라진다(비우면 늘 막는다). 물리 층 4라 **하윤만 막고 하늘이는 지나간다**(징검다리 첫 돌에 하늘이가 가야 한다). 배경에 막는 물건이 없는 곳은 `art`(그림 이름)를 주면 막는 동안 하윤 앞(`art_z` 5)에 그린다(숲 `Gate_4-2_N`의 `prop_thicket`). 투명한 벽은 왜 못 가는지 안 보여서 막힌 줄 모른다. 플래그는 `GameState.flag_changed`로 듣고, 이어하기 때는 처음부터 열려 있다.
+- **Gate**: `StaticBody2D` + `scripts/game/gate.gd`. 이름 `Gate_<장면>`. `opens_on_flag`가 서면 사라진다(비우면 늘 막는다). 물리 층 4라 **하윤만 막고 하늘이는 지나간다**(하늘이 심부름 자리가 벽 너머일 수 있다). 배경에 막는 물건이 없는 곳은 `art`(그림 이름)를 주면 막는 동안 하윤 앞(`art_z` 5)에 그린다(숲 `Gate_4-2_N`의 `prop_thicket`). 투명한 벽은 왜 못 가는지 안 보여서 막힌 줄 모른다. 플래그는 `GameState.flag_changed`로 듣고, 이어하기 때는 처음부터 열려 있다.
   - 막는 벽의 플래그를 세우는 부품은 그 벽보다 왼쪽(또는 앞 장소)에 있어야 한다(스모크 검사가 본다).
-  - 지금 놓인 것: 집 대문 `Gate_1-6`(`has_map`), 들판 `Gate_2-3`(`map_caught`, 날아간 지도), 대합실 문 `Gate_3-6`(`station_door_open`), 징검다리 `Gate_5-3`(`river_stone_held`), 끊긴 철교 `Gate_6-2`(늘 막음).
+  - 지금 놓인 것: 집 대문 `Gate_1-6`(`has_map`), 들판 `Gate_2-3`(`map_caught`, 날아간 지도), 대합실 문 `Gate_3-6`(`station_door_open`), 끊긴 철교 `Gate_6-2`(늘 막음).
   - 숲 4-2 빛 갈림길 두 번: 첫째는 냄새 부탁 `AskSpot_4-2_1`, 둘째는 나무 피리(`Keepsake_4-2_Flute`) + 선율 따라 불기(`FluteEcho_4-2`, #113) + 덤불 벽 입구 셋 `Look_4-2_LightNM`(Passage, `[E] 왼쪽/가운데/오른쪽 입구로 들어가기` — 셋이 같은 말이면 어느 입구 앞인지 몰랐다(#109), 맞는 입구는 다음으로, 틀린 입구는 이끼 바위 앞으로) + 늘 막는 `Gate_4-2_N`(덤불 그림). 덤불 벽과 입구는 임시 배경 props 층에 그린다. 빛줄기 자리는 임시 배경(`tools/placeholder_art.py` `FOREST_FORKS`)과 같다.
-- **Passage**: `Area2D` + `scripts/game/passage.gd`(조사 대상을 이은 것). 조사하면 화면이 어두워졌다 밝아지며 하윤이 같은 장소의 `to_x`로 옮겨 간다(`main.move_player_to`). `fallback_until_flag`가 서기 전에는 `fallback_to_x`로 간다(숲 둘째 갈림길의 맞는 입구 `Look_4-2_Light23`: 피리로 따라 불기 전에는 이끼 바위 앞으로). 바닥 높이로 이어지지 않는 길에 쓴다. 지금은 철교 `Look_6-3_Slope`(호루라기로 하늘이가 디딤돌을 건너거나 냄새 부탁 뒤 강둑으로 내려가기).
+- **Passage**: `Area2D` + `scripts/game/passage.gd`(조사 대상을 이은 것). 조사하면 화면이 어두워졌다 밝아지며 하윤이 같은 장소의 `to_x`로 옮겨 간다(`main.move_player_to`). `fallback_until_flag`가 서기 전에는 `fallback_to_x`로 간다(숲 둘째 갈림길의 맞는 입구 `Look_4-2_Light23`: 피리로 따라 불기 전에는 이끼 바위 앞으로). 바닥 높이로 이어지지 않는 길에 쓴다. 철교에서는 #167부터 줄 바구니(CableRide)를 쓴다.
+
+## 미끄럼·승강대·하늘이 길 (#167)
+
+- **Slide** `scripts/game/slide.gd`(`Slide_<장면>`): 원점 = 비탈이 시작되는 땅 위, `length` = 비탈 끝까지 가로 길이. 하윤이 들어서면 엉덩이로 미끄러지고(자세 `slide`, 잠금 이유 `slide`) 평지에서 느려지면 일어난다. 오른쪽으로만. 땅 모양은 `terrain`이 정한다. `sound`·`land_sound`·`spray`·`splash`로 풀 비탈·물길을 가른다. 하늘이도 뒤따라 미끄러진다.
+- **MillLift** `scripts/game/mill_lift.gd`(강가 `Lift_5-3`): `power_flag`(`mill_rope_held`)가 서면 `wheel`(`WaterWheel`, `scripts/fx/water_wheel.gd`)이 돌고, 하윤이 승강대에 서면 `rise`만큼 올라간다(잠금 이유 `lift`). 닿으면 `done_flag`(`mill_lift_done`). 승강대 오른쪽은 `terrain`의 수직 벽이라 막는 벽(Gate)이 필요 없다.
+- **DogPath** `scripts/dog/dog_path.gd`(`DogPath_5-3`): 하윤은 다른 길로 오르고 하늘이는 뛰어 오르는 자리. `points`(원점 기준)를 차례로 뛴다. 디딤 자리는 배경 그림의 궤짝·디딤판과 맞춘다.
+- **FlowLines** `scripts/fx/flow_lines.gd`: 배경의 멈춘 물 위를 흐르는 물결 획(물길·홈통·폭포). `points`를 따라 흐른다.
+- 강가 자리: `Slide_5-1`(1262), 밧줄 `AskSpot_5-3`, 물레 `Wheel_5-3`(3360, 548), 승강대 3945, 데크 4060~4950(y 470), `Slide_5-3`(4962).
+- **CableRide** `scripts/game/cable_ride.gd`(철교 `Look_6-3_Basket`, 조사 대상을 이은 것): 끊긴 끝과 강둑을 잇는 줄 바구니. `requires_flag`(`bridge_bank_path`)가 서면 하늘이가 줄을 당겨 바구니가 `far_x` → `near_x`로 오고, `[E] 바구니 타기`로 건넌다(잠금 이유 `cable`, 하윤은 `carried`). 하늘이가 아직 이쪽이면(냄새 부탁·이어하기) `stones`를 밟고 스스로 건넌다. 바구니 그림은 뒤·앞 두 장(`prop_basket_back`·`prop_basket_front`)이고 하윤이 그 사이에 선다. 줄 두 끝(`cable_from`·`cable_to`)은 배경 그림의 기둥 꼭대기와 맞춘다.
+- **BeamSweep** `scripts/fx/beam_sweep.gd`: 등대 불빛 두 갈래가 돈다(철교 `Fx_Beam`).
+- 철교 자리: 끊긴 끝 3640 → 바구니 → 강둑(4330) → 통나무 계단 → 등대 언덕(5650~6280, y 560, 등대 5900) → `Slide_6-3`(6330) → 평지(6960~). 강 위로 되돌아가지 못하게 `Gate_6-3`(4212, 늘 막음).
+- 간이역 자리: 옛 선로(y 897, x 0~610) → 돌계단 → 승강장(790~4690) → 철 계단 → 육교(5190~6030, y 475) → `Slide_3-6`(6045, 짐 미끄럼틀) → 뒤 승강장(6720~).
+- **Spin** `scripts/fx/spin.gd`(들판 `Fx_MillSails`): 그림을 가운데 축으로 천천히 돌린다(`period`초에 한 바퀴, `gust`만큼 바람에 빨라졌다 느려진다). 풍차 날개 그림 `prop_mill_sails`의 축은 배경 풍차의 축과 맞춘다(3010, 178).
+- 들판 자리: 평지 → 비탈 → 풍차 언덕(2200~3300, y 560, 표지 2-2) → `Slide_2-2`(3290) → 평지(3990~). `GrassField`의 들풀은 땅 높이를 따라간다.
+- 집 마당 자리: 사과나무 마당 → 돌계단(5340~5650) → 호박밭 단(y 690) → 돌계단(5950~6200) → 언덕 위 단(y 585)의 대문 `Gate_1-6`(6330). 집 폭은 화면 3.5개(6720).
+- 숲 자리: 뿌리 언덕(0~1080, y 610) → `Slide_4-1`(1130) → 평지의 갈림길·빈터(1820~6860) → 뿌리 계단 → 이끼 돌다리(7750, y 598, 밑으로 개울 `Fx_Brook`) → `Slide_4-4`(8060) → 평지.
+- 땅을 따라가야 하는 부품(떨어지는 잎·차이는 잎·새)은 `Place.rise_at(노드, 전역 x)`(평지보다 얼마나 아래인지, 언덕이면 음수)를 `ground_y`에 더한다.
 
 ## 작은 순간 (Moment)
 
@@ -185,7 +205,7 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
 - **KiteFly**(들판 2-3, #111 → #146에서 `PhraseGame` 위로): `Node2D` + `scripts/game/kite_fly.gd`, `KiteFly_2-3`(마름모 연과 같은 자리, x 5300). 마름모 연(하윤 몸에 맞는 작은 연, 그림 0.85배)을 줍고 `[E] 연 띄우기`로 시작한다(#119, 줍기만 해서는 시작하지 않는다). 소절 `field`(세 음, `echo_gap` 0.85로 가장 느리다), 메아리는 바람 너머 연 쪽 먼 하늘(`echo_position`, 하윤 + 1200)에서 들린다. 음마다 하늘의 그 높이에 빛(`Mark0~2`)이 반짝인다. ← E →로 연이 `LEVEL_H`(0.3·0.55·0.8)로 옮겨 가고(용수철) 연줄이 그 음으로 운다(`_make_tone`: 퉁긴 줄 배음). 맞힌 음마다 꼬리 리본이 붉게 물들고(셋 = 세 음), 틀리면 연이 휘청 내려앉고 리본이 다시 하얘진다. 다 맞으면 할아버지가 받아 불고 연이 높이 올라 `grants_flag`(`kite_flown`) → 지도가 보이고, 카메라가 들풀 속 지도 쪽으로 옮겨 갔다(2.2초) 돌아온다(#119). 도움이면 반짝임이 하윤 차례에도 남는다. 하윤 자세 `kite`(두 손으로 줄을 잡고 올려다본다). 매 프레임 `player.set_motion()`으로 연을 올릴 때 두 손을 번갈아 당기고, 고개는 연 높이를 따라가고, 들을 때는 바람 쪽으로 고개를 기울이고, 틀리면 어깨가 처진다(#114). 연줄은 하윤 뒤(z -1)에 그려 주먹이 줄을 덮고, 주먹 아래로 남은 줄(`StringTail`)이 조금 늘어진다 — 줄이 손가락 끝에 붙어 보이지 않게. 돌풍 버티기(노을빛 띠)는 #146에서 걷었다.
 - **휘파람 따라 하기**(#144, 기획서 "할아버지 휘파람 따라 하기"): 미니게임은 하나의 놀이로 바꾸는 중이다 — 장소마다 할아버지 휘파람 한 소절을 그 장소 물건으로 따라 한다(← 낮음 · E 가운데 · → 높음). 선율은 `scripts/game/whistle_tune.gd`(`WhistleTune.PHRASES`, 소절마다 높이 셋) **한 곳**에만 적는다 — `tools/placeholder_sound.py`가 `# TUNE BEGIN ~ END` 사이를 JSON으로 읽어 기억 장면 소절 `mus_phrase_1~4`(들판·숲·강가·철교)·배 위 `mus_theme_full`(숲+강가+철교)·집 라디오를 만든다(고치면 `python3 tools/placeholder_sound.py mus_ pos_house_radio`). 들판 소절은 숲 소절의 앞 세 음(음 높이)이다(검사가 본다). 공통 부품 **PhraseGame**(`scripts/game/phrase_game.gd`, `MiniGame`을 이음): `phrase_id`·`first_round_notes`(0이면 한 번에)·`echo_gap`·`echo_x`·`trigger_flag`. 메아리(`Echo`, `AudioStreamPlayer2D`, 할아버지 휘파람) → `phase` play → 맞으면 다음 음, 틀리면 헛바람 + `miss()` + 0.5초 뒤 그 소절 다시 → 다 맞으면 `answer`(할아버지가 그 소절을 받아 분다) → `_on_finish()`(하위 부품이 `clear()`). 도움: 메아리 1.5배 느리고 크게, 하늘이가 다음 음마다 짖는다(`dog.bark()`). 하위 부품은 `_setup`·`_update`·`_on_listen`·`_on_echo`·`_on_play`·`_on_note`·`_on_round`·`_on_finish`·`_make_tone`만 바꿔 끼운다. 소리는 코드로 만든다(`make_flute`·`make_whistle`, 진짜 소리는 #122). 들판 연(#146)은 옮겼고, 철교 호루라기와 나루터 대답(#147)·강가 조약돌(#148)까지 다 옮겼다.
 - **FluteEcho**(숲 4-2 둘째 갈림길, #113 → #145에서 `PhraseGame` 위로): `Node2D` + `scripts/game/flute_echo.gd`, `FluteEcho_4-2`(x 4760). 나무 피리를 가진 하윤이 원점에서 `[E] 피리 불기`로 시작한다(#119). 소절 `forest`, 첫 소절은 앞 세 음(들판 소절). 맞는 입구(`entrance_x` 5600)가 빛나고(`EntranceGlow`) 메아리가 입구 자리에서 들리며, 빛 알갱이가 음 높이(`NOTE_Y`)대로 하윤과 입구 사이에 줄지어 선다. 맞으면 하윤의 알갱이가 그 자리에 겹쳐 흰 테, 틀리면 알갱이가 흩어진다. 다 맞으면 할아버지가 받아 불고 입구가 환해지고(빛은 남는다) 하늘이가 그 입구 앞에 가 앉았다가(2.5초) 다시 따라온다. `grants_flag`(`flute_echo_done`). 도움이면 알갱이가 흐려지지 않는다. 하윤 자세 `flute`(두 손을 입 앞으로), 피리 그림을 손에 든다. `set_motion`으로 숨 쉬듯 오르내리고, 들을 때는 입구 쪽으로 고개를 기울이고, 음마다 몸이 살짝 밀리고, 틀리면 어깨가 처진다(#114).
-- **BridgeWhistle**(철교 6-2~6-3, #147 — 손전등 강둑 비추기 `BankLight`를 걷고 바꿈): `Node2D` + `scripts/game/bridge_whistle.gd`(`PhraseGame`), `BridgeWhistle_6-3`(x 3520). 호루라기는 그 앞 `Keepsake_6-2_Whistle`(x 3000, 물건 `whistle`, 그림 `prop_whistle`). `[E] 호루라기 불기`, 소절 `bridge`(다섯 음), 메아리는 강둑 너머(`bank_x` + 300). 안개(`Fog`) 속 디딤돌이 줄(`columns`, 3725~4145)마다 높이 셋(`ROW_Y` 1040·1000·962 = 가까이·가운데·멀리) — 진짜는 소절의 높이 하나, 나머지는 물그림자. 메아리 음마다 그 줄 진짜 돌의 빛(`Glow*`)이 잠깐 켜진다. 맞으면 하늘이가 `dog.hop_to()`로 그 돌에 뛰고, 틀리면 물그림자가 흩어지고 하늘이가 `dog_start_x`(끊긴 끝)로 돌아온다. 다 맞으면 할아버지가 받아 불고 하늘이가 강둑(`bank_x` 4300 = `Look_6-3_Slope.to_x`, 땅 위)에 뛰어올라 `land_hops()` → 짖는다 → `grants_flag`(`bridge_bank_path`). 하늘이는 강둑에서 앉아 기다리다 하윤이 400px 안에 오면 다시 따라온다. 호루라기가 있으면 `ask_spot`(`AskSpot_6-3`, 냄새)을 닫고(`used`), 없으면 시작하지 않아 예전 냄새 길로 간다. 하윤 자세 `flute`, 호루라기 그림을 손에 든다. 소리(호루라기)는 코드로 만든다.
+- **BridgeWhistle**(철교 6-2~6-3, #147 — 손전등 강둑 비추기 `BankLight`를 걷고 바꿈): `Node2D` + `scripts/game/bridge_whistle.gd`(`PhraseGame`), `BridgeWhistle_6-3`(x 3520). 호루라기는 그 앞 `Keepsake_6-2_Whistle`(x 3000, 물건 `whistle`, 그림 `prop_whistle`). `[E] 호루라기 불기`, 소절 `bridge`(다섯 음), 메아리는 강둑 너머(`bank_x` + 300). 안개(`Fog`) 속 디딤돌이 줄(`columns`, 3725~4145)마다 높이 셋(`ROW_Y` 1040·1000·962 = 가까이·가운데·멀리) — 진짜는 소절의 높이 하나, 나머지는 물그림자. 메아리 음마다 그 줄 진짜 돌의 빛(`Glow*`)이 잠깐 켜진다. 맞으면 하늘이가 `dog.hop_to()`로 그 돌에 뛰고, 틀리면 물그림자가 흩어지고 하늘이가 `dog_start_x`(끊긴 끝)로 돌아온다. 다 맞으면 할아버지가 받아 불고 하늘이가 강둑(`bank_x` 4300, 땅 위)에 뛰어올라 `land_hops()` → 짖는다 → `grants_flag`(`bridge_bank_path`). 하늘이는 강둑에서 앉아 기다리다 하윤이 400px 안에 오면 다시 따라온다. 호루라기가 있으면 `ask_spot`(`AskSpot_6-3`, 냄새)을 닫고(`used`), 없으면 시작하지 않아 예전 냄새 길로 간다. 하윤 자세 `flute`, 호루라기 그림을 손에 든다. 소리(호루라기)는 코드로 만든다.
   - **하늘이 디딤돌 뛰기**(`dog.hop_to(목표, 초, 높이)`, `land_hops()`): 뛰는 동안 `hopping`이 참이고 물리(중력·땅)를 건너뛰어 땅 밖(강 위 돌)에도 설 수 있다. 마지막에는 땅 위(y 810)에 내린 뒤 `land_hops()`로 물리를 되돌린다. `release_script()`도 `hopping`을 끈다.
 - **FerryCall**(나루터 7-3, #147): `Node2D` + `scripts/game/ferry_call.gd`(`PhraseGame`, `echo_audible = false`), `FerryCall_7-3`(x 930, 다섯째 동그라미 800과 막는 벽 1050 사이). 다섯째 동그라미(`circle_flag`)와 호루라기가 있어야 `[E] 호루라기 불기`가 뜬다. 메아리 소리 없이 철교 소절 높이가 안개 위에 희미하게 떠오르고(기억), 하윤이 먼저 분다. 다 불면 할아버지(`grandpa_x` 1380)가 받아 불고 `grants_flag`(`grandpa_called`) → `Grandpa_7-3.appears_on_flag`·`Ending_7-3.start_flag`가 이 플래그다. **호루라기 없이 왔으면 다섯째 동그라미만으로 `grandpa_called`를 세운다**(예전처럼 할아버지가 나타난다).
 - **소품 그림은 SVG**(`assets/art/prop/*.svg`, 하윤 그림체: 평면 색 + 그늘 한 톤 + 얇은 따뜻한 갈색 윤곽선). 게임 크기의 2배로 그리고 `.import`의 `svg/scale=0.5`로 들인다(새 SVG를 넣으면 `--import` 뒤 `.import`의 `svg/scale`을 0.5로 고치고 한 번 더 임포트). `find_art`는 진짜 그림(png·jpg·webp) → SVG → placeholder 순으로 찾는다. 빛 알갱이 `fx_light_mote`(물건이 떠오를 때·연 둘레·지도 반짝임). 빛줄기·손전등 빛처럼 번지는 것은 SVG가 아니라 게임에서 그라데이션으로 만든다(Godot SVG는 흐림 효과를 못 그린다).
@@ -200,14 +220,14 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
 
 ## 흔들면 떨어지는 것 (ShakeDrop, 장면표 1-6 사과나무)
 
-`Area2D` + `scripts/game/shake_drop.gd`(조사 대상을 이은 것). 집 마당 `Shake_1-6_Apple`(사과나무 밑동 x 5070, 대문 안쪽).
+`Area2D` + `scripts/game/shake_drop.gd`(조사 대상을 이은 것). 집 마당 `Shake_1-6_Apple`(사과나무 밑동 x 5070, 돌계단 앞).
 
 - "[E] 사과나무 흔들기" → 잎이 몇 장 떨어지고(`sfx_tree_shake_`) 사과 하나(`prop_apple`)가 `drop_from`에서 떨어져 땅에 닿고(`sfx_fruit_drop_`, 신호 `dropped`) 조금 구른다.
 - 진행과 상관없다(선택). 조작을 막지 않는다. 한 번만(`one_shot`).
 
 ## 물그림자 (WaterReflection, 장면표 5-2)
 
-`Node2D` + `scripts/game/water_reflection.gd` + `shaders/reflection.gdshader`. 강가 `Reflection_5-2`(물가 가운데 땅 위 x 2040, `half_width` 380).
+`Node2D` + `scripts/game/water_reflection.gd` + `shaders/reflection.gdshader`. 강가 `Reflection_5-2`(물가 가운데 땅 위 x 2450, `half_width` 380).
 
 - 하윤이 물가에 들어서면 물에 비친 하윤이 **흐리게**(`clarity` 0.3) 일렁인다. **하늘이는 비치지 않는다**(복선. 7-6 배 위에서는 셋 다 또렷하게 비쳐 짝이 된다).
 - 하윤 모습(`Visual`)을 한 번 복사해 물 위 선(`water_y` 816) 아래로 뒤집고 매 프레임 맞춘다. 화면을 거울처럼 비추는 방식은 하늘이까지 비쳐서 쓰지 않는다. 인물 컷아웃이 들어오면 복사·맞추기를 다시 본다.
@@ -325,7 +345,7 @@ E로 조사하는 물건·글. **B가 장소 씬에 놓고, 동작은 A가 만�
 ## 하윤 조작 잠금
 
 - `player.lock(이유)` / `player.unlock(이유)`. 이유가 하나라도 남아 있으면 걷지도 조사하지도 않는다.
-- 쓰는 이유: `place_change`(장소 전환), `dog_task`(하늘이 가져와·냄새), `dialogue`(대사 상자), `meeting`(하늘이 만남), `map`(지도), `album`(앨범 1-3), `cutscene`(조사 대상의 손그림 컷신 1-5), `map_chase`(날아간 지도 2-3), `tractor`(트랙터 2-4), `memory`(기억 장면), `sit`(벤치), `ending`(엔딩), `opening`(오프닝 0-1), `moment`(작은 순간), `stone_skip`(물수제비 5-4), `minigame`(미니게임, #111), `pickup`(물건 줍는 동작, #114). 새로 막을 일이 생기면 새 이유 이름을 쓴다 — 남의 이유를 풀지 않는다.
+- 쓰는 이유: `place_change`(장소 전환), `dog_task`(하늘이 가져와·냄새), `dialogue`(대사 상자), `meeting`(하늘이 만남), `map`(지도), `album`(앨범 1-3), `cutscene`(조사 대상의 손그림 컷신 1-5), `map_chase`(날아간 지도 2-3), `tractor`(트랙터 2-4), `memory`(기억 장면), `sit`(벤치), `ending`(엔딩), `opening`(오프닝 0-1), `moment`(작은 순간), `stone_skip`(물수제비 5-4), `minigame`(미니게임, #111), `pickup`(물건 줍는 동작, #114), `slide`(미끄럼), `lift`(승강대, #167), `cable`(줄 바구니, #167). 새로 막을 일이 생기면 새 이유 이름을 쓴다 — 남의 이유를 풀지 않는다.
 
 ## 인물 컷아웃 (Cutout)
 

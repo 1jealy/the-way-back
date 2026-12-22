@@ -26,11 +26,16 @@ func _ready() -> void:
 	_land()
 
 
+func _floor(x: float) -> float:
+	return ground_y + Place.rise_at(self, global_position.x + x)
+
+
 func _land() -> void:
 	birds.clear()
 	flying = false
 	for i in count:
-		birds.append({"p": Vector2(area.position.x + _rng.randf() * area.size.x, ground_y), "v": Vector2.ZERO,
+		var bx := area.position.x + _rng.randf() * area.size.x
+		birds.append({"p": Vector2(bx, _floor(bx)), "v": Vector2.ZERO,
 			"dir": -1.0 if _rng.randf() < 0.5 else 1.0, "t": _rng.randf() * 2.0, "peck": 0.0, "hop": 0.0, "ph": 0.0})
 
 
@@ -60,9 +65,9 @@ func _process(delta: float) -> void:
 			if b.hop > 0.0:
 				b.hop -= delta
 				b.p.x += b.dir * 90.0 * delta
-				b.p.y = ground_y - sin((1.0 - b.hop / 0.22) * PI) * 8.0 * size
+				b.p.y = _floor(b.p.x) - sin((1.0 - b.hop / 0.22) * PI) * 8.0 * size
 				if b.hop <= 0.0:
-					b.p.y = ground_y
+					b.p.y = _floor(b.p.x)
 			if b.t <= 0.0:
 				b.t = _rng.randf_range(0.4, 1.6)
 				var r := _rng.randf()

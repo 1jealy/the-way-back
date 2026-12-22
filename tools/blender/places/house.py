@@ -2,7 +2,8 @@
 
 자리(장소 씬·게임 부품과 같게): 영정 둘 (1245·1435, y 280~480)은 비워 둔 굴뚝 벽, 촛불 (1190·1490, 526),
 앨범 탁자 2220, 갓등 2260(y 384), 책상 서랍 3220, 가족사진 3430, 시계추 축 (3830, 514), 빨랫줄 (4784, 232)~(4982, 166),
-사과나무 밑동 5070(사과가 5130, 410에서 떨어진다), 나무 대문 5300. 이웃집 굴뚝(가운데 층) (3867, 452).
+사과나무 밑동 5070(사과가 5130, 410에서 떨어진다). 이웃집 굴뚝(가운데 층) (3867, 452).
+마당(#167)은 꽃 계단밭: 사과나무 마당 → 돌계단 → 호박밭 단(5650~5950, y 690) → 돌계단 → 언덕 위 단(6200~, y 585)의 나무 대문 6330. PATH = 씬의 terrain.
 창은 진짜 구멍이라 뒤 층이 비친다.
 """
 import math
@@ -12,13 +13,23 @@ from mathutils import Euler, Vector
 import kit as k
 from kit import R, ball, beam, box, disc, leaf, prism, quad, ring, tube, tuft
 
-W = 5776
+W = 6736
+PATH = [(-1, 810), (53.4, 810), (56.5, 690), (59.5, 690), (62.0, 585), (90, 585)]
+GATE = 63.3
 WY = 2.1                    # 뒷벽 앞면
 END = 47.2                  # 집 끝(그다음 마당)
 ROOMS = {'living': (-.2, 25.8, 150), 'dining': (25.8, 29.8, 176), 'study': (29.8, 39.4, 226), 'entry': (39.4, END, 176)}
 WINDOWS = ((1.10, 5.60, 280, 650), (17.0, 19.4, 300, 640), (26.6, 28.8, 320, 580), (35.6, 37.2, 330, 540))
 DOOR = (45.5, 47.0, 240)
 Z = lambda sy, y=WY: k.z_at(sy, y)
+
+
+def hz(x):
+    """마당 길의 높이(집 안은 0)."""
+    for (a, p), (b, q) in zip(PATH, PATH[1:]):
+        if x <= b:
+            return (810 - p - (q - p) * (x - a) / (b - a)) / 100 / k.CS
+    return (810 - PATH[-1][1]) / 100 / k.CS
 
 
 def setup():
@@ -94,6 +105,9 @@ def setup():
     m('slate', (104, 98, 108), (146, 136, 140), 3, bump=.4, line=.6, vary=.22)
     # 마당과 바깥
     m('dirt', (176, 142, 96), (206, 172, 120), 1.6, bump=.5, line=.15, patch=((150, 146, 84), 1.1, .56))
+    m('pumpkin', (214, 104, 38), (240, 146, 62), 2, bump=.2, rough=.45, line=.6, vary=.12)
+    m('aster', (142, 104, 178), (178, 142, 208), 3, line=.25)
+    m('straw', (196, 152, 84), (228, 188, 118), 9, (.4, 4, 4), bump=.6, line=.6)
     m('grass', (148, 156, 78), (208, 196, 112), 1.4, line=.12)
     m('grass2', (112, 128, 68), (156, 156, 84), 1.5, line=.12)
     m('step', (160, 156, 152), (198, 190, 180), 3, bump=.5, line=.55)
@@ -870,9 +884,94 @@ def entry():
 
 
 # ---------------------------------------------------------------- 마당
+def pumpkin(x, y, z, r):
+    n, h = 40, 12
+    vs = []
+    for j in range(h + 1):
+        t = math.pi * j / h
+        for i in range(n):
+            a = 6.283 * i / n
+            q = r * math.sin(t) * (1 - .1 * abs(math.cos(4.5 * a)) ** 6)
+            vs.append((x + q * math.cos(a), y + q * math.sin(a), z + r * .72 * (1 - math.cos(t)) - .16 * r * math.exp(-((math.pi - t) / .3) ** 2)))
+    k.buf('pumpkin').add(vs, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(h) for i in range(n)])
+    tube('gleaf', [(x, y, z + 1.24 * r), (x + .05 * r, y, z + 1.5 * r), (x + .28 * r, y, z + 1.66 * r)], [.13 * r, .09 * r, .07 * r], 7)
+
+
+def bloom(x, y, z, h, m, s=.1):
+    """겹꽃 하나: 줄기, 잎, 둥근 꽃송이."""
+    c = Vector((x + R.uniform(-.08, .08), y - .03, z + h))
+    tube('gleaf', [(x, y, z), tuple(c)], .012, 4)
+    for _ in range(4):
+        leaf('gleaf', (x + R.gauss(0, .06), y, z + h * R.uniform(.15, .8)), .08, (R.gauss(0, .6), -.8, .6))
+    for j, (q, w) in enumerate(((1.0, 10), (.66, 8), (.3, 5))):
+        for i in range(w):
+            a = 6.283 * i / w + j * .3
+            leaf(m, tuple(c + Vector((math.cos(a) * s * q, -.02 - .02 * j, math.sin(a) * s * q))), s * .5, (math.cos(a) * .5, -1, math.sin(a) * .5))
+    if m != 'yellow':
+        ball('yellow', tuple(c + Vector((0, -.06, 0))), s * .2, 6)
+
+
+def garden(zf):
+    """돌계단 둘과 단마다의 꽃밭."""
+    for x0, x1 in ((53.4, 56.5), (59.5, 62.0)):               # 돌계단: 디딤판 가운데가 길 높이
+        n = round((x1 - x0) / .38)
+        for i in range(n):
+            a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n
+            z = hz((a + b) / 2)
+            y = -1.25
+            while y < .95:
+                w = R.uniform(.5, .95)
+                box('step', a - .06, b + .03, y + .012, min(y + w, 1.0) - .012, z - .26, z + .03 + R.uniform(-.006, .008), .035, .01)
+                y += w
+        for y in (1.12, -1.42):                               # 양옆 화단 돌
+            x = x0 - .2
+            while x < x1 + .2:
+                k.rock('stone', (x, y, zf(x, y) + .06), R.uniform(.15, .24), .8, 12)
+                x += R.uniform(.24, .34)
+        for t in (.02, .5, .98):                              # 나무 난간
+            x = x0 + (x1 - x0) * t
+            tube('walnutv', [(x, 1.3, zf(x, 1.3) - .1), (x, 1.3, hz(x) + 1.2)], [.06, .05], 8); ball('walnut', (x, 1.3, hz(x) + 1.24), .075, 10)
+        tube('honey', [(x0 + (x1 - x0) * t, 1.3, hz(x0 + (x1 - x0) * t) + 1.08) for t in (.02, .5, .98)], .045, 8)
+        tube('walnut', [(x0 + (x1 - x0) * t, 1.3, hz(x0 + (x1 - x0) * t) + .62) for t in (.02, .5, .98)], .03, 7)
+    # 뒤 꽃밭: 단마다 꽃 색이 다르다
+    beds = ((53.6, 56.4, ('flower', 'fall1', 'yellow')), (57.0, 59.3, ('yellow', 'fall1')), (59.6, 62.4, ('aster', 'petal', 'aster')), (66.2, 68.0, ('aster', 'flower', 'yellow')))
+    for a, b, ms in beds:
+        for _ in range(int((b - a) * 30)):
+            x, y = R.uniform(a, b), R.uniform(1.45, 2.0)
+            bloom(x, y, zf(x, y), R.uniform(.5, 1.25) * (.7 + .5 * (y - 1.45)), R.choice(ms), R.uniform(.08, .13))
+        for _ in range(int((b - a) * 70)):
+            x, y = R.uniform(a, b), R.uniform(1.4, 2.05)
+            leaf(R.choice(('gleaf', 'grass2')), (x, y, zf(x, y) + R.uniform(.05, .6)), R.uniform(.07, .12), (R.gauss(0, .5), -.8, .6))
+    # 앞 비탈 꽃
+    for _ in range(720):
+        x = R.uniform(53.6, 67.5)
+        y = -1.75 - 6.5 * R.random()
+        if math.sin(x * 1.5 + y * .7) > -.1:
+            bloom(x, y, zf(x, y), R.uniform(.16, .34), R.choice(('petal', 'aster', 'yellow', 'aster') if x > 60 else ('petal', 'yellow', 'fall1')), R.uniform(.05, .08))
+    # 호박밭 단
+    for x, y, r in ((56.95, .95, .26), (57.4, 1.15, .4), (57.98, .92, .3), (58.75, 1.2, .46), (59.2, .9, .22)):
+        pumpkin(x, y, zf(x, y) - .02, r)
+    x, y = 57.05, -2.1
+    for _ in range(3):
+        pumpkin(x, y, zf(x, y) - .03, R.uniform(.16, .24)); x += R.uniform(.7, 1.0)
+    for _ in range(170):
+        x, y = R.uniform(56.8, 59.4), R.uniform(.8, 1.4)
+        leaf(R.choice(('gleaf', 'grass2')), (x, y, zf(x, y) + R.uniform(.03, .2)), R.uniform(.1, .18), (R.gauss(0, .4), -.5, 1))
+    # 짚 벌통 둘(언덕 위 단, 대문 오른쪽)
+    for x, s in ((66.95, 1.0), (67.65, .86)):
+        z = zf(x, 1.25)
+        box('walnut', x - .36 * s, x + .36 * s, 1.0, 1.55, z + .32, z + .4, .015)
+        for q in (-.28, .28):
+            tube('walnutv', [(x + q * s, 1.2, z), (x + q * s, 1.2, z + .34)], .035, 6)
+        for i in range(9):
+            t = i / 9
+            ring('straw', (x, 1.28, z + (.45 + .085 * i) * s + .4 * (1 - s)), .3 * s * math.sqrt(max(.03, 1 - t ** 2.6)), .055 * s, 'z', 22, 6)
+        ball('soot', (x, .98, z + .52), (.06, .02, .05), 8)
+
+
 def yard():
-    zf = lambda x, y: .02 * math.sin(x * 1.7 + y) + .03 * k.smooth(-1, -8, y)
-    xs = [END - .1 + .25 * i for i in range(46)]
+    zf = lambda x, y: .02 * math.sin(x * 1.7 + y) + .03 * k.smooth(-1, -8, y) + hz(x) * k.smooth(-10.5, -1.4, y)
+    xs = [END - .1 + .25 * i for i in range(86)]
     ys = [-11.8 + .3 * i for i in range(55)]
     n = len(xs)
     k.buf('dirt').add([(x, y, zf(x, y)) for y in ys for x in xs], [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(len(ys) - 1) for i in range(n - 1)])
@@ -920,45 +1019,54 @@ def yard():
             q = (49.62 + .235 * c + .115 * (r % 2), .13 + .205 * r)
             tube('log', [(q[0], 1.25, q[1]), (q[0], 1.95, q[1])], .108, 9); tube('cut', [(q[0], 1.235, q[1]), (q[0], 1.26, q[1])], .09, 9)
             ring('honey', (q[0], 1.232, q[1]), .05, .006, n=10, k=3)
-    # 돌담
+    # 돌담: 단마다 한 층씩 올라간다
     y, wt = 2.15, Z(600, 2.15)
-    x0 = 50.3
-    box('mortar', x0, 58.2, y + .03, y + .5, 0, wt, 0)
-    z = 0
-    while z < wt - .02:
-        h = min(R.uniform(.16, .32), wt - z)
-        x = x0 - R.random() * .2
-        while x < 58.2:
-            w = R.uniform(.22, .6)
-            box('stone', max(x, x0) + .012, x + w - .012, y - R.uniform(.02, .1), y + .1, z + .012, z + h - .012, .05, .024)
+    for x0, x1, base in ((50.3, 54.9, 0), (54.9, 57.4, hz(56.4) * .72), (57.4, 60.6, hz(58)), (60.6, 62.9, hz(61.4)), (62.9, 68.5, hz(64))):
+        z, top = base - (.9 if base else 0), base + wt
+        while z < top - .02:
+            h = min(R.uniform(.16, .32), top - z)
+            x = x0 - R.random() * .2
+            while x < x1:
+                w = R.uniform(.22, .6)
+                box('stone', max(x, x0) + .012, min(x + w, x1 + .06) - .012, y - R.uniform(.02, .1), y + .1, z + .012, z + h - .012, .05, .024)
+                x += w
+            z += h
+        box('mortar', x0, x1, y + .03, y + .5, base - 1, top, 0)
+        x = x0 - .1
+        while x < x1:
+            w = R.uniform(.5, .85)
+            box('step', x + .01, x + w - .01, y - .16, y + .6, top, top + .15, .04, .015)
             x += w
-        z += h
-    x = x0 - .1
-    while x < 58.2:
-        w = R.uniform(.5, .85)
-        box('step', x + .01, x + w - .01, y - .16, y + .6, wt, wt + .15, .04, .015)
-        x += w
-    for x, h in ((51.6, 1.5), (54.9, 1.9), (56.3, 2.0), (57.2, 1.7), (55.9, 1.3)):
+    for x, h in ((51.6, 1.5), (56.3, 2.4), (58.6, 2.9), (60.9, 3.0), (65.9, 3.6), (67.2, 3.3)):
         for i, m in enumerate(('fall3', 'fall1')):
             k.ivy(x + .15 * i, y - .1, h, 80, .24, m)
-    # 나무 대문(5300)
-    g = 53.0
+    garden(zf)
+    # 언덕 위 나무 대문(6330)
+    g = GATE
     yy = 1.75
+    u = hz(g + 1)
+    Zg = lambda v: Z(v, yy) + u
     for x in (g + .06, g + 2.42):
-        box('oakv', x - .13, x + .13, yy - .13, yy + .13, 0, Z(440, yy), .025)
-        k.buf('oakv').add([(x - .19, yy - .19, Z(440, yy)), (x + .19, yy - .19, Z(440, yy)), (x + .19, yy + .19, Z(440, yy)), (x - .19, yy + .19, Z(440, yy)), (x, yy, Z(412, yy))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)])
-    box('oak', g - .3, g + 2.78, yy - .1, yy + .1, Z(470, yy), Z(450, yy), .02)
+        box('oakv', x - .13, x + .13, yy - .13, yy + .13, u - .1, Zg(440), .025)
+        k.buf('oakv').add([(x - .19, yy - .19, Zg(440)), (x + .19, yy - .19, Zg(440)), (x + .19, yy + .19, Zg(440)), (x - .19, yy + .19, Zg(440)), (x, yy, Zg(412))], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4), (3, 2, 1, 0)])
+    box('oak', g - .3, g + 2.78, yy - .1, yy + .1, Zg(470), Zg(450), .02)
     for s, x in ((1, g + .2), (-1, g + 2.28)):
-        beam('oak', (x, yy, Z(540, yy)), (x + s * .5, yy, Z(468, yy)), .1, .1, .015)
+        beam('oak', (x, yy, Zg(540)), (x + s * .5, yy, Zg(468)), .1, .1, .015)
     for i in range(9):
         x = g + .24 + .23 * i
         h = 2.0 + .28 * math.sin(math.pi * (i + .5) / 9)
-        box('honey', x, x + .2, yy - .03, yy + .03, .14, h, .015, .006)
+        box('honey', x, x + .2, yy - .03, yy + .03, u + .14, u + h, .015, .006)
     for z in (.5, 1.65):
-        box('walnut', g + .2, g + 2.3, yy - .07, yy - .02, z, z + .16, .015)
-    beam('walnut', (g + .34, yy - .085, .66), (g + 2.16, yy - .085, 1.64), .13, .03, .008)
-    ring('iron', (g + 2.08, yy - .09, 1.3), .08, .016, n=16, k=5); box('iron', g + 1.95, g + 2.2, yy - .08, yy - .03, 1.36, 1.44, .008)
-    k.ivy(g + 2.44, yy - .1, 3.0, 130, .15, 'fall3')
+        box('walnut', g + .2, g + 2.3, yy - .07, yy - .02, u + z, u + z + .16, .015)
+    beam('walnut', (g + .34, yy - .085, u + .66), (g + 2.16, yy - .085, u + 1.64), .13, .03, .008)
+    ring('iron', (g + 2.08, yy - .09, u + 1.3), .08, .016, n=16, k=5); box('iron', g + 1.95, g + 2.2, yy - .08, yy - .03, u + 1.36, u + 1.44, .008)
+    k.ivy(g + 2.44, yy - .1, u + 3.0, 130, .15, 'fall3')
+    for q, m in ((g - .5, 'flower'), (g + 2.95, 'yellow')):            # 대문 앞 화분과 등불
+        geranium(q, 1.3, zf(q, 1.3), 1.3, m)
+    x, z = g - .3, Zg(478)
+    tube('iron', [(x, yy - .12, z), (x - .02, yy - .3, z + .02), (x - .02, yy - .34, z - .1)], .018, 6)
+    box('iron', x - .12, x + .08, yy - .44, yy - .24, z - .16, z - .12, .01); box('flame', x - .08, x + .04, yy - .4, yy - .28, z - .4, z - .18, .02); box('iron', x - .12, x + .08, yy - .44, yy - .24, z - .46, z - .42, .01)
+    k.lamp((x - .02, yy - .6, z - .3), 9, (1, .78, .46), .1)
     # 사과나무(밑동 5070)
     x, y = 50.7, 1.45
     lobes = [(0, 0, .74, .2), (-.27, .02, .66, .17), (.27, -.02, .64, .18), (-.14, -.06, .84, .15), (.13, .04, .87, .16), (-.4, 0, .54, .12), (.42, .02, .54, .13), (.05, -.14, .6, .15), (-.18, -.12, .54, .13)]
@@ -973,18 +1081,18 @@ def yard():
     for _ in range(9):
         q = (R.uniform(49.3, 53.4), R.uniform(-1.6, 1.2))
         ball('apple', (q[0], q[1], .09), .095, 12)
-    for i, (px, py, r) in enumerate(((47.9, -.2, .42), (49.0, -.42, .38), (50.2, -.2, .44), (51.4, -.5, .4), (52.6, -.24, .42), (53.8, -.46, .4), (55.1, -.22, .44), (56.4, -.46, .4))):
-        k.rock('step', (px, py, -.02), r, .16, 16)            # 디딤돌
+    for i, (px, py, r) in enumerate(((47.9, -.2, .42), (49.0, -.42, .38), (50.2, -.2, .44), (51.4, -.5, .4), (52.6, -.24, .42), (57.1, -.3, .42), (58.3, -.5, .4), (59.3, -.24, .42), (62.8, -.4, .42), (64.0, -.24, .44), (65.3, -.46, .4), (66.6, -.24, .42))):
+        k.rock('step', (px, py, zf(px, py) - .02), r, .16, 16)            # 디딤돌
     tube('step', [(52.22, .9, 0), (52.22, .9, .13)], [.2, .27], 16); tube('cushion', [(52.22, .9, .12), (52.22, .9, .135)], .22, 16)
     for _ in range(60):
         ball('yellow', (52.22 + R.gauss(0, .4), .7 + R.gauss(0, .35), .02), .022, 5)
-    for _ in range(1500):
-        px, py = R.uniform(END + .6, 58), R.choice([R.uniform(.9, 2.0), R.uniform(-11.5, -.9), R.uniform(-11.5, -.9)])
+    for _ in range(6200):
+        px, py = R.uniform(END + .6, 67.6), R.choice([R.uniform(.9, 2.0), R.uniform(-11.5, -.9), R.uniform(-11.5, -.9)])
         if math.sin(px * 1.1 + py) + .5 * math.sin(px * 2.3 - py * 1.4) > -.1:
-            tuft(px, py, 0, R.randint(4, 9), R.uniform(.1, .3), .11, ('grass', 'grass', 'grass2'), .014)
-    for _ in range(1300):
-        px, py = R.uniform(END + .3, 58), R.uniform(-11.5, 1.9)
-        leaf(R.choice(('fall1', 'fall2', 'fall3', 'leaf2')), (px, py, .035), R.uniform(.05, .09), (0, 0, 1))
+            tuft(px, py, zf(px, py) - .02, R.randint(4, 9), R.uniform(.1, .3), .11, ('grass', 'grass', 'grass2'), .014)
+    for _ in range(2300):
+        px, py = R.uniform(END + .3, 67.6), R.uniform(-11.5, 1.9)
+        leaf(R.choice(('fall1', 'fall2', 'fall3', 'leaf2')), (px, py, zf(px, py) + .035), R.uniform(.05, .09), (0, 0, 1))
     box('step', 45.2, END + .9, .6, WY, -.04, .035, .03, .01)
 
 
@@ -1009,14 +1117,14 @@ def trees(h, leaves, ls, shape=k.OAK):
 def near():
     """담 너머 산울타리와 들꽃: 창 아래쪽과 마당 담 위로 보인다."""
     b = k.z_at(700)
-    k.land('field', 51, 0, 5, lambda x, y: b + .06 * y, .5)
+    k.land('field', 58.6, 0, 5, lambda x, y: b + .06 * y, .5)
     hedge = [k.tree_mesh('h', 1.1, k.BUSH, 420, .07, ('hedge', 'grass2'), trunk=.02, seed=3), k.tree_mesh('h2', 1.1, k.BUSH, 420, .07, ('hedge', 'fall1'), trunk=.02, seed=4)]
     x = -.5
-    while x < 51:
+    while x < 58.6:
         k.place_tree(R.choice(hedge), x, R.uniform(.3, .8), b - .12, R.uniform(.72, 1.05))
         x += R.uniform(.5, .8)
-    for _ in range(330):
-        x = R.uniform(0, 51)
+    for _ in range(380):
+        x = R.uniform(0, 58.6)
         ball(R.choice(('apple', 'yellow', 'petal')), (x, R.uniform(-.25, .1), b + R.uniform(.05, .8)), R.uniform(.03, .055), 7)
 
 
@@ -1036,7 +1144,7 @@ def house(x, y, z, s, roof='roof', chim=1):
 def mid():
     b = k.z_at(716)
     f = lambda x, y: b + .11 * y + .05 * k.wave(x, (1, .7, 0), (.6, 1.6, 1))
-    k.land('field', 43, 0, 7, f, .4)
+    k.land('field', 49, 0, 7, f, .4)
     tr = trees(2.6, 560, .085)
     # 이웃집: 굴뚝 꼭대기 (3867, 452)
     y, s = 3.0, 1.12
@@ -1045,37 +1153,37 @@ def mid():
     house(hx, y, zb, s)
     house(41.6, 4.6, f(41.6, 4.6) + .25, .85)
     x = .3
-    while x < 43:
+    while x < 49:
         y = R.uniform(1.4, 4.5)
         if not (36.4 < x < 40.6 and y < 4):
             k.place_tree(R.choice(tr), x, y, f(x, y) - .05, R.uniform(.55, .95))
         x += R.uniform(.9, 2.2)
     bush = k.tree_mesh('b', .7, k.BUSH, 240, .06, ('hedge', 'fall2'), trunk=.02, seed=9)
-    for _ in range(60):
-        x, y = R.uniform(0, 43), R.uniform(.3, 2.2)
+    for _ in range(68):
+        x, y = R.uniform(0, 49), R.uniform(.3, 2.2)
         k.place_tree(bush, x, y, f(x, y) - .05, R.uniform(.5, 1))
 
 
 def hills():
     b = k.z_at(690)
     f = lambda x, y: b + .16 * y + .16 * k.wave(x, (1, .4, 0), (.6, 1.1, 1))
-    k.land('field', 37.5, 0, 6, f, .3)
+    k.land('field', 41.8, 0, 6, f, .3)
     tr = trees(1.5, 380, .06)
-    for _ in range(95):
-        x, y = R.uniform(0, 37.5), R.uniform(.8, 5.6)
+    for _ in range(106):
+        x, y = R.uniform(0, 41.8), R.uniform(.8, 5.6)
         k.place_tree(R.choice(tr), x, y, f(x, y) - .04, R.uniform(.5, 1.0))
     for _ in range(5):
-        x, y = R.uniform(2, 36), R.uniform(2, 4.6)
+        x, y = R.uniform(2, 40), R.uniform(2, 4.6)
         house(x, y, f(x, y), .34)
 
 
 def far():
     b = k.z_at(640)
     f = lambda x, y: b + .14 * y + .22 * k.wave(x, (1, .35, 0), (.5, .8, 1))
-    k.land('field', 31.5, 0, 6, f, .3)
+    k.land('field', 34.6, 0, 6, f, .3)
     tr = trees(.7, 150, .04)
-    for _ in range(430):
-        x, y = R.uniform(0, 31.5), R.uniform(.5, 5.9)
+    for _ in range(470):
+        x, y = R.uniform(0, 34.6), R.uniform(.5, 5.9)
         if math.sin(x * .8 + y) > -.4:
             k.place_tree(R.choice(tr), x, y, f(x, y) - .02, R.uniform(.5, 1.0))
     c = 13.9                                                  # 작은 마을과 첨탑
@@ -1104,11 +1212,11 @@ def light(kind):
 
 HAZE = (244, 220, 196)
 JOBS = {
-    'ground': dict(width=W, build=ground, parts=[('room', 0, 1600), ('room', 1600, 3200), ('room', 3200, 4730), ('yard', 4730, W)]),
-    'near': dict(width=5008, build=near, parts=[('out', 0, 2500), ('out', 2500, 5008)], lines=.6),
-    'mid': dict(width=4240, build=mid, parts=[('out', 0, 2120), ('out', 2120, 4240)], haze=(HAZE, .14), lines=.7),
-    'hills': dict(width=3664, build=hills, parts=[('out', 0, 3664)], haze=(HAZE, .3), lines=.5),
-    'far': dict(width=3088, build=far, parts=[('out', 0, 3088)], haze=(HAZE, .5), lines=.35),
+    'ground': dict(width=W, build=ground, parts=[('room', 0, 1600), ('room', 1600, 3200), ('room', 3200, 4730), ('yard', 4730, 5740), ('yard', 5740, W)]),
+    'near': dict(width=5776, build=near, parts=[('out', 0, 2890), ('out', 2890, 5776)], lines=.6),
+    'mid': dict(width=4816, build=mid, parts=[('out', 0, 2410), ('out', 2410, 4816)], haze=(HAZE, .14), lines=.7),
+    'hills': dict(width=4096, build=hills, parts=[('out', 0, 4096)], haze=(HAZE, .3), lines=.5),
+    'far': dict(width=3376, build=far, parts=[('out', 0, 3376)], haze=(HAZE, .5), lines=.35),
 }
 
 

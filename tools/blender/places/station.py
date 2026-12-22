@@ -2,6 +2,9 @@
 
 물건 자리는 장소 씬(station.tscn)의 조사 대상·Fx 자리와 같다. 옮기면 씬도 같이 고친다.
 글자 자리(역명판·간판·시간표)는 비워 둔다.
+
+구조(#167): 풀에 묻힌 옛 선로(z -.9)와 버려진 객차 → 돌계단 → 승강장·역사 → 해 앞 빈 승강장(3-3·3-4) → 철 계단 → 증기기관차 위 육교 → 짐 미끄럼틀 → 뒤 승강장 → 대합실.
+길 높이는 PATH = 장소 씬 Place.terrain과 같은 선이다.
 """
 import math
 
@@ -15,6 +18,11 @@ BACK = 2.62         # 역사 벽 = 승강장 뒤 끝
 EDGE = -3.2         # 승강장 앞 끝(앞 철길 쪽)
 DOOR = 78.55        # 대합실 문(3-6 직전)
 SUN = (255, 236, 194)
+LOW = -.9            # 옛 선로 바닥
+P0, P1 = 7.9, 51.6   # 앞 승강장
+P2 = 61.6            # 뒤 승강장 왼쪽 끝
+BZ = 3.45            # 육교 바닥
+PATH = [(-1, LOW), (6.1, LOW), (7.9, 0), (46.9, 0), (51.9, BZ), (60.3, BZ), (60.7, BZ - .12), (66.4, .02), (67.2, 0), (98, 0)]
 
 
 def materials():
@@ -61,6 +69,9 @@ def materials():
     m('cat', (20, 16, 24), (36, 30, 40), 5, rough=.6, line=.3)
     m('cream', (190, 160, 128), (226, 198, 160), 1.0, (1, 1, .4), bump=.2, line=.4, patch=((158, 126, 104), .7, .6))
     m('wains', (62, 92, 92), (100, 134, 124), 3, (6, 6, .4), bump=.3, line=.7, patch=((132, 104, 84), 2.0, .7))
+    m('loco', (40, 72, 66), (72, 112, 94), 3, rough=.55, metal=.2, bump=.15, patch=((122, 70, 50), 2.6, .62))
+    m('smokebox', (34, 28, 38), (66, 52, 58), 4, rough=.6, metal=.3, patch=((120, 68, 48), 3, .68))
+    m('chute', (150, 96, 60), (214, 152, 92), 3, (.4, 6, 6), rough=.35, bump=.15, line=.4)
     m('bark', (62, 42, 40), (110, 76, 58), 4, (3, 3, .6), bump=.6, line=.5)
 
 
@@ -75,17 +86,17 @@ def platform(x0, x1):
         x = x0 - R.random() * 2
         while x < x1:
             w = R.choice([1.1, 1.5, 1.9, 2.5, 3.1])
-            if d > .2 and not DOOR - .3 < x < x1:
-                box('slab', x + .006, min(x + w, DOOR) - .006, y + .008, y + d - .008, -.35, R.uniform(-.012, .014), .022, .008)
-                if R.random() < .3 and not (23.2 < x < 25 and y < 1):
+            if d > .2 and not DOOR - .3 < x < x1 and min(x + w, x1, DOOR) - max(x, x0) > .1:
+                box('slab', max(x, x0) + .006, min(x + w, x1, DOOR) - .006, y + .008, y + d - .008, -.35, R.uniform(-.012, .014), .022, .008)
+                if R.random() < .3 and x0 + .1 < x < x1 - .1 and not (23.2 < x < 25 and y < 1):
                     tuft(x, y + d * R.random(), -.03, R.randint(4, 12), R.uniform(.1, .3), .08)
             x += w
         y += d
     # 앞뒤 가장자리 마감돌
     for y0, y1, out in ((EDGE - .1, EDGE + .5, -1), (BACK - .36, BACK + .14, 1)):
-        x = x0 - .4
-        while x < x1:
-            w = R.uniform(1.15, 1.7)
+        x = x0
+        while x < x1 - .05:
+            w = min(R.uniform(1.15, 1.7), x1 - x)
             box('coping', x + .008, x + w - .008, y0, y1, -.16, R.uniform(.015, .04), .03, .01)
             x += w
     # 닳은 노란 선
@@ -97,9 +108,9 @@ def platform(x0, x1):
         x += w + R.uniform(.02, .3)
     # 앞면: 돌쌓기
     for z0, z1 in ((-.95, -.66), (-.66, -.4), (-.4, -.16)):
-        x = x0 - R.random()
-        while x < x1:
-            w = R.uniform(.5, 1.2)
+        x = x0
+        while x < x1 - .05:
+            w = min(R.uniform(.5, 1.2), x1 - x)
             box('stone', x + .012, x + w - .012, EDGE - R.uniform(0, .04), EDGE + .2, z0 + .01, z1 - .01, .03, .012)
             x += w
     for _ in range(int((x1 - x0) * 1.1)):       # 앞면 틈에서 늘어진 풀
@@ -630,15 +641,273 @@ def waiting_room():
     box('woodv', 95.55, 96.3, .9, 1.35, 4.2, 4.45, .02)
 
 
+# ---------------------------------------------------------------- 옛 선로·객차(3-1 앞)
+def end_wall(x, s):
+    """승강장이 끊긴 옆면. s = -1이면 왼쪽을 본다."""
+    for i, (z0, z1) in enumerate(((LOW - .1, -.62), (-.62, -.36), (-.36, -.13))):
+        y = EDGE - .05 + (i % 2) * -.2
+        while y < BACK:
+            w = R.uniform(.45, .9)
+            box('stone', x - .12, x + .12, max(y, EDGE) + .012, min(y + w, BACK) - .012, z0 + .01, z1 - .01, .03, .012)
+            y += w
+    box('coping', x - .16, x + .16, EDGE - .08, BACK, -.15, .03, .03, .01)
+
+
+def siding():
+    """풀에 묻힌 옛 선로: 하윤이 침목을 밟고 들어온다."""
+    track(-1.2, 5.3, .35, LOW + .02, .8)
+    box('dirt', -1.2, P0 + .3, EDGE + .1, 6, LOW - .5, LOW - .1, 0)
+    for _ in range(1100):
+        x, y = R.uniform(-1, P0 - .1), R.uniform(EDGE + .1, 4.6)
+        if abs(y) > .5 or R.random() < .1:
+            low = y < .9
+            tuft(x, y, LOW - .1, R.randint(6, 14), R.uniform(.14, .34) if low else R.uniform(.3, .85), .12, ('grass', 'grass', 'grass2'), .017)
+    # 뒤 선로(높이 0)로 올라가는 풀 둑
+    k.quad('dirt', [(-1.2, 4.2, LOW - .12), (P0 + .4, 4.2, LOW - .12), (P0 + .4, 6.0, .05), (-1.2, 6.0, .05)])
+    for _ in range(900):
+        x, y = R.uniform(-1, P0 + .3), R.uniform(4.2, 6.0)
+        tuft(x, y, LOW - .12 + (y - 4.2) * .57, R.randint(6, 13), R.uniform(.25, .6), .12, ('grass', 'grass2', 'grass2'), .017)
+    for _ in range(170):
+        x, y = R.uniform(-1, 7.4), R.choice((R.uniform(1.0, 2.2), R.uniform(-3, -1.2)))
+        h = R.uniform(.25, .55)
+        tube('grass2', [(x, y, LOW - .1), (x + R.uniform(-.06, .06), y, LOW + h)], .009, 4)
+        for i in range(6):
+            leaf(R.choice(('white', 'flower', 'white')), (x + R.gauss(0, .04), y - .02, LOW + h + R.gauss(0, .03)), .04)
+    # 차막이
+    for y in (-.35, 1.05):
+        box('woodv', 5.3, 5.55, y - .13, y + .13, LOW - .1, .22, .02); k.beam('wood', (5.5, y, LOW + .9), (6.0, y, LOW - .05), .14, .14)
+    box('red', 5.12, 5.32, -.75, 1.45, -.32, .06, .03, .02)
+    for y in (-.4, 1.1):
+        tube('iron', [(4.92, y, -.13), (5.14, y, -.13)], [.17, .07], 14)
+    # 돌계단
+    for i in range(6):
+        a = 6.1 + .3 * i
+        box('coping', a, P0 + .05, -.95, .95, LOW - .1, LOW + .15 * (i + 1), .03, .015)
+        if R.random() < .8:
+            tuft(a + .03, R.choice((-.8, .8)), LOW + .15 * i, 8, .22, .08)
+    for y in (1.02, -1.0):
+        prism('stone', [(5.95, LOW - .1), (P0 + .1, LOW - .1), (P0 + .1, .1), (P0 - .1, .1), (6.0, LOW + .12)], y - .02 if y < 0 else y, y + .2 if y > 0 else y + .08, .02)
+    end_wall(P0, -1)
+    lamp_post(8.5, 1.9)
+    coach(-.6, 5.0, 2.15)
+
+
+def coach(x0, x1, y):
+    """버려진 나무 객차: 아래는 붉은 판, 위는 크림색, 깨진 창과 덩굴."""
+    b = LOW + .72
+    w = x1 - x0
+    for c in (x0 + .9, x0 + 1.8, x1 - 1.8, x1 - .9):
+        for q in (0,):
+            ring('iron', (c, y - .12, LOW + .4), .33, .05, 'y', 28, 6); disc('rust', (c, y - .1, LOW + .4), .3, .05, 24); disc('iron', (c, y - .16, LOW + .4), .08, .08, 12)
+    box('smokebox', x0, x1, y - .05, y + 1.6, b - .2, b, .02)
+    for c in (x0 + .55, x1 - 2.15):
+        box('rust', c, c + 1.6, y - .2, y - .1, LOW + .36, LOW + .5, .01)
+    x = x0
+    while x < x1 - .02:
+        q = min(x + .2, x1)
+        box('red', x + .004, q - .004, y, y + .1, b, b + 1.05, .008, .004); x += .2
+    box('enamel', x0, x1, y + .02, y + 1.6, b + 1.05, b + 2.25, .01)
+    for z in (b + 1.02, b + 2.22):
+        box('brass' if z < b + 2 else 'wood', x0 - .03, x1 + .03, y - .05, y + .1, z, z + .08, .01)
+    n = 5
+    for i in range(n):
+        c = x0 + w * (i + .5) / n
+        if i == 3:
+            box('wood', c - .38, c + .38, y - .04, y + .02, b + .02, b + 2.1, .015); box('dark', c - .24, c + .24, y - .06, y - .03, b + 1.2, b + 1.95, .01); ball('brass', (c + .28, y - .08, b + .95), .04, 8)
+            for j in range(3):
+                box('iron', c - .4, c + .4, y - .5 + .13 * j, y - .1, b - .6 + .2 * j, b - .56 + .2 * j, .005)
+            continue
+        box('wood', c - .4, c + .4, y - .03, y + .03, b + 1.17, b + 2.08, .012)
+        box('glass_lit' if i == 1 else 'glass', c - .33, c + .33, y - .045, y - .025, b + 1.24, b + 2.01, 0)
+        box('wood', c - .33, c + .33, y - .06, y - .03, b + 1.62, b + 1.66, 0)
+        if i in (0, 2):                                      # 반쯤 내려온 커튼
+            for j in range(7):
+                box('flower' if i else 'case3', c - .32 + .09 * j, c - .24 + .09 * j, y - .052, y - .04, b + 1.62 + .05 * math.sin(j * 1.7), b + 2.0, .008)
+    for i in range(12):                                      # 둥근 지붕
+        a0, a1 = math.pi * i / 12, math.pi * (i + 1) / 12
+        f = lambda a: (y + .78 - math.cos(a) * .98, b + 2.26 + math.sin(a) * .42)
+        p, q = f(a0), f(a1)
+        k.buf('slate').add([(x0 - .15, *p), (x1 + .15, *p), (x1 + .15, *q), (x0 - .15, *q)], [(0, 1, 2, 3)])
+    for c in (x0 + 1.2, x0 + 3.4):
+        tube('iron', [(c, y + .7, b + 2.6), (c, y + .7, b + 2.84), (c, y + .7, b + 2.86), (c, y + .7, b + 2.96)], [.09, .09, .16, .03], 12)
+    ivy(x0 + .5, y, b + 2.1, 620, .3); ivy(x1 - .1, y, b + 1.6, 420, .2)
+    k.lamp((x0 + w * .3, y - .5, b + 1.6), 8, (1, .7, .4), .1)
+
+
+# ---------------------------------------------------------------- 증기기관차와 육교(3-5 뒤)
+def loco():
+    """승강장 사이에 선 채 잠든 증기기관차. 오른쪽을 본다. 덩굴과 들꽃에 덮였다."""
+    y, z = .9, LOW + .1
+    f = y - .78                                              # 앞쪽 바퀴 면
+    track(P1 - .2, P2 + .2, .55, LOW + .05, 1.1)
+    def wheel(x, r, n, big):
+        c = (x, f, z + .1 + r)
+        ring('red', c, r - .05, .06, 'y', 44, 7); ring('iron', c, r, .035, 'y', 44, 6)
+        for i in range(n):
+            a = 6.283 * i / n + .2
+            tube('red', [c, (x + math.cos(a) * (r - .06), f, c[2] + math.sin(a) * (r - .06))], .028, 6)
+        disc('red', (x, f - .05, c[2]), .13 if big else .09, .1, 16)
+        if big:
+            prism('red', [(x + math.cos(q) * (r - .08), c[2] + math.sin(q) * (r - .08)) for q in [2.4 + 1.5 * i / 8 for i in range(9)]], f - .04, f + .02, .005)
+    for x in (55.75, 57.0, 58.25):
+        wheel(x, .56, 12, True)
+    for x in (59.55, 60.25):
+        wheel(x, .3, 8, False)
+    for x in (52.35, 53.15, 53.95):
+        wheel(x, .33, 8, False)
+    box('smokebox', 54.75, 61.0, f + .1, f + 1.4, z + .78, z + .98, .02)
+    rz = z + .5
+    box('zinc', 55.55, 58.5, f - .2, f - .14, rz - .06, rz + .06, .012)                 # 연결봉
+    for x in (55.75, 57.0, 58.25):
+        disc('brass', (x, f - .22, rz), .09, .07, 14)
+    k.beam('zinc', (57.0, f - .28, rz), (59.3, f - .28, z + .72), .08, .05)
+    box('smokebox', 59.2, 60.35, f - .38, f + .2, z + .5, z + .98, .03); disc('iron', (59.8, f - .42, z + .74), .15, .05, 18)
+    # 보일러
+    cz, r = z + 1.78, .72
+    tube('loco', [(55.6, y, cz), (59.35, y, cz)], r, 40)
+    tube('smokebox', [(59.35, y, cz), (60.5, y, cz), (60.62, y, cz), (60.7, y, cz)], [r + .03, r + .03, .5, .1], 40)
+    for x in (56.4, 57.4, 58.4, 59.3):
+        tube('brass', [(x, y, cz), (x + .07, y, cz)], r + .016, 40)
+    for a in (-.35, .35):                                    # 난간 관
+        tube('brass', [(55.7, y - r - .06, cz + .25), (60.4, y - r - .06, cz + .25)], .02, 6)
+    ring('iron', (60.72, y, cz), .4, .03, 'x', 24, 6)
+    # 굴뚝·모래통·증기통(육교 아래로 들어간다)
+    tube('smokebox', [(59.95, y + .3, cz + .6), (59.95, y + .3, cz + .72), (59.95, y + .3, cz + .8), (59.95, y + .3, cz + 1.1), (59.95, y + .3, cz + 1.12), (59.95, y + .3, cz + 1.2)], [.3, .26, .19, .22, .29, .27], 22)
+    tube('brass', [(57.9, y + .2, cz + .6), (57.9, y + .2, cz + .85), (57.9, y + .2, cz + .98), (57.9, y + .2, cz + 1.04)], [.27, .27, .19, .03], 22)
+    tube('loco', [(56.7, y + .2, cz + .6), (56.7, y + .2, cz + .82), (56.7, y + .2, cz + .92)], [.24, .24, .08], 20)
+    tube('brass', [(56.15, y + .2, cz + .6), (56.15, y + .2, cz + .95), (56.15, y + .2, cz + .97), (56.15, y + .2, cz + 1.02)], [.03, .03, .07, .05], 10)
+    # 운전실
+    a, b, h = 54.35, 55.75, z + 2.75
+    k.wall_holes('loco', a, b, z + .85, h, f, f + .08, [(a + .3, b - .35, z + 1.75, z + 2.45, .12)])
+    box('dark', a + .1, b - .1, f + .7, f + .75, z + .9, h, 0); box('loco', b - .08, b, f, f + 1.4, z + .85, h, 0)
+    box('brass', a + .26, b - .31, f - .03, f, z + 1.68, z + 1.75, .008); box('brass', a + .3, b - .3, f - .015, f + .01, z + 1.08, z + 1.42, .02)
+    prism('smokebox', [(a - .2, h), (b + .2, h), (b + .16, h + .1), (a - .16, h + .1)], f - .12, f + 1.5, .02)
+    for i in range(3):
+        box('iron', a + .35, a + .85, f - .14, f + .05, z + .12 + .28 * i, z + .16 + .28 * i, .005)
+    # 탄수차
+    a, b = 51.95, 54.2
+    box('smokebox', a, b, f + .02, f + 1.4, z + .74, z + .92, .02)
+    box('loco', a, b, f, f + 1.4, z + .92, z + 1.95, .03, .01)
+    for q in (z + 1.0, z + 1.84):
+        box('brass', a + .08, b - .08, f - .02, f, q, q + .025, .004)
+    for x in (a + .08, b - .1):
+        box('brass', x, x + .025, f - .02, f, z + 1.0, z + 1.86, .004)
+    for _ in range(170):
+        x = R.uniform(a + .1, b - .1)
+        ball('dark', (x, f + R.uniform(.1, 1.2), z + 1.95 + .28 * math.sin(math.pi * (x - a) / (b - a)) * R.random()), R.uniform(.06, .12), 6)
+    # 앞 완충기와 등
+    box('red', 60.95, 61.1, f - .1, f + 1.5, z + .6, z + 1.0, .02)
+    tube('iron', [(61.1, f + .1, z + .8), (61.3, f + .1, z + .8), (61.32, f + .1, z + .8), (61.38, f + .1, z + .8)], [.06, .06, .17, .17], 16)
+    tube('brass', [(60.75, y - .1, cz + .82), (60.98, y - .1, cz + .82)], [.13, .16], 16)
+    # 덩굴·풀·꽃
+    for x, h, n, w in ((52.3, z + 2.0, 420, .3), (54.5, z + 2.6, 380, .2), (56.9, z + 2.3, 360, .34), (60.3, z + 2.2, 300, .22)):
+        ivy(x, f - .05, h, n, w)
+    for _ in range(260):
+        x, yy = R.uniform(P1 + .1, P2 - .1), R.choice((R.uniform(-2.6, -.4), R.uniform(-.4, .1)))
+        tuft(x, yy, LOW - .05, R.randint(6, 14), R.uniform(.2, .5), .12)
+        if R.random() < .4:
+            for _ in range(5):
+                leaf(R.choice(('white', 'flower')), (x + R.gauss(0, .1), yy - .05, LOW + R.uniform(.25, .45)), .04)
+
+
+def lattice(xa, za, xb, zb, y, h, m='green'):
+    """비스듬할 수 있는 철 난간: 위아래 띠 사이에 엇갈린 살."""
+    n = max(2, round((xb - xa) / .42))
+    at = lambda t, u: (xa + (xb - xa) * t, y, za + (zb - za) * t + u)
+    for u, w in ((.06, .09), (h, .08)):
+        tube(m, [at(i / 12, u) for i in range(13)], w * .55, 6)
+    for i in range(n):
+        t0, t1 = i / n, (i + 1) / n
+        tube(m, [at(t0, .06), at(t1, h)], .02, 5); tube(m, [at(t1, .06), at(t0, h)], .02, 5)
+        if i % 4 == 0:
+            tube(m, [at(t0, 0), at(t0, h)], .035, 6)
+    tube(m, [at(1, 0), at(1, h)], .035, 6)
+
+
+def footbridge():
+    """육교: 철 계단 → 기관차 위 다리 → 짐 미끄럼틀. 난간은 뒤쪽만 높다(하윤이 가리지 않게)."""
+    y0, y1 = -.72, .95
+    xs = (46.9, 51.9)
+    n = 17
+    for i in range(n):
+        x = xs[0] + 5.0 * i / n
+        z = BZ * (i + 1) / n
+        box('plank', x, x + .36, y0 + .08, y1 - .06, z - .06, z, .012, .004)
+        box('iron', x + .3, x + .32, y0 + .1, y1 - .08, z - .2, z - .05, 0)
+    for y in (y0, y1 - .06):
+        prism('green', [(xs[0] - .15, -.02), (xs[0] + .25, -.02), (xs[1] + .1, BZ - .28), (xs[1] + .1, BZ), (xs[1] - .1, BZ)], y, y + .07, .01)
+        for i in range(12):
+            t = (i + .7) / 12.4
+            ball('iron', (xs[0] + .1 + 5 * t, y - .02, BZ * t - .06), .022, 6)
+    lattice(xs[0], .0, xs[1], BZ, y1, 1.02)
+    # 다리
+    x0, x1 = 51.9, 60.4
+    x = x0
+    while x < x1 - .02:
+        w = min(R.uniform(.18, .24), x1 - x)
+        box('plank', x + .006, x + w - .006, y0 + .02, y1, BZ - .08, BZ - R.uniform(0, .012), .012, .003); x += w
+    for y in (y0 - .02, y1 - .04):
+        box('green', x0, x1, y, y + .07, BZ - .34, BZ - .06, .01)
+        for i in range(21):
+            ball('iron', (x0 + .2 + .405 * i, y - .02, BZ - .2), .024, 6)
+    lattice(x0, BZ, x1, BZ, y1, 1.02)
+    # 아치 받침
+    for a, b in ((x0, x0 + 1.5), (x1 - 1.5, x1)):
+        c = a if a == x0 else b
+        s = 1 if a == x0 else -1
+        tube('green', [(c + s * 1.4 * math.sin(t), y0, BZ - .34 - 1.2 * (1 - math.cos(t - math.pi / 2 + math.pi / 2)) ) for t in [math.pi / 2 * i / 9 for i in range(10)]][::-1], .045, 7)
+    for x in (51.62, 60.75):                                 # 기둥
+        for y in (y0 + .1, y1 + .1):
+            zt = BZ - .3
+            tube('green', [(x, y, LOW if x > 60 else -.05), (x, y, .25), (x, y, .27), (x, y, zt - .2), (x, y, zt)], [.15, .13, .09, .08, .13], 12)
+    # 다리 위 등(켜짐)과 화분, 짐
+    for x in (52.2, 60.1):
+        tube('iron', [(x, y1 + .02, BZ), (x, y1 + .02, BZ + 2.25), (x + .1, y1 - .05, BZ + 2.4), (x + .32, y1 - .1, BZ + 2.4)], .035, 8)
+        box('glass_lit', x + .24, x + .42, y1 - .19, y1 - .01, BZ + 2.02, BZ + 2.26, .02); box('iron', x + .2, x + .46, y1 - .23, y1 + .03, BZ + 2.26, BZ + 2.31, .02)
+        k.lamp((x + .33, y1 - .5, BZ + 2.1), 18, (1, .66, .32), .15)
+    for a, b in ((53.3, 54.5), (56.9, 58.2)):
+        geraniums(a, b, y1 - .16, BZ + .98)
+    suitcase('case1', 59.0, .55, BZ, .95, .45, .5); suitcase('case2', 59.04, .57, BZ + .5, .7, .38, .36, .08)
+    # 짐 미끄럼틀: 닳아 반들거리는 나무 홈통
+    pts = [(60.3, BZ - .01), (60.7, BZ - .13), (66.2, .04), (67.1, .0)]
+    def at(x):
+        for (a, p), (b, q) in zip(pts, pts[1:]):
+            if a <= x <= b + 1e-6:
+                return p + (q - p) * (x - a) / (b - a)
+        return 0
+    m = 30
+    g = [60.3 + 6.8 * i / m for i in range(m + 1)]
+    for a, b in zip(g, g[1:]):
+        k.buf('chute').add([(a, y0 + .04, at(a)), (b, y0 + .04, at(b)), (b, y1 - .2, at(b)), (a, y1 - .2, at(a)), (a, y0 + .04, at(a) - .12), (b, y0 + .04, at(b) - .12)], [(0, 1, 2, 3), (4, 5, 1, 0)])
+    for y, h in ((y0 - .02, .1), (y1 - .22, .42)):
+        for a, b in zip(g[::3], g[3::3]):
+            prism('wood', [(a + .006, at(a) - .16), (b - .006, at(b) - .16), (b - .006, at(b) + h), (a + .006, at(a) + h)], y, y + .06, .01)
+        tube('brass', [(x, y + .03, at(x) + h + .01) for x in g], .032, 7)
+    x = 61.9
+    while x < 65.6:
+        z = at(x)
+        for y in (y0 + .1, y1 - .28):
+            box('green', x - .06, x + .06, y - .05, y + .05, -.05, z - .14, .01)
+        if z > .9:
+            k.beam('green', (x, y0 + .1, .1), (x + 1.0, y0 + .1, at(x + 1.0) - .25), .06, .05)
+        x += 1.2
+
+
 # ---------------------------------------------------------------- 층
 def ground():
-    platform(-1, 97.5)
+    siding()
+    platform(P0, P1)
+    end_wall(P1, 1)
+    end_wall(P2, -1)
+    platform(P2, 97.5)
+    loco()
+    footbridge()
     track(-1, 97.5, EDGE - 1.95, -.85)
-    track(-1, 73.8, 5.0, -.45)
+    track(P0, 73.8, 5.0, -.45)
     for _ in range(420):                      # 뒤 철길 너머 웃자란 풀
         tuft(R.uniform(-.5, 73.4), R.uniform(6.7, 7.3), -.5, R.randint(8, 18), R.uniform(.25, .7), .14, w=.022)
-    name_sign(7.76)
-    mailbox(13.0)
+    name_sign(10.9)
+    mailbox(13.7)
     station_house()
     bench(24.14, .44)
     tube('brass', [(24.0 + .05 * math.cos(t), .28 + .05 * math.sin(t), .04) for t in [2 * math.pi * i / 10 for i in range(11)]], .015, 5)   # 벤치 밑 열쇠
@@ -647,21 +916,19 @@ def ground():
     churn(27.0, 1.75, .9)
     crate(17.0, 1.75, 0, 1.15, .8, .75)
     crate(16.75, 1.8, .75, .8, .65, .55)
-    for x in (4.6, 11.3, 31.1, 44.2, 70.6):
+    for x in (31.1, 38.2, 45.0, 72.6):
         planter(x)
     bench(33.25, .55)
-    for x, lit in ((29.5, False), (47.5, True), (56.0, False), (64.0, True), (73.0, False)):
+    for x, lit in ((29.5, False), (45.9, True), (67.9, True), (73.0, False)):
         lamp_post(x, lit=lit)
-    suitcase('case1', 51.7, .9, 0, 1.0, .5, .55)
-    suitcase('case2', 51.75, .92, .55, .78, .42, .42, .08)
-    ball('white', (52.55, .7, .2), .2, 18)
-    ball('red', (52.55, .69, .2), (.205, .205, .07), 18)
-    bicycle(57.0)
-    cart(59.0)
-    cat(59.88, 1.1, 1.24)
-    churn(62.0, 1.3)
-    churn(62.6, 1.5, .92)
-    platform_clock(69.0)
+    suitcase('case3', 36.4, 1.5, 0, 1.0, .5, .5)
+    ball('white', (41.2, 1.4, .2), .2, 18)
+    ball('red', (41.2, 1.39, .2), (.205, .205, .07), 18)
+    bicycle(43.2, 1.7)
+    cart(69.6)
+    cat(70.48, 1.1, 1.24)
+    churn(26.45 + 1.3, 1.9)
+    platform_clock(71.6, 1.5)
     annex()
     flower_pots(76.1 + .4, 1.05)
     waiting_room()

@@ -18,7 +18,6 @@
 [ext_resource type="Script" path="res://scripts/fx/smoke_plume.gd" id="10_emwwu"]
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/amb_riverside.ogg" id="11_862vo"]
 [ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="11_ev1qu"]
-[ext_resource type="Script" path="res://scripts/game/gate.gd" id="12_sws2n"]
 [ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="17_iokv5"]
 [ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="164_rings"]
 [ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
@@ -28,13 +27,25 @@
 [ext_resource type="Script" path="res://scripts/game/water_reflection.gd" id="reflection_script"]
 [ext_resource type="Script" path="res://scripts/game/stone_skip.gd" id="skip_script"]
 
+[ext_resource type="Script" path="res://scripts/game/slide.gd" id="167_slide"]
+[ext_resource type="Script" path="res://scripts/game/mill_lift.gd" id="167_lift"]
+[ext_resource type="Script" path="res://scripts/dog/dog_path.gd" id="167_path"]
+[ext_resource type="Script" path="res://scripts/fx/water_wheel.gd" id="167_wheel"]
+
+[ext_resource type="Script" path="res://scripts/fx/flow_lines.gd" id="167_flow"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="167_leaves"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/prop/prop_mill_wheel.png" id="167_wheelart"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/prop/prop_mill_lift.png" id="167_liftart"]
+
 [node name="Riverside" unique_id=22785897 instance=ExtResource("1_tpl")]
 place_id = &"riverside"
 display_name = "강가"
 next_place = "res://scenes/places/bridge.tscn"
 width = 7680.0
 greybox = false
-footstep_surface = &"pebble"
+footstep_surface = &"grass"
+terrain = PackedVector2Array(0, 604, 420, 590, 860, 606, 1260, 592, 1780, 800, 1860, 810, 4060, 810, 4060, 470, 4900, 470, 4950, 476, 5590, 800, 5680, 810, 7160, 810, 7430, 700, 7680, 650)
+footstep_changes = {1800.0: &"pebble", 3840.0: &"wood", 5000.0: &"pebble", 7150.0: &"grass"}
 
 [node name="Art" type="Node2D" parent="Layers/Sky" index="0" unique_id=1597278167]
 
@@ -78,43 +89,9 @@ speed = -5.0
 y = 606.0
 bob = 4.0
 
-[node name="Fx_MillSmoke" type="Node2D" parent="Layers/Mid" index="2" unique_id=406276757]
-position = Vector2(3431, 412)
-script = ExtResource("10_emwwu")
-rate = 1.1
-rise = 16.0
-drift = -9.0
-life = 9.0
-size = Vector2(6, 30)
-color = Color(0.74, 0.74, 0.86, 0.32)
-
-[node name="Fx_MillWindows" type="Node2D" parent="Layers/Mid" index="3" unique_id=327812702]
-script = ExtResource("11_ev1qu")
-area = Rect2(3330, 584, 0, 0)
-count = 1
-color = Color(1, 0.72, 0.4, 0.38)
-mode = "glow"
-size = Vector2(26, 34)
-period = Vector2(1, 1)
-duty = 1.0
-flicker = 0.55
-seed = 11
-
-[node name="Fx_MillLamp" type="Node2D" parent="Layers/Mid" index="4" unique_id=1319531474]
-script = ExtResource("11_ev1qu")
-area = Rect2(3421, 570, 0, 0)
-count = 1
-color = Color(1, 0.78, 0.45, 0.5)
-mode = "glow"
-size = Vector2(36, 36)
-period = Vector2(1, 1)
-duty = 1.0
-flicker = 0.7
-seed = 12
-
 [node name="Fx_GlowGlints" type="Node2D" parent="Layers/Mid" index="5" unique_id=1418430420]
 script = ExtResource("11_ev1qu")
-area = Rect2(1300, 660, 500, 150)
+area = Rect2(1600, 660, 500, 150)
 count = 40
 color = Color(1, 0.86, 0.72, 0.75)
 mode = "streak"
@@ -134,40 +111,6 @@ period = Vector2(1, 2.6)
 duty = 0.4
 seed = 14
 
-[node name="Fx_WindowGlints" type="Node2D" parent="Layers/Mid" index="7" unique_id=1554210484]
-script = ExtResource("11_ev1qu")
-area = Rect2(3310, 660, 140, 90)
-count = 10
-color = Color(1, 0.82, 0.55, 0.8)
-mode = "streak"
-size = Vector2(8, 22)
-period = Vector2(0.9, 2)
-seed = 15
-
-[node name="Fx_MillWindow2" type="Node2D" parent="Layers/Mid" index="8" unique_id=2006871492]
-script = ExtResource("11_ev1qu")
-area = Rect2(3366, 584, 0, 0)
-count = 1
-color = Color(1, 0.72, 0.4, 0.38)
-mode = "glow"
-size = Vector2(26, 34)
-period = Vector2(1, 1)
-duty = 1.0
-flicker = 0.55
-seed = 12
-
-[node name="Fx_MillWindow3" type="Node2D" parent="Layers/Mid" index="9" unique_id=1846304065]
-script = ExtResource("11_ev1qu")
-area = Rect2(3450, 584, 0, 0)
-count = 1
-color = Color(1, 0.72, 0.4, 0.38)
-mode = "glow"
-size = Vector2(26, 34)
-period = Vector2(1, 1)
-duty = 1.0
-flicker = 0.55
-seed = 13
-
 [node name="Art" type="Node2D" parent="Layers/Near" index="0" unique_id=1896047783]
 
 [node name="bg_riverside_near" type="Sprite2D" parent="Layers/Near/Art" index="0" unique_id=711602983]
@@ -182,7 +125,7 @@ centered = false
 
 [node name="Fx_ShallowGlints" type="Node2D" parent="Layers/Ground" index="1" unique_id=1710140572]
 script = ExtResource("11_ev1qu")
-area = Rect2(1660, 802, 700, 74)
+area = Rect2(2070, 802, 760, 74)
 count = 26
 color = Color(1, 0.88, 0.78, 0.7)
 mode = "streak"
@@ -204,7 +147,7 @@ seed = 18
 
 [node name="Fx_RipplesWest" type="Node2D" parent="Layers/Ground" index="3" unique_id=522939934]
 script = ExtResource("164_rings")
-area = Rect2(120, 905, 1360, 150)
+area = Rect2(120, 945, 1700, 115)
 interval = Vector2(1.6, 3.6)
 color = Color(0.82, 0.86, 1, 0.42)
 max_radius = 44.0
@@ -222,11 +165,12 @@ seed = 72
 
 [node name="Fx_StepRings" type="Node2D" parent="Layers/Ground" index="5" unique_id=1623717617]
 script = ExtResource("164_rings")
-area = Rect2(1660, 812, 1, 1)
+area = Rect2(2000, 812, 1, 1)
 interval = Vector2(9999, 9999)
 color = Color(0.92, 0.95, 1, 0.55)
 max_radius = 38.0
-step_range = Vector2(1660, 2420)
+step_range = Vector2(1830, 2960)
+position = Vector2(0, 0)
 
 [node name="Fx_Fireflies" type="Node2D" parent="Layers/Props" index="0" unique_id=693836890]
 script = ExtResource("11_ev1qu")
@@ -241,7 +185,7 @@ seed = 16
 
 [node name="Fx_Dragonflies" type="Node2D" parent="Layers/Props" index="1" unique_id=1349249700]
 script = ExtResource("fx_flitters")
-area = Rect2(2700, 640, 700, 120)
+area = Rect2(2950, 660, 320, 90)
 count = 2
 kind = "dragonfly"
 color = Color(0.4, 0.6, 0.82, 1)
@@ -251,7 +195,7 @@ seed = 73
 
 [node name="Fx_Dragonflies2" type="Node2D" parent="Layers/Props" index="2" unique_id=1872520173]
 script = ExtResource("fx_flitters")
-area = Rect2(4900, 630, 1000, 130)
+area = Rect2(5800, 630, 700, 130)
 count = 2
 kind = "dragonfly"
 color = Color(0.46, 0.66, 0.7, 1)
@@ -320,26 +264,27 @@ wavelength = 300.0
 reach = 460.0
 
 [node name="5-1" type="Marker2D" parent="Markers" index="0" unique_id=557079851]
-position = Vector2(840, 810)
+position = Vector2(700, 600)
 
 [node name="5-2" type="Marker2D" parent="Markers" index="1" unique_id=39420205]
-position = Vector2(2040, 810)
+position = Vector2(2450, 810)
 
 [node name="5-3" type="Marker2D" parent="Markers" index="2" unique_id=21081561]
-position = Vector2(3990, 810)
+position = Vector2(3945, 810)
 
 [node name="5-4" type="Marker2D" parent="Markers" index="3" unique_id=1584425897]
 position = Vector2(6390, 810)
 
 [node name="AskSpot_5-3" type="Area2D" parent="." index="5" unique_id=618331451]
-position = Vector2(3450, 810)
+position = Vector2(3560, 810)
 script = ExtResource("9_fnntt")
 action = 2
 size = Vector2(400, 300)
-target_offset = Vector2(120, 0)
-grants_flag = &"river_stone_held"
-release_offset = 900.0
+target_offset = Vector2(-20, 0)
+grants_flag = &"mill_rope_held"
+release_offset = 760.0
 lines = PackedStringArray()
+hint = "밧줄 잡아 줘"
 
 [node name="Look_5-4_Shallows" type="Area2D" parent="." index="6" unique_id=1268407135]
 position = Vector2(6390, 810)
@@ -355,11 +300,6 @@ map_circle = 4
 stream = ExtResource("11_862vo")
 autoplay = true
 
-[node name="Gate_5-3" type="StaticBody2D" parent="." index="8" unique_id=386984361]
-position = Vector2(3510, 810)
-script = ExtResource("12_sws2n")
-opens_on_flag = &"river_stone_held"
-
 [node name="Memory_5-4" type="Node2D" parent="." index="9" unique_id=1070253834]
 position = Vector2(6790, 890)
 script = ExtResource("mem_script")
@@ -369,12 +309,12 @@ phrase = "mus_phrase_4"
 walk_while_playing = false
 
 [node name="Reflection_5-2" type="Node2D" parent="." index="10" unique_id=853356113]
-position = Vector2(2040, 810)
+position = Vector2(2450, 810)
 script = ExtResource("reflection_script")
 half_width = 380.0
 
 [node name="Moment_5-2_Paw" type="Node2D" parent="." index="11" unique_id=78880222]
-position = Vector2(1950, 810)
+position = Vector2(2360, 810)
 script = ExtResource("moment_script")
 dog_to = 110.0
 dog_hold = 2.2
@@ -401,3 +341,238 @@ target_offset = Vector2(260, 0)
 grants_flag = &"item_flat_stone"
 lines = PackedStringArray()
 optional = true
+
+[node name="Slide_5-1" type="Node2D" parent="."]
+position = Vector2(1262, 592)
+script = ExtResource("167_slide")
+length = 570.0
+
+[node name="Slide_5-3" type="Node2D" parent="."]
+position = Vector2(4962, 482)
+script = ExtResource("167_slide")
+length = 690.0
+top_speed = 720.0
+accel = 760.0
+sound = "sfx_slide_water_"
+spray = Color(0.82, 0.88, 1, 0.9)
+
+[node name="Wheel_5-3" type="Node2D" parent="Layers/Props"]
+position = Vector2(3360, 548)
+script = ExtResource("167_wheel")
+art = ExtResource("167_wheelart")
+pour = Rect2(82, -322, 50, 86)
+
+[node name="Lift_5-3" type="Node2D" parent="."]
+position = Vector2(3945, 810)
+script = ExtResource("167_lift")
+wheel = NodePath("../Layers/Props/Wheel_5-3")
+platform_art = ExtResource("167_liftart")
+pulley_y = -634.0
+
+[node name="DogPath_5-3" type="Node2D" parent="."]
+position = Vector2(4060, 810)
+script = ExtResource("167_path")
+points = PackedVector2Array(-360, 0, -302, -120, -225, -235, 45, -340)
+split = 0.0
+
+[node name="Fx_LaunderA" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("167_flow")
+points = PackedVector2Array(4048, 222, 3856, 222)
+width = 14.0
+count = 9
+speed = 190.0
+seed = 1
+
+[node name="Fx_LaunderB" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("167_flow")
+points = PackedVector2Array(3828, 222, 3480, 222)
+width = 14.0
+count = 16
+speed = 190.0
+seed = 6
+
+[node name="Fx_Chute" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("167_flow")
+points = PackedVector2Array(4940, 474, 4965, 480, 5590, 797, 5680, 810)
+width = 24.0
+count = 54
+speed = 420.0
+length = Vector2(30, 110)
+seed = 2
+
+[node name="Fx_ArchFall1" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("167_flow")
+points = PackedVector2Array(4295, 790, 4295, 838)
+width = 150.0
+across = Vector2(1, 0)
+count = 46
+speed = 110.0
+length = Vector2(16, 40)
+seed = 3
+
+[node name="Fx_ArchFall2" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("167_flow")
+points = PackedVector2Array(4695, 790, 4695, 838)
+width = 150.0
+across = Vector2(1, 0)
+count = 46
+speed = 110.0
+length = Vector2(16, 40)
+seed = 4
+
+[node name="Fx_Trickle" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("167_flow")
+points = PackedVector2Array(660, 622, 681, 690, 686, 760, 672, 830, 668, 900, 690, 925)
+width = 10.0
+across = Vector2(1, 0)
+count = 20
+speed = 150.0
+length = Vector2(14, 46)
+color = Color(0.9, 0.95, 1, 0.6)
+seed = 5
+
+[node name="Fx_WinA" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("11_ev1qu")
+area = Rect2(4170, 304, 0, 0)
+count = 1
+color = Color(1, 0.74, 0.42, 0.3)
+mode = "glow"
+size = Vector2(72, 90)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 96
+
+[node name="Fx_WinB" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("11_ev1qu")
+area = Rect2(4555, 304, 0, 0)
+count = 1
+color = Color(1, 0.74, 0.42, 0.3)
+mode = "glow"
+size = Vector2(80, 100)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 93
+
+[node name="Fx_WinC" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("11_ev1qu")
+area = Rect2(4765, 306, 0, 0)
+count = 1
+color = Color(1, 0.74, 0.42, 0.28)
+mode = "glow"
+size = Vector2(67.2, 84)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 12
+
+[node name="Fx_LampQuay" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("11_ev1qu")
+area = Rect2(3572, 549, 0, 0)
+count = 1
+color = Color(1, 0.74, 0.42, 0.42)
+mode = "glow"
+size = Vector2(59.2, 74)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 80
+
+[node name="Fx_LampSign" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("11_ev1qu")
+area = Rect2(437, 463, 0, 0)
+count = 1
+color = Color(1, 0.74, 0.42, 0.42)
+mode = "glow"
+size = Vector2(59.2, 74)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 49
+
+[node name="Fx_LampChute" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("11_ev1qu")
+area = Rect2(4995, 306, 0, 0)
+count = 1
+color = Color(1, 0.74, 0.42, 0.42)
+mode = "glow"
+size = Vector2(59.2, 74)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 48
+
+[node name="Fx_WinWheel" type="Node2D" parent="Layers/Ground"]
+script = ExtResource("11_ev1qu")
+area = Rect2(3250, 591, 0, 0)
+count = 1
+color = Color(1, 0.74, 0.42, 0.24)
+mode = "glow"
+size = Vector2(56, 70)
+period = Vector2(1, 1)
+duty = 1.0
+flicker = 0.5
+seed = 49
+
+[node name="Fx_VillageGlints" type="Node2D" parent="Layers/Mid"]
+script = ExtResource("11_ev1qu")
+area = Rect2(1330, 662, 1200, 80)
+count = 40
+color = Color(1, 0.82, 0.55, 0.8)
+mode = "streak"
+size = Vector2(8, 24)
+period = Vector2(0.9, 2)
+seed = 15
+
+[node name="Fx_SmokeA" type="Node2D" parent="Layers/Mid"]
+position = Vector2(1590, 455)
+script = ExtResource("10_emwwu")
+rate = 1.0
+rise = 15.0
+drift = -8.0
+life = 9.0
+size = Vector2(4, 24)
+color = Color(0.74, 0.74, 0.86, 0.3)
+seed = 21
+
+[node name="Fx_SmokeB" type="Node2D" parent="Layers/Mid"]
+position = Vector2(2316, 462)
+script = ExtResource("10_emwwu")
+rate = 1.0
+rise = 15.0
+drift = -8.0
+life = 9.0
+size = Vector2(4, 24)
+color = Color(0.74, 0.74, 0.86, 0.3)
+seed = 22
+
+[node name="Fx_BankFireflies" type="Node2D" parent="Layers/Props"]
+script = ExtResource("11_ev1qu")
+area = Rect2(0, 430, 1700, 330)
+count = 34
+color = Color(0.86, 1, 0.55, 0.85)
+size = Vector2(4, 8)
+period = Vector2(2.2, 5)
+duty = 0.5
+wander = 24.0
+scatter_radius = 150.0
+seed = 78
+
+[node name="Fx_WillowLeaves" type="Node2D" parent="Layers/Props"]
+script = ExtResource("167_leaves")
+area = Rect2(60, 120, 1150, 260)
+ground_y = 600.0
+rate = 0.9
+colors = Array[Color]([Color(0.66, 0.74, 0.5, 1), Color(0.8, 0.8, 0.56, 1), Color(0.5, 0.62, 0.48, 1)])
+size = Vector2(4, 8)
+seed = 79
+
+[node name="Fx_ChuteMoths" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(4945, 270, 100, 80)
+kind = "moth"
+color = Color(1, 0.93, 0.8, 1)
+size = 4.0
+speed = 44.0
+seed = 80

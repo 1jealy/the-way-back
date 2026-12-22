@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 				_walked = 0.0
 				var back := -signf(pl.velocity.x)
 				for i in _rng.randi_range(per_step.x, per_step.y):
-					leaves.append({"p": Vector2(lp.x + back * _rng.randf_range(0, 24), ground_y - 2.0),
+					leaves.append({"p": Vector2(lp.x + back * _rng.randf_range(0, 24), lp.y - 2.0),
 						"v": Vector2(back * _rng.randf_range(30, 110), _rng.randf_range(-170, -90)),
 						"rot": _rng.randf() * TAU, "spin": _rng.randf_range(-9, 9), "s": _rng.randf_range(size.x, size.y),
 						"c": colors[_rng.randi() % colors.size()], "rest": -1.0})
@@ -47,8 +47,9 @@ func _process(delta: float) -> void:
 		l.v.x *= 1.0 - delta * 1.5
 		l.p += l.v * delta
 		l.rot += l.spin * delta
-		if l.p.y >= ground_y and l.v.y > 0.0:
-			l.p.y = ground_y
+		var floor_y := ground_y + Place.rise_at(self, global_position.x + l.p.x)
+		if l.p.y >= floor_y and l.v.y > 0.0:
+			l.p.y = floor_y
 			l.rest = 0.0
 	leaves = leaves.filter(func(l): return l.rest < 1.5)
 	queue_redraw()

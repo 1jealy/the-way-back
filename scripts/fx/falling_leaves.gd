@@ -45,8 +45,9 @@ func _process(delta: float) -> void:
 		l.ph += delta * l.sw
 		l.p += Vector2(wind + cos(l.ph) * 26.0, fall * (0.7 + 0.3 * absf(sin(l.ph)))) * delta
 		l.rot += delta * 2.0 * cos(l.ph)
-		if l.p.y >= ground_y:
-			l.p.y = ground_y
+		var floor_y := ground_y + Place.rise_at(self, global_position.x + l.p.x)
+		if l.p.y >= floor_y:
+			l.p.y = floor_y
 			l.rest = 0.0
 	leaves = leaves.filter(func(l): return l.rest < linger)
 	queue_redraw()

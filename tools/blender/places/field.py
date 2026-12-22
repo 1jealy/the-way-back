@@ -1,6 +1,7 @@
 """금빛 들판(2-1~2-6). 늦은 오후, 해는 오른쪽 낮은 곳 — 모든 것이 역광이고 그림자는 왼쪽 앞으로 길다.
 
-자리(장소 씬과 같게): 이정표 고리 (2212, 612), 허수아비 목도리 (4416, 562), 지도 덤불 5000·5900·6800, 정류장 가운데 9309(벤치 윗면 y 696),
+땅(#167): PATH가 씬의 terrain과 같은 선 — 풍차 언덕(x 2350~3250)에 올랐다가 미끄러져 내려온다. 큰 풍차 날개 축 (3010, 178)은 씬이 돌린다.
+자리(장소 씬과 같게): 이정표 고리 (1362, 612), 허수아비 목도리 (4416, 562), 지도 덤불 5000·5900·6800, 정류장 가운데 9309(벤치 윗면 y 696),
 시간표 판 9174, 우유통 9660. 구릉 층: 풍차 축 (3945, 439), 농가 굴뚝 (2164, 513)·(4279, 536).
 길 둘레의 키 큰 들풀은 게임(GrassField)이 그린다 — 여기는 바탕 풀과 물건만.
 """
@@ -15,9 +16,11 @@ from kit import R, ball, box, disc, leaf, prism, quad, ring, tube, tuft
 W = 11536
 OAKB = [(0, 0, .74, .21), (-.29, .05, .64, .19), (.31, -.04, .65, .19), (-.14, -.08, .84, .17), (.16, .06, .86, .16), (-.5, 0, .53, .15), (.52, .02, .54, .15),
         (0, -.14, .6, .17), (-.4, -.06, .74, .13), (.43, -.02, .75, .13), (.24, -.1, .5, .11)]      # 언덕 위 넓게 퍼진 참나무
-POLES = (6.5, 18.0, 40.0, 64.2, 79.0)
+POLES = (6.5, 20.0, 40.6, 64.2, 79.0)
 STOP = 93.09
 SUNX = 118.0
+PATH = [(-1, 810), (14.0, 810), (15.5, 790), (22.0, 600), (23.5, 565), (25.0, 560), (32.4, 560), (33.2, 580), (39.0, 796), (39.9, 810), (130, 810)]
+MILL = (30.1, 3.1)                                              # 큰 풍차
 
 
 def setup():
@@ -54,8 +57,22 @@ def blades(x, y):
     return ('green1', 'green1', 'gold2', 'gold') if g > .75 else ('gold', 'gold2', 'green1') if g > .1 else ('gold', 'gold', 'gold2')
 
 
+def hz(x):
+    """길의 높이."""
+    for (a, p), (b, q) in zip(PATH, PATH[1:]):
+        if x <= b:
+            t = (x - a) / (b - a)
+            return (810 - p - (q - p) * t) / 100 / k.CS
+    return 0.0
+
+
+def low(x, v):
+    """평지의 화면 y v를 그 자리 언덕 높이에 맞춘다."""
+    return v - 100 * k.CS * hz(x)
+
+
 def zf(x, y):
-    return .02 * math.sin(x * 2.1 + y) + .16 * k.smooth(.8, 3.0, y) * (1 + .5 * math.sin(x * .7)) + k.smooth(-.9, -2.4, y) * (.1 + .08 * math.sin(x * .8) + .05 * math.sin(y * 2 + x))
+    return hz(x) * k.smooth(-10.5, -.9, y) * (1 - .12 * k.smooth(1.5, 3.6, y)) + .02 * math.sin(x * 2.1 + y) + .16 * k.smooth(.8, 3.0, y) * (1 + .5 * math.sin(x * .7)) + k.smooth(-.9, -2.4, y) * (.1 + .08 * math.sin(x * .8) + .05 * math.sin(y * 2 + x))
 
 
 def poppy(x, y, z, h, m='poppy', s=.07):
@@ -163,6 +180,7 @@ def haystack(x, y, z, s=1.0):
 def ground():
     w = W / 100
     k.land('land', w, -13.4, 3.6, zf, .2)
+    k.land('land', 27, 3.4, 7.5, lambda x, y: zf(x, 3.4) - .1 * (y - 3.4), .3, 2.0, 15)
     n = int(w / .15) + 8
     xs = [-.6 + .15 * i for i in range(n)]
     vs = []
@@ -186,14 +204,14 @@ def ground():
                 wheat(px, y, zf(px, y), R.uniform(.5, 1.05))
     for _ in range(int(w * 110)):                              # 길 앞 풀: 발을 가리지 않는 높이
         x, y = R.uniform(-.6, w), R.uniform(-11.4, -.85)
-        room = (k.screen_y(y, zf(x, y)) - 836) / 97
+        room = (k.screen_y(y, zf(x, y)) - low(x, 836)) / 97
         if room > .06:
             tuft(x, y, zf(x, y) - .02, R.randint(4, 8), min(R.uniform(.14, .5), room), .12, blades(x, y), .015)
     for _ in range(int(w * 2.4)):                              # 들꽃 무리
         x, y = R.uniform(0, w), R.choice((R.uniform(.7, 1.7), R.uniform(-10.5, -1.9), R.uniform(-10.5, -1.9)))
         if stopz(x) and y > 0:
             continue
-        room = (k.screen_y(y, zf(x, y)) - 842) / 97 if y < 0 else .6
+        room = (k.screen_y(y, zf(x, y)) - low(x, 842)) / 97 if y < 0 else .6
         if room > .2:
             flowers(x, y, R.randint(6, 20), R.uniform(.25, .7), R.choice(('poppy', 'poppy', 'corn', 'white')), (min(.18, room * .5), min(.5, room)))
     for _ in range(int(w * 8)):
@@ -203,7 +221,7 @@ def ground():
         x, y = R.uniform(0, w), R.choice((R.uniform(.75, 1.6), R.uniform(-9, -2.2)))
         if not stopz(x):
             k.rock('stone', (x, y, zf(x, y)), R.uniform(.12, .34) if y > 0 else R.uniform(.1, .2), .65)
-    fence(10.2, 17.0, 1.75); fence(24.0, 38.6, 2.0, gap=((29.5, 31.5),)); fence(70.5, 77.6, 1.8); fence(98.5, 112, 1.9)
+    fence(3.2, 11.6, 1.75); fence(16.4, 26.2, 1.6); fence(33.4, 41.5, 2.0); fence(70.5, 77.6, 1.8); fence(98.5, 112, 1.9)
     prev = None
     for x in POLES:                                            # 전봇대 줄
         tops = pole(x, .92)
@@ -220,18 +238,131 @@ def ground():
         for a, b in zip(prev, tops):
             wire(a, b, .4 * s, max(.004, .011 * s))
         prev = tops
-    signpost(21.5)
+    signpost(13.0)
+    mill()
     scarecrow(43.3)
     for x in (50, 59, 68):                                     # 지도가 걸리는 덤불
         for _ in range(70):
             px = x + R.gauss(0, .3)
             wheat(px, R.uniform(.5, .95), 0, R.uniform(.7, 1.5))
         tuft(x, .7, 0, 90, 1.1, .3, ('gold', 'gold', 'gold2'), .016)
-    bale(33.8, 3.0, zf(33.8, 3), .72, 1.05, .9)
+    bale(43.0, 3.0, zf(43.0, 3), .72, 1.05, .9)
+    for x, y, q in ((24.2, 2.1, .5), (25.5, 2.5, 1.0)):
+        bale(x, y, zf(x, y), .6, .95, q)
     cart(76.2)
     bus_stop(STOP)
     st.churn(96.45, .95, .8); st.churn(97.0, 1.05, .8)
     churn_stand(96.7)
+
+
+def mill():
+    """언덕 위 오래된 큰 풍차. 날개(prop_mill_sails)는 게임이 돌린다. 축 = (3010, 178)."""
+    x, y = MILL
+    g = zf(x, y) - .06
+    ax = k.z_at(178, y - 1.35)                                  # 날개 축
+    top = ax + .1
+    n = 40
+    ra = lambda z: 1.42 - .5 * (z - g) / (top - g)
+    tube('stone', [(x, y, g - .4), (x, y, g + .02)], [1.62, 1.58], n)
+    tube('cream', [(x, y, g + .9 + (top - g - .9) * i / 9) for i in range(10)], [ra(g + .9 + (top - g - .9) * i / 9) for i in range(10)], n)
+    z, row = g, 0
+    while z < g + .92:                                          # 아래는 돌
+        rr, a = ra(z) + .02, math.pi + row * .2
+        while a < 2 * math.pi:
+            w = R.uniform(.26, .5) / rr
+            m = a + w / 2
+            cx, cy = x + rr * math.cos(m), y + rr * math.sin(m)
+            hw = w * rr / 2 - .012
+            box('stone', cx - hw, cx + hw, cy - .06, cy + .1, z + .01, z + .22, .025, .008, ((cx, cy, z), Euler((0, 0, m + math.pi / 2))))
+            a += w
+        z += .23; row += 1
+    for _ in range(26):                                         # 회벽이 떨어져 벽돌이 드러난 자리
+        a, z = R.uniform(3.4, 6.0), R.uniform(g + 1.0, top - .3)
+        if R.random() < .5:
+            a = R.choice((3.8, 5.6)) + R.gauss(0, .12); z = R.choice((g + 1.5, g + 2.6)) + R.gauss(0, .14)
+        rr = ra(z) - .012
+        cx, cy = x + rr * math.cos(a), y + rr * math.sin(a)
+        box('brick', cx - .11, cx + .11, cy - .03, cy + .05, z, z + .085, .008, .004, ((cx, cy, z), Euler((0, 0, a + math.pi / 2))))
+    # 띠 난간(발코니)
+    bz = g + 1.72
+    rr = ra(bz) + .52
+    for i in range(30):
+        a = math.pi + math.pi * i / 29
+        c, d = math.cos(a), math.sin(a)
+        k.beam('plank', (x + c * (ra(bz) - .05), y + d * (ra(bz) - .05), bz), (x + c * rr, y + d * rr, bz), .2, .05, .006)
+        if i % 2 == 0:
+            tube('wood', [(x + c * (rr - .05), y + d * (rr - .05), bz), (x + c * (rr - .05), y + d * (rr - .05), bz + .46)], .025, 6)
+        if i % 5 == 2:
+            k.beam('wood', (x + c * ra(bz - .6), y + d * ra(bz - .6), bz - .6), (x + c * (rr - .1), y + d * (rr - .1), bz - .04), .07, .07, .006)
+    for zz in (.25, .46):
+        ring('wood', (x, y, bz + zz), rr - .05, .024, 'z', 44, 6, math.pi, 2 * math.pi)
+    # 문·창
+    f = y - ra(g + .5) - .1
+    prism('teal', [(x - .34, g + .04), (x + .34, g + .04), (x + .34, g + 1.05), (x + .2, g + 1.24), (x - .2, g + 1.24), (x - .34, g + 1.05)], f - .05, f + .3, .01)
+    for q in (-.17, 0, .17):
+        box('shade2', x + q - .006, x + q + .006, f - .055, f - .045, g + .06, g + 1.16, 0)
+    for a, b, c, d in ((x - .46, x - .33, g, g + 1.14), (x + .33, x + .46, g, g + 1.14), (x - .5, x + .5, g + 1.2, g + 1.34)):
+        box('wood', a, b, f - .1, f + .1, c, d, .015, .006)
+    ball('iron', (x + .22, f - .08, g + .6), .035, 8)
+    box('stone', x - .6, x + .6, f - .55, f + .05, g - .15, g + .05, .03, .01)
+    for wz, wx in ((g + 2.5, -.42), (g + 2.5, .42), (g + 1.4, .82)):
+        r0 = ra(wz)
+        wy = y - math.sqrt(max(.01, r0 * r0 - wx * wx)) - .03
+        px = x + wx
+        box('glass_lit', px - .13, px + .13, wy - .02, wy + .2, wz, wz + .4, .004)
+        for a, b, c, d in ((px - .19, px - .12, wz - .04, wz + .44), (px + .12, px + .19, wz - .04, wz + .44), (px - .2, px + .2, wz + .4, wz + .48), (px - .22, px + .22, wz - .1, wz - .03)):
+            box('wood', a, b, wy - .07, wy + .2, c, d, .01, .004)
+        box('wood', px - .012, px + .012, wy - .04, wy, wz, wz + .4, 0); box('wood', px - .13, px + .13, wy - .04, wy, wz + .19, wz + .212, 0)
+    # 모자 지붕: 널을 겹쳐 덮은 둥근 뚜껑
+    prof = [(1.06, -.06), (1.08, .04), (.98, .3), (.76, .58), (.44, .8), (.12, .92), (.03, .98)]
+    for (r0, z0), (r1, z1) in zip(prof, prof[1:]):
+        tube('tile', [(x, y, top + z0), (x, y, top + z1)], [r0, r1], n)
+        ring('tile', (x, y, top + z0), r0, .025, 'z', n, 5)
+    ball('iron', (x, y, top + 1.02), .07, 10)
+    tube('wood', [(x, y - .6, ax), (x, y - 1.32, ax)], .1, 12)
+    box('wood', x - .22, x + .22, y - 1.12, y - .8, ax - .2, ax + .2, .02)
+    # 밀 자루, 맷돌, 살림
+    for q, yy in ((-1.35, .0), (-1.75, .15), (-1.52, -.15)):
+        ball('sack', (x + q, f + yy - .1, g + .22), (.2, .17, .27), 14); ball('sack', (x + q, f + yy - .1, g + .5), (.07, .07, .07), 8)
+    disc('stone', (x + 1.5, f - .1, g + .42), .44, .16, 30, .02); disc('shade2', (x + 1.5, f - .115, g + .42), .08, .02, 14)
+    flowers(x - .75, f - .25, 12, .16, 'poppy'); flowers(x + .85, f - .3, 12, .2, 'white')
+
+
+def sails():
+    """풍차 날개(prop_mill_sails, 가운데 (2.6, 0, 0)). 살창에 바랜 돛천."""
+    c, ln = 2.6, 2.35
+    from mathutils import Matrix, Vector as V
+    for q in range(4):
+        a = q * math.pi / 2 + .5
+        u, v = V((math.cos(a), 0, math.sin(a))), V((-math.sin(a), 0, math.cos(a)))
+        P = lambda s, t, y=0.0: tuple(V((c, y, 0)) + u * s + v * t)
+        tube('wood', [P(0, 0), P(ln, 0)], [.075, .04], 8)
+        tube('wood', [P(.62, .5, .03), P(ln - .03, .42, .03)], .022, 6)
+        tube('wood', [P(.62, .25, .03), P(ln - .03, .21, .03)], .014, 6)
+        for i in range(10):
+            s = .62 + (ln - .67) * i / 9
+            tube('wood', [P(s, -.07, .02), P(s, .5 - .08 * i / 9, .02)], .018, 6)
+        n, m = 12, 4                                            # 돛천: 살짝 부풀고 끝이 해졌다
+        vs, fs = [], []
+        for i in range(n + 1):
+            for j in range(m + 1):
+                s = .66 + (ln - .78) * i / n
+                t = .03 + (.44 - .07 * i / n) * j / m
+                vs.append(P(s, t, .06 + .05 * math.sin(math.pi * j / m) * math.sin(math.pi * i / n)))
+        for i in range(n):
+            for j in range(m):
+                if not (q == 1 and i in (7, 8) and j > 1) and not (q == 3 and i == 3 and j == 3):
+                    fs.append((i * (m + 1) + j, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j + 1, i * (m + 1) + j + 1))
+        k.buf('sail').add(vs, fs)
+    disc('wood', (c, -.14, 0), .2, .2, 24, .01); disc('iron', (c, -.18, 0), .09, .05, 16)
+
+
+def sails_cam(a, b):
+    import bpy
+    k.camera(0, 5.2)
+    o = bpy.context.scene.camera
+    o.rotation_euler = (math.pi / 2, 0, 0)
+    o.location = (2.6, -60, 0)
 
 
 def signpost(x, y=.95):
@@ -246,8 +377,8 @@ def signpost(x, y=.95):
         prism('plank', p if s > 0 else p[::-1], y - .12, y - .07, .008)
         for q in (.3, .5, .66):
             tube('ink', [(x + s * q * ln - .05, y - .125, b + z + .03 + q * ln * s * sa), (x + s * q * ln + .07, y - .125, b + z + .03 + q * ln * s * sa)], .012, 4)
-    hz = k.z_at(612, y - .1)                                   # 깡통 판이 매달리는 팔(Fx_SignSwing)
-    tube('iron', [(x, y - .06, hz + .12), (22.12, y - .1, hz + .06), (22.12, y - .1, hz - .02)], .018, 6)
+    hk = k.z_at(612, y - .1)                                   # 깡통 판이 매달리는 팔(Fx_SignSwing)
+    tube('iron', [(x, y - .06, hk + .12), (x + .62, y - .1, hk + .06), (x + .62, y - .1, hk - .02)], .018, 6)
     for d in (-.3, .28):
         k.rock('stone', (x + d, y - .05, b), .2, .6)
     flowers(x + .4, .8, 8, .3, 'poppy'); tuft(x, y - .15, b, 40, .4, .3, ('gold', 'green1', 'gold2'), .014)
@@ -594,6 +725,7 @@ def light(kind):
 
 P5 = [('gold', a, a + 1925) for a in range(0, W - 10, 1923)]
 JOBS = {
+    'sails': dict(width=520, build=sails, parts=[('gold', 0, 520)], sprite=('prop_mill_sails', 280, 800), camera=sails_cam),
     'ground': dict(width=W, build=ground, tiles=2, parts=[(n, a, min(b, W)) for n, a, b in P5]),
     'near': dict(width=9616, build=near, tiles=2, parts=[('row', 0, 3200), ('row', 3200, 6400), ('row', 6400, 9616)], lines=.7),
     'mid': dict(width=7696, build=mid, parts=[('row', 0, 2560), ('row', 2560, 5120), ('row', 5120, 7696)], lines=.65),
@@ -605,6 +737,8 @@ HAZE, HOT = (248, 212, 168), (255, 232, 186)
 
 def finish(layer, img, P, s, mask):
     import numpy as np
+    if layer == 'sails':
+        return img
     x, y = P.grid(img, s)
     fog = {'ground': 0, 'near': .08, 'mid': .2, 'hills': .4, 'far': .58}[layer]
     if not fog:

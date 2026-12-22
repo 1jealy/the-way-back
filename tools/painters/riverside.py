@@ -42,7 +42,7 @@ WATER_LO = col(58, 76, 132)       # 가까운 깊은 물
 
 FOG = {"horizon": 0.72, "far": 0.55, "hills": 0.38, "mid": 0.2, "near": 0.08, "ground": 0.0, "props": 0.0, "front": 0.0}
 
-X51, X52, X53, X54 = 840.0, 2040.0, 3990.0, 6390.0
+X51, X52, X53, X54 = 700.0, 2450.0, 3945.0, 6390.0
 STONE_XS = [3570.0 + 140.0 * k for k in range(7)]
 CH_X0, CH_X1 = 3510.0, 4470.0     # 징검다리 물길
 SKIP_LANE = (6680.0, 7300.0)      # 물수제비 돌이 닿는 앞 물
@@ -925,12 +925,9 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     x = rng.uniform(300, 700)
     while x < w:
         # 하윤 발치 앞(마커 자리)은 비우고, 검은 둥근 바위는 두지 않는다(#163 평가 — 화면 아래 가운데 정체 모를 덩어리였다).
-        clear = all(abs(x - lx(k, "front")) > 520 for k in (X51, x52, x53, x54))
+        clear = all(abs(x - lx(k, "front")) > 520 for k in (X51, 1500.0, x52, 3360.0, x53, 4500.0, 5300.0, x54))
         if not (lane0 < x < lane1) and clear:
             reeds(cv, rng, x, H + 30, rng.uniform(0.9, 1.3), col(16, 20, 38), col(54, 60, 92), spread=60)
-            if rng.random() < 0.5:  # 납작하고 넓은 짙은 남색 바위(아래로 크게 잘린다)
-                rx_ = x + rng.choice((-1, 1)) * rng.uniform(260, 420)
-                cv.fill([br.blob(rx_, H + 14, rng.uniform(200, 260), 34, rng.randint(0, 9999), 0.3, 64)], col(29, 34, 66))
         x += rng.uniform(1000, 1900)
     layers["front"] = cv.layer(3.5, 9)
     return layers

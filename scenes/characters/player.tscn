@@ -5,8 +5,8 @@
 [ext_resource type="Script" path="res://scripts/player/hayun_rig.gd" id="3_rig"]
 [ext_resource type="Script" path="res://scripts/fx/character_light.gd" id="4_light"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
-size = Vector2(66, 285)
+[sub_resource type="ConvexPolygonShape2D" id="Shape_body"]
+points = PackedVector2Array(-33, -285, 33, -285, 33, -54, 7, 0, -7, 0, -33, -54)
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
@@ -14,8 +14,7 @@ collision_mask = 9
 script = ExtResource("1_player")
 
 [node name="Shape" type="CollisionShape2D" parent="."]
-position = Vector2(0, -142.5)
-shape = SubResource("RectangleShape2D_body")
+shape = SubResource("Shape_body")
 
 [node name="Visual" type="Node2D" parent="."]
 

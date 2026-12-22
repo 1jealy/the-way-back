@@ -1,7 +1,8 @@
 """빛이 많은 숲(4-1~4-4). 해가 낮게 걸린 큰 숲. 빛은 오른쪽 위 뒤에서 비스듬히 내리고, 그늘은 청록이다.
 
 자리(장소 씬·게임 부품과 같게): 이끼 바위 3111·4640, 덤불 벽의 굴 입구 (3500·3800·4100)과 (5000·5300·5600) — 어느 쪽이 맞는지 그림은 알려 주지 않는다.
-막는 덤불(prop_thicket)은 x 4300·5800에 하윤 앞으로 따로 그린다(JOBS 'thicket'). 빈터 6120~6266, 거미줄 (2470, 690), 웅덩이 (7900, 832).
+막는 덤불(prop_thicket)은 x 4300·5800에 하윤 앞으로 따로 그린다(JOBS 'thicket'). 빈터 6120~6266, 거미줄 (2470, 690), 웅덩이 (9100, 832).
+땅(#167): PATH가 씬의 terrain과 같은 선 — 뿌리 언덕(0~10.8)에서 이끼 비탈을 미끄러져 내려오고, 빈터 뒤 뿌리 계단으로 올라 돌다리(77.5)로 개울을 건넌 뒤 다시 미끄러져 내려온다.
 """
 import math
 
@@ -13,8 +14,10 @@ from kit import R, ball, leaf, quad, ring, tube, tuft
 W = 9616
 FORKS = ((31.11, (35.0, 38.0, 41.0)), (46.4, (50.0, 53.0, 56.0)))
 CLEAR = 62.0
-TRUNKS = ((6.1, 1.5, .72), (13.4, 1.4, .8), (24.0, 1.9, .56), (72.6, 1.7, .62), (80.4, 1.5, .5), (88.6, 1.8, .66), (94.6, 1.6, .5))
-SHAFTS = (900, 2050, 2800, 3500, 3800, 4100, 5000, 5300, 5600, 6050, 6330, 7300, 8250, 8950)      # 빛줄기가 땅에 닿는 x(굴 앞은 길까지만)
+TRUNKS = ((5.6, 1.6, .8), (13.6, 1.8, .74), (24.0, 1.9, .56), (71.9, 1.8, .74), (83.6, 1.7, .6), (89.6, 1.8, .66), (94.9, 1.6, .5))
+PATH = [(-1, 628), (4.0, 628), (9.5, 610), (10.8, 612), (11.6, 634), (17.2, 796), (18.2, 810), (68.6, 810), (69.4, 796), (74.0, 624), (75.4, 606), (77.5, 598), (80.2, 606), (81.0, 626), (87.0, 796), (88.0, 810), (120, 810)]
+BROOK = 77.5                                                   # 돌다리 밑으로 흐르는 개울
+SHAFTS = (900, 2050, 2800, 3500, 3800, 4100, 5000, 5300, 5600, 6050, 6330, 7300, 7760, 8250, 8950)      # 빛줄기가 땅에 닿는 x(굴 앞은 길까지만)
 
 
 def setup():
@@ -25,6 +28,7 @@ def setup():
     m('barkm', (72, 66, 52), (116, 100, 74), 3.4, (4, 4, .5), bump=.8, line=.45, patch=((76, 114, 66), 1.0, .44, .22))
     m('barkd', (62, 60, 58), (96, 88, 80), 3.0, (4, 4, .5), bump=.6, line=.4)
     m('moss', (94, 130, 56), (148, 172, 80), 5, bump=.8, line=.12)
+    m('path', (150, 132, 108), (184, 164, 132), 2.2, bump=.5, line=.5, vary=.12, patch=((112, 128, 76), 1.4, .6))
     m('rock', (88, 100, 106), (132, 138, 134), 2.6, bump=.6, line=.5, patch=((86, 122, 68), 1.5, .44, .16))
     m('leaf', (56, 110, 70), (100, 148, 78), 2, line=.14, thin=.5)
     m('leaf2', (118, 156, 80), (184, 200, 106), 2, line=.14, thin=.55)
@@ -55,11 +59,33 @@ def setup():
 
 
 # ---------------------------------------------------------------- 식물
+def hz(x):
+    """길의 높이."""
+    for (a, p), (b, q) in zip(PATH, PATH[1:]):
+        if x <= b:
+            return (810 - p - (q - p) * (x - a) / (b - a)) / 100 / k.CS
+    return 0.0
+
+
+def low(x, v):
+    """평지의 화면 y v를 그 자리 땅 높이에 맞춘다."""
+    return v - 100 * k.CS * hz(x)
+
+
+def brook(x, y):
+    """개울 골: 1 = 바닥. 앞으로 올수록 넓고 구불거린다."""
+    c = BROOK + .5 * math.sin(y * .55 + .4) * k.smooth(-1.4, -4, y)
+    w = 1.0 + .06 * max(0, -y - 1.5)
+    return math.exp(-(abs(x - c) / w) ** 4)
+
+
 def zf(x, y):
     back = .22 * k.smooth(.75, 2.6, y) * (1 + .5 * math.sin(x * .9))
     front = k.smooth(-1.6, -3.0, y) * (.12 + .1 * k.wave(x, (1, .8, 0), (.6, 1.7, 2)) + .06 * math.sin(y * 2.1 + x))
-    dip = .1 * math.exp(-((x - 79) / 1.25) ** 4 - ((y + .95) / .36) ** 4)      # 웅덩이 자리
-    return .02 * math.sin(x * 2.3 + y) + back + front - dip
+    dip = .1 * math.exp(-((x - 91) / 1.25) ** 4 - ((y + .95) / .36) ** 4)      # 웅덩이 자리
+    h = hz(x) * k.smooth(-10.5, -1.5, y)
+    gully = brook(x, y) * (1 - .8 * k.smooth(.7, 1.9, y)) * (hz(x) * .55 * k.smooth(-7.5, -2.0, y) + .5)
+    return .02 * math.sin(x * 2.3 + y) + back + front - dip + h - gully
 
 
 def frond(p, a, ln, lift, m, w=.14):
@@ -327,7 +353,7 @@ def boulder(x, y):
 
 # ---------------------------------------------------------------- 땅
 def busy(x, pad=0.0):
-    return any(es[0] - 2.4 - pad < x < es[-1] + 2.6 + pad for _, es in FORKS) or abs(x - CLEAR - .2) < 3.6 + pad
+    return any(es[0] - 2.4 - pad < x < es[-1] + 2.6 + pad for _, es in FORKS) or abs(x - CLEAR - .2) < 3.6 + pad or abs(x - BROOK) < 1.5 + pad
 
 
 def ground():
@@ -343,10 +369,11 @@ def ground():
     ferns = [k.mesh(f'f{i}', lambda: fern(1.0), 11 + i) for i in range(4)] + [k.mesh('fd', lambda: fern(1.0, ('fern', 'leafd', 'fern')), 21)]
     for i, (x, y, r) in enumerate(TRUNKS):
         at = bole(x, y, zf(x, y), r, 9.6, seed=i + 1, roots=5 + i % 3, lean=(-1) ** i * .5)
-        if i % 2 == 0:
+        zb = zf(x, y)
+        if i % 2 == 0 and zb < .6:
             k.ivy(x + r * .2, y - r * 1.02, 4.6, 280, .19, 'ivy', 'barkd')
         else:
-            shelf(at(1.8) - r * .86, y - r * .45, 1.7, .9); shelf(at(2.7) + r * .7, y - r * .5, 2.6, .7)
+            shelf(at(1.8) - r * .86, y - r * .45, zb + 1.7, .9); shelf(at(2.7) + r * .7, y - r * .5, zb + 2.6, .7)
         for s in (-1, 1):
             branch((at(7) + s * r * .2, y - .2, 6.9 + .3 * s), (x + s * R.uniform(2.0, 3.2), y - .7, 7.4 + R.uniform(-.2, .6)), .1, 230, s=.1)
         for _ in range(5):
@@ -358,6 +385,8 @@ def ground():
         for d in (-1.75, 1.8, -.9):
             k.place_tree(R.choice(ferns), f + d, .95, zf(f, .9), R.uniform(.45, .65))
     clearing()
+    stone_bridge()
+    root_steps()
     things(ferns)
     # 길 뒤 풀숲
     x = -.4
@@ -373,11 +402,11 @@ def ground():
         if not busy(x) or abs(x - CLEAR) < 3.4:
             tuft(x, y, zf(x, y) - .02, R.randint(4, 8), R.uniform(.12, .36), .1, ('grass', 'grass2', 'grass2'), .014)
     # 길 앞: 고사리·블루벨·이끼 돌. 아래로 갈수록 가깝다. 하윤 발을 가리지 않는 높이(room)
-    for _ in range(int(w * 5.2)):
+    for _ in range(int(w * 6.6)):
         x, y = R.uniform(-.6, w), -1.6 - 9.4 * R.random()
-        room = (k.screen_y(y, zf(x, y)) - 836) / 97 if y < -1.95 else 0
+        room = (k.screen_y(y, zf(x, y)) - low(x, 836)) / 97 if y < -1.95 else 0
         c = math.sin(x * .9 + y * .8) + .6 * math.sin(x * 2.2 - y)
-        if room < .22:
+        if room < .22 or brook(x, y) > .12:
             continue
         if c > .25:
             k.place_tree(R.choice(ferns), x, y, zf(x, y) - .02, min(R.uniform(.5, 1.05), room * 1.5))
@@ -389,7 +418,7 @@ def ground():
             k.rock('rock', (x, y, zf(x, y)), min(R.uniform(.12, .4), room), .6)
     for _ in range(int(w * 62)):
         x, y = R.uniform(-.6, w), R.uniform(-11.6, -1.6)
-        if math.sin(x * 1.3 + y * 1.1) > -.5:
+        if math.sin(x * 1.3 + y * 1.1) > -.5 and brook(x, y) < .2:
             tuft(x, y, zf(x, y) - .02, R.randint(4, 7), R.uniform(.08, .24), .12, ('grass', 'grass2', 'grass2'), .014)
     for _ in range(int(w * 30)):                               # 낙엽
         x, y = R.uniform(-.5, w), R.gauss(-.5, .6) if R.random() < .55 else R.uniform(-11, 1.4)
@@ -413,6 +442,88 @@ def ground():
     shade_leaves(-6, w + 14, [(s / 100, .62) for s in SHAFTS if not busy(s / 100)] + [(CLEAR, 2.6)])
 
 
+def stone_bridge():
+    """개울을 건너는 이끼 낀 작은 돌다리와 물길."""
+    x0, x1 = BROOK - 1.75, BROOK + 1.75
+    ya, yb = -1.35, .95
+    zt = lambda x: hz(x) + .02
+    rise = lambda x: hz(BROOK) - .42 - 1.15 * (1 - math.sqrt(max(0, 1 - ((x - BROOK) / 1.12) ** 2))) if abs(x - BROOK) < 1.12 else -9
+    for yy in (ya, yb):                                        # 옆면: 홍예 구멍만 남기고 돌로 쌓는다
+        if yy > 0:
+            continue
+        z = hz(BROOK) - 2.2
+        while z < hz(BROOK) + .02:
+            h = R.uniform(.17, .24)
+            x = x0 + R.uniform(-.3, 0)
+            while x < x1:
+                w = R.uniform(.24, .46)
+                cx = x + w / 2
+                if z + h < zt(cx) + .06 and not (abs(cx - BROOK) < 1.2 and z < rise(cx) + .18):
+                    k.box('rock', x + .012, x + w - .012, yy - .1 - R.uniform(0, .04), yy + .3, z + .01, z + h - .01, .035, .01)
+                x += w
+            z += h
+        for i in range(13):                                    # 홍예돌
+            t = math.pi * (i + .5) / 13
+            cx, cz = BROOK + 1.2 * math.cos(t), hz(BROOK) - 1.57 + 1.24 * math.sin(t)
+            k.box('rock', cx - .14, cx + .14, yy - .2, yy + .3, cz - .11, cz + .11, .03, .008, ((cx, yy, cz), Euler((0, -t + math.pi / 2, 0))))
+    quad('hedge', [(x0, .4, hz(BROOK) - 2.4), (x1, .4, hz(BROOK) - 2.4), (x1, .4, hz(BROOK) - .35), (x0, .4, hz(BROOK) - .35)])
+    x = x0 - .1                                                # 윗돌: 앞 가장자리에 낮은 턱
+    while x < x1 + .1:
+        w = R.uniform(.34, .56)
+        k.box('rock', x + .012, x + w - .012, ya - .12, ya + .26, zt(x + w / 2) - .1, zt(x + w / 2) + R.uniform(.07, .13), .05, .015)
+        x += w
+    x = x0 - .15                                               # 다리 위: 닳은 판돌과 뒤 턱
+    while x < x1 + .15:
+        w = R.uniform(.38, .6)
+        y = ya + .26
+        while y < yb:
+            d = R.uniform(.45, .8)
+            z = zt(x + w / 2)
+            box_ = (x + .01, x + w - .01, y + .01, min(y + d, yb) - .01)
+            k.box('path', *box_, z - .22, z + R.uniform(-.01, .012), .03, .008)
+            y += d
+        k.box('rock', x + .012, x + w - .012, yb, yb + .32, zt(x + w / 2) - .5, zt(x + w / 2) + R.uniform(.24, .34), .06, .02)
+        x += w
+    for _ in range(300):
+        x = R.uniform(x0, x1)
+        leaf('moss', (x, yb + R.uniform(-.03, .3), zt(x) + .32 + R.uniform(-.08, .04)), R.uniform(.03, .06), (0, -.4, 1))
+    for _ in range(420):                                       # 이끼
+        x = R.uniform(x0, x1)
+        leaf('moss', (x, ya - .13 + R.uniform(0, .3), zt(x) + .1 + R.uniform(-.06, .04)), R.uniform(.03, .06), (0, -.4, 1))
+    for _ in range(260):
+        x, z = R.uniform(x0, x1), hz(BROOK) - 2.0 * R.random() ** .7
+        if not (abs(x - BROOK) < 1.2 and z < rise(x) + .1):
+            leaf(R.choice(('ivy', 'moss', 'leaf')), (x, ya - .17, z), R.uniform(.04, .08), (0, -1, .5))
+    # 물: 다리 밑에서 나와 돌턱을 내려와 화면 아래로
+    n = 46
+    rows = []
+    for i in range(n + 1):
+        y = .3 - 11.5 * i / n
+        c = BROOK + .5 * math.sin(y * .55 + .4) * k.smooth(-1.4, -4, y)
+        w = .62 + .05 * max(0, -y - 1.5)
+        z = zf(c, y) + .1 + .035 * math.sin(y * 5)
+        rows.append([(c - w, y, z), (c - w * .4, y, z + .02), (c + w * .4, y, z + .02), (c + w, y, z)])
+    k.buf('pool').add([v for q in rows for v in q], [(i * 4 + j, i * 4 + j + 1, (i + 1) * 4 + j + 1, (i + 1) * 4 + j) for i in range(n) for j in range(3)][::1])
+    for _ in range(120):
+        y = R.uniform(-10.5, -1.7)
+        c = BROOK + .5 * math.sin(y * .55 + .4) * k.smooth(-1.4, -4, y)
+        w = .75 + .05 * max(0, -y - 1.5)
+        x = c + R.choice((-1, 1, -1, 1, R.uniform(-.8, .8))) * w * R.uniform(.9, 1.25)
+        k.rock('rock', (x, y, zf(x, y) + .04), R.uniform(.09, .3), .7, 12)
+
+
+def root_steps():
+    """뿌리가 계단이 된 오르막."""
+    x = 69.2
+    while x < 74.6:
+        z = hz(x)
+        d = R.uniform(-.2, .2)
+        tube('barkm', [(x + d + .08 * math.sin(t * 7), 1.0 - 2.9 * t, zf(x, 1.0 - 2.9 * t) + .06 - .1 * abs(t - .4) ** 2) for t in [i / 8 for i in range(9)]], [.05, .08, .1, .11, .105, .1, .085, .06, .03], 9)
+        x += R.uniform(.42, .56)
+    for a in (2.0, 3.6, 5.2, 7.2, 9.4):                         # 들머리 언덕의 굵은 뿌리
+        tube('barkm', [(a + .5 * t, 1.2 - 2.8 * t, zf(a + .5 * t, 1.2 - 2.8 * t) + .05) for t in [i / 7 for i in range(8)]], [.12, .11, .1, .085, .07, .05, .035, .015], 8)
+
+
 def clearing():
     for _ in range(760):
         x, y = R.gauss(CLEAR, 2.0), R.choice((R.uniform(.55, 2.6), R.uniform(.55, 2.6), R.uniform(-3.6, -1.7)))
@@ -433,10 +544,10 @@ def things(ferns):
     for r in (.1, .2, .3, .39):
         ring('ringd', (x + .02, y, .632), r, .007, 'z', 30, 4)
     mushrooms(20.25, .85, 3, .22, 'capo')
-    for mx, n, s, m in ((17.2, 5, .36, 'capr'), (23.4, 4, .3, 'capo'), (26.2, 5, .34, 'capr'), (71.2, 4, .32, 'capr'), (77.3, 4, .28, 'capo'), (82.4, 5, .34, 'capr'), (9.2, 4, .26, 'capo'), (91.4, 4, .3, 'capr')):
+    for mx, n, s, m in ((18.9, 5, .36, 'capr'), (23.4, 4, .3, 'capo'), (26.2, 5, .34, 'capr'), (71.2, 4, .32, 'capr'), (75.2, 4, .28, 'capo'), (85.4, 5, .34, 'capr'), (9.2, 4, .26, 'capo'), (91.4, 4, .3, 'capr')):
         mushrooms(mx, .82, n, s, m)
     # 쓰러진 통나무
-    x, y = 74.2, 1.35
+    x, y = 21.8, 1.75
     pts = [(x - 2.4, y + .1, .32), (x - .8, y, .34), (x + .8, y - .05, .33), (x + 2.1, y - .12, .3)]
     tube('barkm', pts, [.3, .34, .33, .3], 16)
     d = (Vector(pts[3]) - Vector(pts[2])).normalized()
@@ -460,7 +571,7 @@ def things(ferns):
         tube('silk', [(cx, cy, cz), (cx + math.cos(a) * .66, cy, cz + math.sin(a) * .58)], .0028, 3)
     tube('silk', [(cx + math.cos(t) * (.05 + t * .043), cy, cz + math.sin(t) * (.045 + t * .037)) for t in [i * .19 for i in range(72)]], .0026, 3)
     # 웅덩이
-    c = (79.0, -.95)
+    c = (91.0, -.95)
     quad('pool', [(c[0] - 1.6, c[1] - .55, -.035), (c[0] + 1.6, c[1] - .55, -.035), (c[0] + 1.6, c[1] + .55, -.035), (c[0] - 1.6, c[1] + .55, -.035)])
     for _ in range(18):
         a = R.uniform(0, 6.3)
@@ -584,7 +695,10 @@ def finish(layer, img, P, s, mask):
     for _, es in FORKS:                                         # 굴 저편에서 새는 빛
         for c, a in zip(es, (.62, .54, .66)):
             img = P.halo(img, c * 100, 650, 120, (244, 214, 146), a * .42, s)
-    img = P.mist(img, LIGHT, lambda *_: shafts([c for c in SHAFTS if not 5900 < c < 6500], 822, 30, 105) * .3, 3, (120, 420), .3, scale=s)
+    for c in SHAFTS:                                            # 빛줄기는 그 자리 땅까지
+        if not 5900 < c < 6500:
+            foot = 822 - 97 * hz(c / 100)
+            img = P.mist(img, LIGHT, lambda *_, c=c, foot=foot: shafts([c], foot, 30, 105) * .3, 3, (120, 420), .3, scale=s)
     img = P.mist(img, LIGHT, lambda *_: shafts([6120], 826, 210, 330) * .34, 4, (220, 420), .3, scale=s)
     img = P.mist(img, (214, 224, 218), lambda x, y: P.ramp(x, 7900, 9300) * np.exp(-((y - 770) / 60) ** 2) * .42, 6, (600, 90), .9, scale=s)
     img = P.tint(img, (14, 34, 38), .5 * P.ramp(y, 900, 1090))

@@ -36,6 +36,9 @@
 [ext_resource type="Script" path="res://scripts/game/memory_scene.gd" id="mem_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
 [ext_resource type="Script" path="res://scripts/game/tractor_pass.gd" id="tractor_script"]
+[ext_resource type="Script" path="res://scripts/fx/spin.gd" id="167_spin"]
+[ext_resource type="Script" path="res://scripts/game/slide.gd" id="167_slide"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/prop/prop_mill_sails.png" id="167_sails"]
 
 [sub_resource type="Animation" id="Animation_k1rvr"]
 length = 16.0
@@ -63,6 +66,7 @@ place_id = &"field"
 display_name = "금빛 들판"
 next_place = "res://scenes/places/station.tscn"
 width = 11520.0
+terrain = PackedVector2Array(0, 810, 1400, 810, 1550, 790, 2200, 600, 2350, 565, 2500, 560, 3240, 560, 3320, 580, 3900, 796, 3990, 810, 11520, 810)
 greybox = false
 footstep_changes = {
 250.0: &"grass",
@@ -170,8 +174,14 @@ position = Vector2(5768, 0)
 texture = ExtResource("6_wrysj")
 centered = false
 
-[node name="Fx_SignSwing" type="Node2D" parent="Layers/Props" index="0" unique_id=801199801]
-position = Vector2(2212, 612)
+[node name="Fx_MillSails" type="Sprite2D" parent="Layers/Props"]
+position = Vector2(3010, 178)
+texture = ExtResource("167_sails")
+script = ExtResource("167_spin")
+period = -18.0
+
+[node name="Fx_SignSwing" type="Node2D" parent="Layers/Props" unique_id=801199801]
+position = Vector2(1362, 612)
 script = ExtResource("163_swing")
 amp = 9.0
 period = 2.4
@@ -183,7 +193,7 @@ position = Vector2(-40, -2)
 texture = ExtResource("163_sign")
 centered = false
 
-[node name="Fx_ScarfSwing" type="Node2D" parent="Layers/Props" index="1" unique_id=376880928]
+[node name="Fx_ScarfSwing" type="Node2D" parent="Layers/Props" unique_id=376880928]
 position = Vector2(4416, 562)
 script = ExtResource("163_swing")
 amp = 14.0
@@ -197,15 +207,15 @@ position = Vector2(-20, -4)
 texture = ExtResource("163_scarf")
 centered = false
 
-[node name="Fx_Butterflies_Hill" type="Node2D" parent="Layers/Props" index="2" unique_id=1808629238]
+[node name="Fx_Butterflies_Hill" type="Node2D" parent="Layers/Props" unique_id=1808629238]
 script = ExtResource("163_flit")
-area = Rect2(1100, 560, 1500, 150)
+area = Rect2(1700, 380, 1500, 150)
 color = Color(1, 0.84, 0.4, 1)
 size = 8.0
 speed = 36.0
 seed = 31
 
-[node name="Fx_Butterflies_Crow" type="Node2D" parent="Layers/Props" index="3" unique_id=299182005]
+[node name="Fx_Butterflies_Crow" type="Node2D" parent="Layers/Props" unique_id=299182005]
 script = ExtResource("163_flit")
 area = Rect2(3990, 540, 700, 160)
 count = 2
@@ -213,7 +223,7 @@ color = Color(0.96, 0.96, 0.9, 1)
 speed = 32.0
 seed = 32
 
-[node name="Fx_Dragonflies_Stop" type="Node2D" parent="Layers/Props" index="4" unique_id=1149114252]
+[node name="Fx_Dragonflies_Stop" type="Node2D" parent="Layers/Props" unique_id=1149114252]
 script = ExtResource("163_flit")
 area = Rect2(9500, 560, 1200, 140)
 kind = "dragonfly"
@@ -222,7 +232,7 @@ size = 9.0
 speed = 45.0
 seed = 33
 
-[node name="Fx_Seeds" type="Node2D" parent="Layers/Props" index="5" unique_id=328448445]
+[node name="Fx_Seeds" type="Node2D" parent="Layers/Props" unique_id=328448445]
 script = ExtResource("163_leaves")
 area = Rect2(0, 220, 11520, 300)
 ground_y = 760.0
@@ -234,7 +244,7 @@ wind = -34.0
 linger = 0.4
 seed = 34
 
-[node name="Fx_PathSparrows" type="Node2D" parent="Layers/Props" index="6" unique_id=1645333976]
+[node name="Fx_PathSparrows" type="Node2D" parent="Layers/Props" unique_id=1645333976]
 script = ExtResource("164_birds")
 area = Rect2(8200, 0, 400, 0)
 count = 5
@@ -264,7 +274,7 @@ lean = 0.3
 position = Vector2(1029, 810)
 
 [node name="2-2" type="Marker2D" parent="Markers" index="1" unique_id=689912937]
-position = Vector2(2803, 810)
+position = Vector2(2803, 560)
 
 [node name="2-3" type="Marker2D" parent="Markers" index="2" unique_id=2128932431]
 position = Vector2(5169, 810)
@@ -279,7 +289,7 @@ position = Vector2(9309, 810)
 position = Vector2(10886, 810)
 
 [node name="Look_2-2_Hill" type="Area2D" parent="." index="5" unique_id=200796614]
-position = Vector2(2803, 810)
+position = Vector2(2803, 560)
 script = ExtResource("11_pp4pi")
 prompt = "지도 펼치기"
 lines = PackedStringArray()
@@ -305,7 +315,7 @@ prompt = "앉기"
 lines = PackedStringArray()
 
 [node name="Memory_2-2" type="Node2D" parent="." index="9" unique_id=694224652]
-position = Vector2(3203, 890)
+position = Vector2(3103, 640)
 script = ExtResource("mem_script")
 art = "mem_wind"
 phrase = "mus_phrase_1"
@@ -392,6 +402,7 @@ sway_px = 12.0
 push_radius = 110.0
 push_px = 46.0
 seed_text = "tall"
+low_range = Vector2(1500, 4050)
 cover_band = Vector2(-40, 120)
 
 [node name="Grass_2-6_Tall" type="Node2D" parent="." index="18" unique_id=118214047]
@@ -439,3 +450,11 @@ sway_px = 16.0
 push_px = 50.0
 front_push = 0.55
 seed_text = "deep"
+
+[node name="Slide_2-2" type="Node2D" parent="."]
+position = Vector2(3290, 572.5)
+script = ExtResource("167_slide")
+length = 660.0
+land_sound = "sfx_land_leaves_"
+spray = Color(0.95, 0.76, 0.42, 0.9)
+splash = Color(1, 0.84, 0.5, 0.9)

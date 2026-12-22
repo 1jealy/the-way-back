@@ -137,7 +137,7 @@ var look_bias: float = 0.0
 
 
 func _update_look(delta: float) -> void:
-	var walking := _player.controls_enabled and absf(_player.velocity.x) > 10.0
+	var walking := (_player.controls_enabled or _player.sliding) and absf(_player.velocity.x) > 10.0
 	var target := signf(_player.velocity.x) * LOOK_AHEAD if walking else 0.0
 	var rate := LOOK_RATE_WALK if walking else LOOK_RATE_REST
 	_look = lerpf(_look, target, 1.0 - exp(-rate * delta))

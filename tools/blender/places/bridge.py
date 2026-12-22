@@ -1,7 +1,8 @@
 """낡은 철교(6-1~6-3). 해는 막 졌고 오른쪽 지평선에만 노을 끝이 남았다 — 철골의 오른쪽 모서리와 물, 안개가 그 빛을 받는다.
 
 자리(장소 씬과 같게): 끊긴 끝 x 3700(Gate 3660), 디딤돌은 BridgeWhistle이 그린다(3725~4145, y 962~1040),
-강둑 비탈 3990~4240 → 땅, 등불 머리 (4646, 388)·(6741, 429), 매달린 표지판 (7030, 608), 울타리 5300~6140.
+강둑 비탈 3990~4240 → 땅(#167: PATH가 씬의 terrain과 같은 선), 등불 머리 (4646, 388), 매달린 표지판 (7030, 608).
+줄 바구니(6-3): 이쪽 기둥 꼭대기 (3600, 360) → 강둑 기둥 꼭대기 (4420, 330). 언덕 위 강 등대 x 5900, 등불 (5900, 190).
 철교 아래 강은 4단위 아래(near·mid 층), 강둑 앞 강은 1.5단위 아래(ground 층).
 """
 import math
@@ -17,6 +18,8 @@ TY = 2.85           # 트러스 면
 TOP = 5.08          # 윗현 높이
 FR = -1.2           # 바닥 앞 끝
 CUT = 36.4          # 멀쩡한 바닥이 끝나는 곳
+# 하윤이 걷는 높이(#167). 장소 씬의 terrain과 같은 선이다: (x, 화면 y)
+PATH = [(-1, 810), (49.0, 810), (50.5, 790), (55.0, 590), (56.5, 560), (62.8, 560), (63.6, 580), (68.6, 795), (69.6, 810), (99, 810)]
 FOG = (184, 160, 200)
 WARM = (232, 180, 184)
 
@@ -54,6 +57,11 @@ def setup():
     m('lit', (120, 80, 40), (160, 110, 60), .5, emit=((255, 206, 128), 1.5), line=.2)
     m('wall', (150, 128, 130), (190, 164, 154), 2, line=.4)
     m('roof', (86, 62, 76), (120, 86, 92), 3, line=.4)
+    m('hull', (62, 48, 54), (98, 74, 72), 3, (6, 6, .7), bump=.45, line=.6)
+    m('plank', (92, 72, 68), (138, 108, 94), 3, (.7, 6, 6), bump=.4, line=.6)
+    m('rope', (128, 106, 92), (172, 146, 118), 8, line=.3)
+    m('brass', (170, 120, 74), (212, 160, 96), 4, rough=.3, metal=.6, line=.3)
+    m('door', (52, 78, 84), (78, 104, 104), 3, (6, 6, .7), bump=.4, line=.5)
     m('field', (92, 92, 96), (134, 124, 112), .5, (1, 1.6, 1), line=0)
     k.water('water', (26, 26, 54), (40, 36, 68))
 
@@ -257,15 +265,24 @@ def lantern(x, y):
 
 
 # ---------------------------------------------------------------- 강둑
+def hz(x):
+    """길의 높이."""
+    for (a, p), (b, q) in zip(PATH, PATH[1:]):
+        if x <= b:
+            return (810 - p - (q - p) * (x - a) / (b - a)) / 100 / k.CS
+    return 0.0
+
+
 def zf(x, y):
     e = k.smooth(39.7, 42.5, x + .3 * math.sin(y * 2.1) + .15 * math.sin(x * 5))
     f = k.smooth(-1.75, -.8, y + .1 * math.sin(x * 1.7) + .06 * math.sin(x * 4.3))
     back = .1 * k.smooth(1.0, 2.2, y) * (1 + math.sin(x * .9))
-    return -2.6 + (2.6 + .025 * k.wave(x, (1, 1.3, 0), (.6, 3.1, 1)) * (1 - math.exp(-abs(y))) + back) * e * f
+    h = hz(x) * (1 - .25 * k.smooth(2.2, 5.5, y))
+    return -2.6 + (2.6 + h + .025 * k.wave(x, (1, 1.3, 0), (.6, 3.1, 1)) * (1 - math.exp(-abs(y))) + back) * e * f
 
 
 def bank():
-    k.land('turf', 77.5, -.98, 2.5, zf, .13, 1.5, 38.8)
+    k.land('turf', 77.5, -.98, 5.5, zf, .15, 1.5, 38.8)
     k.land('earth', 77.5, -1.95, -.9, zf, .09, .2, 38.8)
     # 길: 다져진 흙
     xs = [42.0 + .16 * i for i in range(224)]
@@ -279,8 +296,8 @@ def bank():
         x, y = R.uniform(42.2, 77), R.gauss(0, .4)
         s = R.uniform(.012, .045)
         ball('rock', (x, y, zf(x, y) + .02), (s * 1.4, s, s * .7), 6)
-    for _ in range(3400):                        # 풀밭
-        x, y = R.uniform(41, 77), R.choice([R.uniform(.5, 2.4), R.uniform(.45, 1.2), R.uniform(-1.0, -.5)])
+    for _ in range(5200):                        # 풀밭
+        x, y = R.uniform(41, 77), R.choice([R.uniform(.5, 5.4), R.uniform(.45, 1.2), R.uniform(-1.0, -.5)])
         if y < 0 and R.random() < .4:
             continue
         tuft(x, y, zf(x, y) - .02, R.randint(4, 9), R.uniform(.1, .3) * (.7 if y < 0 else 1), .09, ('grass', 'grass2', 'grass2'), .014)
@@ -304,6 +321,12 @@ def bank():
     for _ in range(1500):                        # 앞면의 풀
         x, y = R.uniform(41.6, 77), R.uniform(-1.6, -.95)
         tuft(x, y, zf(x, y) - .02, R.randint(3, 8), R.uniform(.1, .26), .07, ('grass', 'grass2', 'grass2'), .013)
+    for _ in range(2600):                        # 언덕 앞면
+        x, y = R.uniform(49.5, 69), R.uniform(-1.72, -.95)
+        tuft(x, y, zf(x, y) - .02, R.randint(4, 9), R.uniform(.14, .34), .09, ('grass', 'grass2', 'grass2'), .014)
+    for _ in range(46):
+        x, y = R.uniform(50, 68.5), R.uniform(-1.55, -1.0)
+        k.rock('rock', (x, y, zf(x, y) - .02), R.uniform(.1, .34), .75, 10)
     for _ in range(12):                          # 드러난 뿌리
         x = R.uniform(48.5, 77) if R.random() < .6 else R.uniform(49.6, 53)
         pts, y = [], -.95
@@ -316,7 +339,7 @@ def bank():
         for _ in range(R.randint(1, 5)):
             k.rock('rock', (x + R.gauss(0, .5), R.uniform(-1.75, -1.4), -1.52 + R.uniform(-.05, .06)), R.uniform(.08, .32), .6)
         x += R.uniform(1.0, 3.4)
-    for x, y, s in ((48.4, 1.7, .36), (48.95, 1.55, .2), (64.2, 1.8, .32), (72.3, 1.7, .42), (72.9, 1.5, .22)):
+    for x, y, s in ((47.4, 1.7, .36), (50.95, 1.55, .2), (55.2, 1.8, .32), (72.3, 1.7, .42), (72.9, 1.5, .22)):
         k.rock('rock', (x, y, zf(x, y) + .05), s)
     # 들꽃
     for _ in range(150):
@@ -342,12 +365,12 @@ def bank():
     for x, n in ((45.2, 9), (50.4, 12), (54.8, 8), (59.2, 14), (63.6, 8), (68.6, 12), (74.4, 12)):
         reeds(x, -1.72, -1.6, n, .26, .35, .85)
     # 버드나무
-    k.place_tree(k.willow_mesh('w1', 6.2, seed=4, strands=340), 51.6, 1.95, 0, 1.0, 0)
+    k.place_tree(k.willow_mesh('w1', 6.2, seed=4, strands=340), 48.9, 2.3, 0, .95, 0)
     k.place_tree(k.willow_mesh('w2', 5.2, seed=8, strands=280, lean=.1), 75.0, 2.05, 0, 1.0, 0)
     # 울타리
     posts = []
     for i in range(5):
-        x, t = 53.0 + 2.1 * i, (R.uniform(-.1, .1) if i != 3 else .42)
+        x, t = 60.9 + 1.9 * i, (R.uniform(-.1, .1) if i != 3 else .42)
         z = zf(x, 1.5)
         h = 1.3
         tube('wood', [(x, 1.5, z - .1), (x + math.sin(t) * h, 1.5, z + math.cos(t) * h)], [.07, .055], 7)
@@ -361,7 +384,7 @@ def bank():
                 continue
             tube('post', [tuple(p.lerp(q, t) - Vector((0, 0, .12 * math.sin(math.pi * t)))) for t in [j / 8 for j in range(9)]], .01, 4)
     # 등불 둘(머리 자리 = Fx_Lamp1·2)
-    for x, sy, s in ((46.0, 388, 1.0), (67.0, 429, .9)):
+    for x, sy, s in ((46.0, 388, 1.0),):
         y = .95
         z = k.z_at(sy, y)
         hx = x + .46 * s - (.05 if s < 1 else 0)
@@ -387,9 +410,181 @@ def bank():
     quad('water', [(39.2, -9, -1.5), (78, -9, -1.5), (78, -.6, -1.5), (39.2, -.6, -1.5)])
 
 
+def steps():
+    """언덕을 오르는 통나무 계단(양 끝에 말뚝)."""
+    x = 50.3
+    while x < 56.2:
+        z = hz(x)
+        tube('wood', [(x, -.62, z + .02), (x, .56, z + .03)], .07, 9)
+        for y in (-.56, .5):
+            tube('wood', [(x + .08, y, z - .25), (x + .08, y, z + .13)], .035, 7)
+        x += R.uniform(.44, .5)
+    for i in range(5):                           # 길가 밧줄 난간
+        x = 50.6 + 1.3 * i
+        z = zf(x, .95)
+        tube('wood', [(x, .95, z - .1), (x, .95, z + .82)], [.055, .045], 7)
+        if i:
+            a, b = x - 1.3, x
+            za, zb = zf(a, .95) + .74, z + .74
+            tube('rope', [(a + (b - a) * t, .92, za + (zb - za) * t - .13 * math.sin(math.pi * t)) for t in [j / 9 for j in range(10)]], .022, 6)
+
+
+def pylons():
+    """줄 바구니 기둥 둘. 꼭대기 도르래 = 씬의 Look_6-3_Basket cable_from·cable_to."""
+    for x, sy, y, zb in ((36.0, 360, 1.15, 0.0), (44.2, 330, 1.15, 0.0)):
+        zt = k.z_at(sy, y)
+        for q in (-1, 1):                        # A자 다리
+            beam('hull', (x + .62 * q - .02, y - .06, zb - .15), (x + .1 * q, y - .06, zt + .15), .17, .16, .02, .01)
+        for z, w in ((.75, .56), (2.1, .38), (3.3, .25)):
+            box('hull', x - w - .12, x + w + .12, y - .17, y - .04, zb + z - .07, zb + z + .07, .015, .006)
+        beam('hull', (x - .5, y - .2, zb + .8), (x + .33, y - .2, zb + 2.05), .11, .06, .01)
+        box('hull', x - .3, x + .3, y - .2, y + .12, zt + .1, zt + .26, .02)
+        disc('iron', (x, y - .3, zt), .19, .09, 28); ring('iron', (x, y - .32, zt), .19, .03, 'y', 28, 6); disc('wood', (x, y - .34, zt), .06, .05, 14)
+        for z in (.75, 2.1, 3.3):
+            for q in (-1, 1):
+                ball('iron', (x + q * (.62 - .52 * z / max(zt, .1)), y - .2, zb + z), .03, 7)
+    # 강둑 쪽: 줄을 감는 물레와 하늘이가 문 밧줄, 내려서는 널판
+    x, y = 45.05, 1.0
+    for q in (-.3, .3):
+        beam('hull', (x + q - .1, y, -.1), (x + q - .1, y, .85), .1, .1, .01)
+    tube('wood', [(x - .5, y, .72), (x + .3, y, .72)], .14, 14)
+    for i in range(9):
+        ring('rope', (x - .36 + .065 * i, y, .72), .165, .034, 'x', 18, 6)
+    ring('hull', (x + .34, y, .72), .34, .035, 'x', 24, 6)
+    for a in range(4):
+        t = a * math.pi / 2 + .4
+        tube('hull', [(x + .34, y, .72), (x + .34, y + .45 * math.cos(t), .72 + .45 * math.sin(t))], .028, 6)
+    tube('rope', [(x - .1, y - .15, .6), (x - .5, y - .5, .2), (x - 1.0, y - .7, .06), (x - 1.7, y - .62, .05), (x - 2.0, y - .4, .05)], .03, 6)
+    for i in range(9):                           # 널판 발판
+        box('plank', 42.35 + .19 * i, 42.35 + .19 * i + .175, -.85, .8, -.03, .035 + R.uniform(-.008, .008), .012, .004)
+    for q in (42.4, 43.95):
+        tube('wood', [(q, -.92, -1.6), (q, -.92, .1)], .08, 8)
+    tube('rope', [(36.0, 1.0, k.z_at(360, 1.15)), (34.9, 2.2, 2.2), (34.2, 2.35, .1)], .02, 5)   # 뒤로 버티는 줄
+    tube('rope', [(44.2, 1.0, k.z_at(330, 1.15)), (45.8, 2.2, 1.6), (46.6, 2.4, .1)], .02, 5)
+
+
+LX, LY = 59.0, 2.7                               # 강 등대
+
+
+def lighthouse():
+    """언덕 위 작은 돌 등대. 등불 자리 = 씬의 Fx_Beacon."""
+    base = hz(LX) - .1
+    top = k.z_at(262, LY)
+    ra = lambda z: 1.22 - .34 * (z - base) / (top - base)
+    tube('dark', [(LX, LY, base), (LX, LY, top)], [ra(base) - .06, ra(top) - .06], 32)
+    z, row = base, 0
+    while z < top - .02:                         # 돌을 둥글게 쌓는다
+        h = min(R.uniform(.2, .27), top - z)
+        rr, a = ra(z), row * .37
+        while a < row * .37 + 2 * math.pi - .05:
+            w = R.uniform(.26, .5) / rr
+            m = a + w / 2
+            if math.sin(m) < .35:                # 뒤쪽은 안 보인다
+                cx, cy = LX + rr * math.cos(m), LY + rr * math.sin(m)
+                hw = w * rr / 2 - .012
+                box('stone', cx - hw, cx + hw, cy - .07, cy + .07, z + .01, z + h - .01, .025, .008, ((cx, cy, z), Euler((0, 0, m + math.pi / 2))))
+            a += w
+        z += h; row += 1
+    # 문과 창(불 켜짐)
+    f = LY - ra(base) - .03
+    dz = base + .1
+    arch = [(LX - .33, dz)] + [(LX + .33, dz)] + [(LX + .33 * math.cos(t), dz + .95 + .33 * math.sin(t)) for t in [math.pi * i / 10 for i in range(11)]]
+    prism('door', arch, f - .06, f + .3, .01)
+    for i in range(9):
+        t = math.pi * i / 8
+        cx, cz = LX + .42 * math.cos(t), dz + .95 + .42 * math.sin(t)
+        box('stone', cx - .09, cx + .09, f - .12, f + .2, cz - .07, cz + .07, .02, .006, ((cx, f, cz), Euler((0, -t + math.pi / 2, 0))))
+    for q in (-1, 1):
+        for i in range(4):
+            box('stone', LX + q * .43 - .1, LX + q * .43 + .1, f - .12, f + .2, dz + .24 * i, dz + .24 * i + .225, .02, .006)
+    ball('brass', (LX + .2, f - .1, dz + .6), .035, 8)
+    box('stone', LX - .55, LX + .55, f - .45, f + .1, dz - .2, dz + .02, .03, .01)
+    for wz, wx in ((base + 1.95, 0),):
+        rr = ra(wz)
+        wy = LY - math.sqrt(rr * rr - wx * wx) - .05
+        x = LX + wx
+        box('lit', x - .13, x + .13, wy - .02, wy + .1, wz, wz + .42, .005)
+        for a, b, c, d in ((x - .19, x - .12, wz - .03, wz + .45), (x + .12, x + .19, wz - .03, wz + .45), (x - .22, x + .22, wz + .42, wz + .52), (x - .22, x + .22, wz - .1, wz - .02)):
+            box('stone', a, b, wy - .09, wy + .1, c, d, .015, .005)
+        box('hull', x - .012, x + .012, wy - .05, wy, wz, wz + .42, .002); box('hull', x - .13, x + .13, wy - .05, wy, wz + .2, wz + .224, .002)
+        k.lamp((x, wy - .4, wz + .2), 14, (1, .68, .34), .1)
+    # 난간 두른 등실
+    tube('stone', [(LX, LY, top - .02), (LX, LY, top + .1), (LX, LY, top + .1)], [1.2, 1.2, .1], 36)
+    for i in range(10):                          # 받침돌
+        t = math.pi + math.pi * i / 9
+        cx, cy = LX + 1.0 * math.cos(t), LY + 1.0 * math.sin(t)
+        box('stone', cx - .06, cx + .06, cy - .14, cy + .14, top - .24, top - .02, .02, .004, ((cx, cy, top), Euler((0, 0, t + math.pi / 2))))
+    n = 18
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        tube('post', [(LX + 1.12 * math.cos(t), LY + 1.12 * math.sin(t), top + .1), (LX + 1.12 * math.cos(t), LY + 1.12 * math.sin(t), top + .5)], .018, 5)
+    for z in (.3, .5):
+        ring('post', (LX, LY, top + z), 1.12, .022, 'z', 40, 6)
+    tube('lit', [(LX, LY, top + .3), (LX, LY, top + .62), (LX, LY, top + .86)], [.2, .26, .2], 16)
+    for i in range(8):
+        t = 2 * math.pi * (i + .5) / 8
+        tube('post', [(LX + .6 * math.cos(t), LY + .6 * math.sin(t), top + .1), (LX + .6 * math.cos(t), LY + .6 * math.sin(t), top + 1.05)], .028, 6)
+    for z in (.12, .58, 1.03):
+        ring('post', (LX, LY, top + z), .6, .025, 'z', 32, 6)
+    tube('roof', [(LX, LY, top + 1.02), (LX, LY, top + 1.08), (LX, LY, top + 1.3), (LX, LY, top + 1.52), (LX, LY, top + 1.62)], [.76, .74, .5, .16, .05], 28)
+    ball('brass', (LX, LY, top + 1.68), .07, 10)
+    tube('post', [(LX, LY, top + 1.7), (LX, LY, top + 2.0)], .014, 5); tube('post', [(LX - .2, LY, top + 1.9), (LX + .22, LY, top + 1.9)], .014, 5)
+    k.lamp((LX, LY - .75, top + .6), 150, (1, .72, .38), .2)
+    k.ivy(LX - .75, LY - 1.02, 2.6, 150, .3); k.ivy(LX + .95, LY - .85, 1.7, 90, .22)
+    # 등대지기의 살림: 벤치, 화분, 장작, 노
+    bz, bx, by = hz(57.1), 57.1, 1.5
+    for q in (-.62, .62):
+        box('stone', bx + q - .1, bx + q + .1, by - .18, by + .18, bz - .05, bz + .38, .02)
+    box('wood', bx - .85, bx + .85, by - .24, by + .24, bz + .38, bz + .45, .015)
+    for i in range(3):
+        for j in range(5 - i):
+            x, z = 60.55 + .17 * j + .085 * i, hz(60.6) + .1 + .15 * i
+            tube('wood', [(x, 1.75, z), (x, 2.25, z)], .08, 9); disc('path', (x, 1.74, z), .066, .01, 12)
+    tube('wood', [(60.12, 1.9, hz(60) - .05), (60.0, 2.1, hz(60) + 1.75)], .03, 6); box('wood', 59.93, 60.07, 2.08, 2.12, hz(60) + 1.6, hz(60) + 2.1, .02)
+    ring('white', (60.35, 1.62, hz(60.3) + .3), .24, .06, 'y', 26, 8)
+    for x, y in ((58.2, 1.35), (59.75, 1.4)):
+        tube('path', [(x, y, hz(x) - .02), (x, y, hz(x) + .2)], [.1, .14], 12)
+        for _ in range(26):
+            leaf(R.choice(('leaf', 'white', 'leaf2')), (x + R.gauss(0, .1), y - .05, hz(x) + .28 + abs(R.gauss(0, .09))), .045)
+
+
+def basket(front):
+    """줄 바구니(prop_basket_back·front). 바닥 가운데 (1.5, 0, 0), 줄 도르래는 화면 3.83 위."""
+    cx, rr = 1.5, .8
+    a0, a1 = (math.pi, 2 * math.pi) if front else (0.0, math.pi)
+    rows = 11
+    for j in range(rows):
+        z = .04 + .078 * j
+        q = rr * (.88 + .12 * j / rows)
+        ring('reed' if j % 4 else 'head', (cx, 0, z), q + (.012 if j % 2 else -.012), .046, 'z', 40, 7, a0, a1)
+    for i in range(15):
+        t = a0 + (a1 - a0) * (i + .5) / 15
+        tube('wood', [(cx + rr * .9 * math.cos(t), rr * .9 * math.sin(t), 0), (cx + rr * 1.03 * math.cos(t), rr * 1.03 * math.sin(t), .9)], .02, 5)
+    for o in (0, 1):                             # 꼬아 만든 테두리
+        n = 60
+        tube('head', [(cx + (rr * 1.03 + .03 * math.cos(9 * 6.283 * i / n + o * math.pi)) * math.cos(a0 + (a1 - a0) * i / n), (rr * 1.03 + .03 * math.cos(9 * 6.283 * i / n + o * math.pi)) * math.sin(a0 + (a1 - a0) * i / n), .92 + .035 * math.sin(9 * 6.283 * i / n + o * math.pi)) for i in range(n + 1)], .038, 7)
+    if front:
+        return
+    disc_pts = [(cx + rr * .88 * math.cos(6.283 * i / 30), rr * .88 * math.sin(6.283 * i / 30), .02) for i in range(30)]
+    k.buf('wood').add(disc_pts, [tuple(range(30))])
+    top = 3.83 / k.CS
+    yk = 2.35                                    # 줄 네 가닥이 모이는 고리
+    for t in (.62, 2.52, 3.9, 5.5):
+        tube('rope', [(cx + rr * 1.03 * math.cos(t), rr * 1.03 * math.sin(t), .92), (cx, 0, yk + .75)], .02, 6)
+    tube('rope', [(cx, 0, yk + .72), (cx, 0, top - .12)], .03, 7)
+    ring('iron', (cx, 0, yk + .75), .07, .02, 'y', 18, 6)
+    prism('iron', [(cx - .12, top - .2), (cx + .12, top - .2), (cx + .16, top + .02), (cx - .16, top + .02)], -.05, .05, .01)
+    disc('wood', (cx, -.09, top), .15, .16, 26); ring('iron', (cx, -.1, top), .14, .022, 'y', 26, 6); ball('iron', (cx, -.12, top), .04, 8)
+    tube('post', [(cx + .74, -.3, .95), (cx + .86, -.34, 1.02), (cx + .86, -.34, .9)], .014, 5)
+
+
+
 def ground():
     bridge()
     broken_end()
+    steps()
+    pylons()
+    lighthouse()
     signal(14.6, 2.3)
     lantern(23.8, .52)
     bank()
@@ -519,6 +714,8 @@ def light(kind):
 
 
 JOBS = {
+    'basket': dict(width=300, build=lambda: basket(False), parts=[('dusk', 0, 300)], sprite=('prop_basket_back', 400, 860)),
+    'basketf': dict(width=300, build=lambda: basket(True), parts=[('dusk', 0, 300)], sprite=('prop_basket_front', 400, 860)),
     'ground': dict(width=W, build=ground, parts=[('dusk', 0, 2000), ('dusk', 2000, 4000), ('dusk', 4000, 5850), ('dusk', 5850, W)]),
     'near': dict(width=6544, build=near, mask=('water',), parts=[('dusk', 0, 3272), ('dusk', 3272, 6544)], lines=.7),
     'mid': dict(width=5392, build=mid, parts=[('dusk', 0, 5392)], lines=.5),
@@ -531,13 +728,15 @@ def finish(layer, img, P, s, mask):
     import numpy as np
     x, y = P.grid(img, s)
     warm = lambda cx, r: np.exp(-((x - cx) / r) ** 2)
+    if layer.startswith('basket'):
+        return img
     if layer == 'ground':
         on = P.ramp(x, 3990, 3940)                                          # 철교 쪽
         img = P.tint(img, FOG, (P.ramp(x, 1500, 3760) * .36) * on + (P.ramp(x, 4900, 4000) * .3 + P.ramp(x, 5600, 7700) * .16) * (1 - on))
         img = P.tint(img, FOG, P.ramp(y, 950, 1090) * .8 * on)              # 교각은 안개로 내려간다
-        img = P.fade(img, 1 - (1 - P.ramp(x, 4080, 4560)) * P.ramp(y, 940, 1010) * (x > 3800))
+        img = P.fade(img, 1 - (1 - P.ramp(x, 4040, 4480)) * np.maximum(P.ramp(y, 930, 1000), P.ramp(y, 890, 928) * P.ramp(x, 4060, 4010)) * (x > 3800))
         img = P.mist(img, (240, 196, 190), lambda x, y: np.exp(-(((x - 3980) / 420) ** 2 + ((y - 1000) / 110) ** 2)) * .5, 3, under=True, scale=s)
-        for cx, cy, r in ((4646, 392, 250), (6741, 433, 225)):
+        for cx, cy, r in ((4646, 392, 250), (5900, 200, 330), (5900, 392, 90)):
             img = P.halo(img, cx, cy, r, (255, 190, 112), .62, s)
         return img
     if layer == 'near':

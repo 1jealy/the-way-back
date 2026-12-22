@@ -35,12 +35,17 @@
 place_id = &"house"
 display_name = "산 아래 할아버지 집"
 next_place = "res://scenes/places/field.tscn"
-width = 5760.0
+width = 6720.0
 greybox = false
 footstep_surface = &"wood"
 footstep_changes = {
-4750.0: &"dirt"
+4750.0: &"dirt",
+5340.0: &"concrete",
+5660.0: &"dirt",
+5950.0: &"concrete",
+6210.0: &"dirt"
 }
+terrain = PackedVector2Array(0, 810, 5340, 810, 5650, 690, 5950, 690, 6200, 585, 6720, 585)
 
 [node name="Art" type="Node2D" parent="Layers/Sky" index="0" unique_id=1872650011]
 
@@ -225,14 +230,44 @@ seed = 51
 
 [node name="Fx_YardSparrows" type="Node2D" parent="Layers/Props" index="10" unique_id=502019614]
 script = ExtResource("164_birds")
-area = Rect2(4420, 0, 240, 0)
+area = Rect2(5690, 0, 230, 0)
 count = 3
 seed = 31
 
 [node name="Fx_YardKick" type="Node2D" parent="Layers/Props" index="11" unique_id=2137943643]
 script = ExtResource("164_kick")
-x_range = Vector2(4300, 5300)
+x_range = Vector2(4750, 6320)
 seed = 33
+
+[node name="Fx_GardenButterflies" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(5620, 420, 780, 180)
+count = 4
+color = Color(0.98, 0.94, 0.86, 1)
+size = 8.0
+speed = 34.0
+seed = 52
+
+[node name="Fx_Bees" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_flitters")
+area = Rect2(6600, 440, 170, 100)
+count = 6
+kind = "moth"
+color = Color(0.9, 0.7, 0.26, 1)
+size = 2.6
+speed = 46.0
+seed = 53
+
+[node name="Fx_GateLamp" type="Node2D" parent="Layers/Props"]
+script = ExtResource("fx_twinkles")
+area = Rect2(6298, 282, 0, 0)
+count = 1
+color = Color(1, 0.78, 0.45, 0.35)
+mode = "glow"
+size = Vector2(34, 34)
+duty = 1.0
+flicker = 0.4
+seed = 54
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=1803970321]
 
@@ -256,7 +291,7 @@ position = Vector2(3320, 810)
 position = Vector2(3500, 810)
 
 [node name="1-6" type="Marker2D" parent="Markers" index="5" unique_id=1839811503]
-position = Vector2(5190, 810)
+position = Vector2(6190, 589.2)
 
 [node name="Look_1-3_Album" type="Area2D" parent="." index="5" unique_id=821322420]
 position = Vector2(2220, 810)
@@ -301,7 +336,7 @@ autoplay = true
 max_distance = 1400.0
 
 [node name="Gate_1-6" type="StaticBody2D" parent="." index="9" unique_id=1382589836]
-position = Vector2(5300, 810)
+position = Vector2(6330, 585)
 script = ExtResource("11_bdaxg")
 opens_on_flag = &"has_map"
 
