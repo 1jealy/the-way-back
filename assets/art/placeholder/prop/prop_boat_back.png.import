@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rnbbx16msl08"
-path="res://.godot/imported/bg_crossing_props.png-e84d59d0c6640548a1e03c346b9c95ae.ctex"
+uid="uid://bu5i8pec7n7bw"
+path="res://.godot/imported/prop_boat_back.png-61e25d39f8bc84836a9cbc993420740d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/placeholder/crossing/bg_crossing_props.png"
-dest_files=["res://.godot/imported/bg_crossing_props.png-e84d59d0c6640548a1e03c346b9c95ae.ctex"]
+source_file="res://assets/art/placeholder/prop/prop_boat_back.png"
+dest_files=["res://.godot/imported/prop_boat_back.png-61e25d39f8bc84836a9cbc993420740d.ctex"]
 
 [params]
 

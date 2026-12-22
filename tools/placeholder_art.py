@@ -1669,53 +1669,8 @@ def cut_bracelet() -> Image.Image:
     return L.render()[0].convert("RGB")
 
 
-def cut_boat() -> Image.Image:
-    """7-7 나룻배가 빛 속으로: 하얀 빛, 물 위 작은 배와 셋의 실루엣."""
-    bg = vertical_gradient(SCREEN_W, [(0.0, (252, 250, 244)), (0.55, (250, 244, 226)), (0.62, (236, 230, 214)), (1.0, (222, 220, 214))])
-    add_glow(bg, 1500, 560, 1400, (255, 252, 240), 0.9)
-    L = Layer(SCREEN_W, bg)
-    rng = random.Random("cut_boat")
-    water_streaks(L, rng, 0, SCREEN_W, 680, 1080, 160, rgba(255, 246, 220, 160))
-    bx, by = 900, 700
-    L.poly([(bx - 220, by), (bx + 240, by - 6), (bx + 180, by + 44), (bx - 170, by + 46)], rgba(120, 100, 86, 230))
-    for dx, h, w in ((-110, 150, 46), (-20, 110, 38), (140, 60, 56)):  # 할아버지, 하윤, 하늘이(뱃머리)
-        L.poly([(bx + dx - w / 2, by), (bx + dx + w / 2, by), (bx + dx + w / 2 - 6, by - h), (bx + dx - w / 2 + 6, by - h)], rgba(110, 96, 86, 220))
-        L.ellipse((bx + dx - w * 0.35, by - h - w * 0.7, bx + dx + w * 0.35, by - h), rgba(110, 96, 86, 220))
-    L.haze(mist(rng, 0, SCREEN_W, 660, 140, rgba(255, 255, 250, 150), 10), 30)
-    return L.render()[0].convert("RGB")
-
-
-def cut_accident() -> Image.Image:
-    """0-1 오프닝, 사고 뒤 비 오는 밤 길가. 깨진 헤드라이트 빛 속에 둥근 모자와 필름 카메라가 젖은 길에 떨어져 있다.
-    사람은 그리지 않는다. 하윤의 물건도 없다(반전을 지킨다)."""
-    bg = vertical_gradient(SCREEN_W, [(0.0, (14, 16, 22)), (0.55, (22, 26, 34)), (0.62, (30, 32, 38)), (1.0, (18, 20, 24))])
-    add_glow(bg, 1450, 640, 700, (210, 200, 170), 0.35)  # 헤드라이트 빛
-    add_glow(bg, 1450, 640, 160, (240, 232, 205), 0.5)
-    L = Layer(SCREEN_W, bg)
-    rng = random.Random("cut_accident")
-    for _ in range(60):  # 젖은 길의 빛 반사
-        x, y = rng.uniform(600, 1900), rng.uniform(700, 1060)
-        L.line([(x, y), (x + rng.uniform(40, 160), y)], rgba(200, 190, 160, rng.randint(30, 90)), rng.uniform(2, 4))
-    L.line([(0, 690), (1920, 640)], rgba(220, 220, 200, 60), 6)  # 길 가장자리 선
-    for _ in range(14):  # 깨진 유리 조각
-        x, y = rng.uniform(1100, 1600), rng.uniform(760, 900)
-        L.poly([(x, y), (x + rng.uniform(6, 16), y - rng.uniform(2, 8)), (x + rng.uniform(4, 12), y + rng.uniform(4, 10))], rgba(220, 225, 230, 160))
-    # 둥근 모자(뒤집혀 젖은 길에)
-    L.ellipse((640, 860, 860, 910), rgba(48, 44, 42))
-    L.ellipse((690, 820, 810, 880), rgba(58, 52, 48))
-    # 필름 카메라(조금 떨어져서, 렌즈가 빛을 받는다)
-    L.rect(980, 900, 1130, 980, rgba(34, 34, 36))
-    L.rect(1000, 885, 1050, 902, rgba(34, 34, 36))
-    L.ellipse((1030, 912, 1090, 972), rgba(60, 62, 66))
-    L.ellipse((1044, 926, 1076, 958), rgba(150, 150, 140))
-    L.line([(1130, 930), (1300, 990), (1420, 970)], rgba(40, 38, 36), 4)  # 끈
-    for _ in range(420):  # 빗줄기
-        x, y = rng.uniform(0, SCREEN_W), rng.uniform(0, 1080)
-        L.line([(x, y), (x - 10, y + rng.uniform(30, 60))], rgba(180, 190, 210, rng.randint(25, 70)), 1.5)
-    return L.render()[0].convert("RGB")
-
-
-CUTS = {"cut_bracelet": cut_bracelet, "cut_boat": cut_boat, "cut_accident": cut_accident}
+# 0-1 사고 뒤 길가(cut_accident)와 7-7 나룻배(cut_boat)는 블렌더가 만든다: tools/blender/render.py cut
+CUTS = {"cut_bracelet": cut_bracelet}
 
 
 def build_cuts() -> None:
@@ -2153,6 +2108,8 @@ PAINTERS = {
 
 # 블렌더로 만든 층(tools/blender/render.py). 이 도구는 이 층의 그림을 지우지도 덮어쓰지도 않는다.
 BLENDER = {
+    "crossing": ("far", "mid", "near", "ground", "props"),
+    "field": ("far", "hills", "mid", "near", "ground", "props"),
     "forest": ("far", "hills", "mid", "near", "ground", "props"),
     "riverside": ("far", "hills", "mid", "near", "ground", "props"),
     "house": ("far", "hills", "mid", "near", "ground", "props"),

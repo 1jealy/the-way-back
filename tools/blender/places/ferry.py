@@ -295,19 +295,27 @@ def hull_at(t, u):
     return 14.8 + e * 2.9 + rake, beamw * (u ** .55), keel + (sheer - keel) * u
 
 
-def boat():
+def boat(part=None):
+    """나룻배. part = 'front'(앞 뱃전만)·'back'(그 나머지) — 강 위(7-6)에서 셋이 배 안에 앉게 두 장으로 나눈다."""
     cy = 2.35
     n, rows = 40, 7
     for side in (-1, 1):
+        if part == 'front' and side > 0:
+            continue
+        shade = part == 'back' and side < 0                 # 앞 뱃전은 그림자만
         for j in range(rows):                               # 겹판: 줄마다 아랫단이 살짝 나온다
             vs = []
             for i in range(n + 1):
                 for u, out in ((j / rows, .045), ((j + 1.08) / rows, 0)):
                     x, b, z = hull_at(i / n, min(u, 1))
                     vs.append((x, cy + side * (b + out), z))
-            k.buf('hull' if side < 0 else 'hulld').add(vs, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)])
+            k.buf('hull' if side < 0 else 'hulld', 0.0, shade).add(vs, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)])
             inn = [(x, cy + (y - cy) * .94, z) for x, y, z in vs]
-            k.buf('hulld').add(inn, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)])
+            k.buf('hulld', 0.0, shade).add(inn, [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n)])
+        liner = [(q[0], cy + side * q[1] * .9, q[2]) for i in range(n + 1) for q in (hull_at(i / n, u) for u in (.04, .25, .5, .75, .98))]
+        k.buf('hulld', 0.0, shade).add(liner, [(5 * i + r, 5 * i + r + 5, 5 * i + r + 6, 5 * i + r + 1) for i in range(n) for r in range(4)])   # 안쪽 널: 겹판 틈으로 빛이 새지 않게
+        if shade:
+            continue
         rail = []
         for i in range(n + 1):
             x, b, z = hull_at(i / n, 1)
@@ -315,10 +323,12 @@ def boat():
         tube('rim', rail, .055, 8)
         for i in range(3, n - 1, 4):                        # 늑골
             tube('rim', [(lambda q: (q[0], cy + side * q[1] * .9, q[2]))(hull_at(i / n, u)) for u in (.15, .4, .7, 1)], .03, 5)
+    if part == 'front':
+        return
     x, b, z = hull_at(1, 1)
-    tube('rim', [(x - .32, cy, -.5), (x - .06, cy, -.1), (x + .04, cy, z + .2), (x + .02, cy, z + .3)], [.06, .07, .06, .05], 8)   # 이물 기둥
+    tube('rim', [(x - .4, cy, -.55), (x - .17, cy, -.1), (x - .06, cy, .42), (x + .03, cy, z + .2), (x + .02, cy, z + .3)], [.06, .07, .068, .06, .05], 8)   # 이물 기둥
     x, b, z = hull_at(0, 1)
-    tube('rim', [(x + .2, cy, -.6), (x, cy, -.1), (x - .02, cy, z + .12)], .055, 8)
+    tube('rim', [(x + .26, cy, -1.1), (x + .1, cy, -.6), (x, cy, -.1), (x - .02, cy, z + .12)], [.085, .075, .06, .055], 8)
     for t in (.24, .48, .72):                               # 앉는 자리
         x, b, z = hull_at(t, .84)
         box('rim', x - .2, x + .2, cy - b, cy + b, z - .04, z + .01, .012)

@@ -29,3 +29,6 @@ godot --headless --path . --import && godot --headless --path . --script res://t
 - `mask`에 재질 이름을 적으면 `finish(layer, img, P, s, mask)`에 그 재질이 보이는 곳(물 등)이 0~1로 온다. 물 위에만 빛길(`P.streaks`)을 놓을 때 쓴다.
 - `sprite=(이름, y0, y1)`이 있는 작업은 장소 층이 아니라 물건 그림 하나로 `prop/`에 저장한다.
 - 같은 풀·나무를 많이 놓을 때는 `kit.mesh()`·`tree_mesh()`로 한 번 만들고 `place_tree()`로 놓는다(메모리).
+- 손그림 컷신 자리(`cut_accident` 0-1, `cut_boat` 7-7)는 `places/cut.py`가 원근 카메라(`kit.look`)로 만든다: `render.py cut` → `assets/art/placeholder/cut/`. 담당의 손그림이 `assets/art/cut/`에 들어오면 게임은 그쪽을 쓴다.
+- 끝이 보이면 안 되는 물은 뒤 끝을 화면 밖까지 멀리 두고(`crossing.py`의 `BACK`) `finish()`에서 위쪽을 지운다. 물 끝에서 자르면 점선이 남는다.
+- 들판의 키 큰 들풀은 게임(`GrassField`)이 그린다. 땅 색을 바꾸면 `colors`·`cover_color`도 같이 맞춘다.

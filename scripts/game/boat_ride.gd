@@ -13,8 +13,9 @@ const LOCK := &"ending"
 const TITLE_SCENE := "res://scenes/ui/title_screen.tscn"
 const GHOST_PLACES := ["house", "field", "station", "forest", "riverside"]
 const GHOST_SHADER := preload("res://shaders/ghost.gdshader")
+const REFLECT_SHADER := preload("res://shaders/boat_reflection.gdshader")
 ## 비칠 부분(그 장소 mid 그림 안 x): 그림이 가장 많이 찬 1920px(#163 — 처음 1920px은 거의 비어 띠가 빈 듯 보였다).
-const GHOST_REGION_X := {"house": 2320.0, "field": 1240.0, "station": 3160.0, "forest": 2080.0, "riverside": 2560.0}
+const GHOST_REGION_X := {"house": 2320.0, "field": 1300.0, "station": 3160.0, "forest": 2080.0, "riverside": 2560.0}
 
 ## 배가 흘러가는 거리(px)와 시간(초). 장면표 7-6: 1:10.
 @export var distance: float = 5400.0
@@ -45,6 +46,7 @@ var _player: Player
 var _dog: Dog
 var _grandpa: Node2D
 var _started: bool = false
+var _mirrors: Array = []  # [진짜 모습, 비친 모습]
 
 
 func _ready() -> void:
@@ -77,6 +79,10 @@ func _start() -> void:
 const SEAT_PLAYER := -20.0
 const SEAT_GRANDPA := -190.0
 const SEAT_DOG := 200.0
+## 배가 물에 닿는 선(원점 기준 y).
+const WATER_Y := 82.0
+## 비친 모습을 위아래로 누르는 정도(물이 화면 아래 188px뿐이라 그대로 뒤집으면 얼굴이 잘린다).
+const REFLECT_SQUASH := 0.62
 
 
 func _process(_delta: float) -> void:
@@ -91,6 +97,9 @@ func _process(_delta: float) -> void:
 	if _dog and _dog.is_joined():
 		_dog.global_position = Vector2(bx + SEAT_DOG, 810.0)
 		_dog.velocity = Vector2.ZERO
+	for pair in _mirrors:
+		if is_instance_valid(pair[0]):
+			_sync_mirror(pair[0], pair[1])
 
 
 func _wait(seconds: float) -> void:
@@ -168,7 +177,8 @@ func _touch_water_later(at: float) -> void:
 		pts.append(Vector2(cos(a) * 30.0, sin(a) * 8.0))
 	ripple.points = pts
 	_boat.add_child(ripple)
-	ripple.position = Vector2(60.0, 40.0)
+	ripple.position = Vector2(60.0, WATER_Y + 18.0)
+	ripple.z_index = 3
 	var t := create_tween().set_parallel()
 	t.tween_property(ripple, "scale", Vector2(4.0, 4.0), 2.5)
 	t.tween_property(ripple, "modulate:a", 0.0, 2.5)
@@ -179,47 +189,65 @@ func _touch_water_later(at: float) -> void:
 
 
 
+## 배는 두 장: 뒤(안쪽·등불)는 셋 뒤에, 앞 뱃전은 셋 앞에 그려 셋이 배 안에 앉아 보인다(#166, tools/blender/places/crossing.py).
 func _make_boat() -> Node2D:
 	var boat := Node2D.new()
 	boat.name = "Boat"
-	var hull := Polygon2D.new()
-	hull.color = Color(0.58, 0.45, 0.32)
-	hull.polygon = PackedVector2Array([Vector2(-340, -6), Vector2(350, -12), Vector2(280, 46), Vector2(-270, 48)])
-	boat.add_child(hull)
-	var rim := Polygon2D.new()
-	rim.color = Color(0.78, 0.66, 0.5)
-	rim.polygon = PackedVector2Array([Vector2(-340, -10), Vector2(350, -16), Vector2(350, -6), Vector2(-340, 0)])
-	boat.add_child(rim)
+	for part in [["Back", "prop_boat_back", -2], ["Front", "prop_boat_front", 2]]:
+		var path := CutscenePlayer.find_art(part[1])
+		if path.is_empty():
+			continue
+		var s := Sprite2D.new()
+		s.name = part[0]
+		s.texture = load(path)
+		s.centered = false
+		s.position = Vector2(-450.0, -260.0)  # 그림 가운데 = 배 가운데, 앞 뱃전 윗단이 y 778
+		s.z_index = part[2]
+		boat.add_child(s)
 	return boat
 
 
-## 물에 비친 셋(과 배): 이번엔 또렷하게. 회색 네모 단계라 모습을 아래로 뒤집어 복사한다.
+## 물에 비친 배와 셋(이번엔 또렷하게, 5-2와 짝): 물 선에서 뒤집어 REFLECT_SQUASH만큼 눌러
+## 배 옆면 아래로 셋의 얼굴까지 비친다. 모습은 매 프레임 맞춘다(#166).
 func _make_reflections() -> void:
-	var water := Node2D.new()
+	var water := CanvasGroup.new()
 	water.name = "Reflections"
-	water.position = Vector2(0, 44)
-	water.scale = Vector2(1, -1)
-	water.modulate = Color(0.85, 0.9, 1.0, 0.55)
+	water.position = Vector2(0, WATER_Y)
+	water.scale = Vector2(1, -REFLECT_SQUASH)
+	water.z_index = -1
+	var mat := ShaderMaterial.new()
+	mat.shader = REFLECT_SHADER
+	water.material = mat
 	_boat.add_child(water)
-	for pair in [[_player, SEAT_PLAYER], [_grandpa, SEAT_GRANDPA], [_dog, SEAT_DOG]]:
+	for pair in [[_grandpa, SEAT_GRANDPA], [_player, SEAT_PLAYER], [_dog, SEAT_DOG]]:
 		var who: Node = pair[0]
 		if who == null or not (who as CanvasItem).visible:
 			continue
-		var vis := who.get_node_or_null("Visual")
+		var vis := who.get_node_or_null("Visual") as Node2D
 		if vis == null:
 			continue
-		var copy: Node2D = vis.duplicate(0)  # 모습만(스크립트까지 복사하면 하윤 컷아웃이 조각을 한 번 더 붙인다)
-		copy.position = Vector2(pair[1], 44)
-		water.add_child(copy)
-	# 배 그늘(#163): 배 모양을 그대로 뒤집으면 배가 두 척 겹쳐 보였다 → 위(물 맞닿은 쪽)만 짙고 아래로 옅어지는 띠
-	var hull_copy := _boat.get_child(0).duplicate() as Polygon2D
-	if hull_copy:
-		hull_copy.color = Color.WHITE
-		var c := Color(0.36, 0.3, 0.26)
-		hull_copy.vertex_colors = PackedColorArray([Color(c, 0.75), Color(c, 0.75), Color(c, 0.0), Color(c, 0.0)])
-		# 거울 노드는 y 44(물 선)에서 뒤집혀 있다: 이 안의 y 0 = 물 선, 음수 = 물 아래로 내려간다
-		hull_copy.polygon = PackedVector2Array([Vector2(-280, 2), Vector2(290, 2), Vector2(220, -64), Vector2(-210, -64)])
-		water.add_child(hull_copy)
+		var holder := Node2D.new()
+		holder.position = Vector2(pair[1], -WATER_Y)
+		water.add_child(holder)
+		var copy := vis.duplicate(0) as Node2D  # 모습만(스크립트까지 복사하면 하윤 컷아웃이 조각을 한 번 더 붙인다)
+		holder.add_child(copy)
+		_mirrors.append([vis, copy])
+	var front := _boat.get_node_or_null("Front") as Sprite2D
+	if front:
+		var hull := front.duplicate() as Sprite2D
+		hull.name = "Hull"
+		hull.z_index = 0
+		hull.position.y -= WATER_Y
+		water.add_child(hull)
+
+
+## 비친 모습을 진짜 모습에 맞춘다(숨쉬기, 물 만지기, 꼬리).
+func _sync_mirror(src: Node, dst: Node) -> void:
+	if src is Node2D and dst is Node2D:
+		(dst as Node2D).transform = (src as Node2D).transform
+		(dst as Node2D).visible = (src as Node2D).visible
+	for i in mini(src.get_child_count(), dst.get_child_count()):
+		_sync_mirror(src.get_child(i), dst.get_child(i))
 
 
 func _hide_hud() -> void:

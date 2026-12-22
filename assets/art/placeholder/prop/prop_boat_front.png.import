@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rxwlsm5jptwy"
-path="res://.godot/imported/bg_field_props_02.png-cc3b23cd904b2e671f58f3e4231d1317.ctex"
+uid="uid://c3j1cxpp7237f"
+path="res://.godot/imported/prop_boat_front.png-65ceef5fc5f42461bc800ab17837fad5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/placeholder/field/bg_field_props_02.png"
-dest_files=["res://.godot/imported/bg_field_props_02.png-cc3b23cd904b2e671f58f3e4231d1317.ctex"]
+source_file="res://assets/art/placeholder/prop/prop_boat_front.png"
+dest_files=["res://.godot/imported/prop_boat_front.png-65ceef5fc5f42461bc800ab17837fad5.ctex"]
 
 [params]
 

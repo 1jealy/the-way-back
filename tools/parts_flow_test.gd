@@ -466,6 +466,18 @@ func _flow_ferry() -> void:
 	_check(not _player.controls_enabled and _main.music_playing(), "강 위: 조작 없이 휘파람 선율이 흐른다")
 	_check(ride.get_node_or_null("Boat/Reflections") != null and ride.get_node("Boat/Reflections").get_child_count() >= 3,
 			"강 위: 물에 비친 셋(하윤·할아버지·하늘이)과 배")
+	var back := ride.get_node_or_null("Boat/Back") as Node2D
+	var front := ride.get_node_or_null("Boat/Front") as Node2D
+	_check(back != null and front != null and back.z_index < _player.z_index and front.z_index > _player.z_index,
+			"강 위: 셋이 배 뒤판과 앞 뱃전 사이(배 안)에 앉는다")
+	# 물에 비친 모습은 멈춘 그림이 아니라 진짜 모습을 따라간다
+	var rig := _player.get_node("Visual") as Node2D
+	var followed := false
+	for holder in ride.get_node("Boat/Reflections").get_children():
+		var copy := holder.get_node_or_null("Visual") as Node2D
+		if copy and is_equal_approx(holder.position.x, ride.SEAT_PLAYER):
+			followed = copy.transform.is_equal_approx(rig.transform) and copy.get_child_count() == rig.get_child_count()
+	_check(followed, "강 위: 물에 비친 하윤이 진짜 하윤을 따라 움직인다")
 	var x0 := _player.global_position.x
 	Engine.time_scale = 4.0
 	var done := await _wait_flag(&"ending_seen", 120.0)  # 게임 시간(배 70초 + 컷신 2 + 제목)

@@ -35,7 +35,7 @@ extends Node2D
 @export var taper: float = 300.0
 ## 풀잎 색(뿌리는 어둡고 끝은 밝게 칠한다). 하나씩 골라 조금씩 흔든다. 배경 가까운 밭(near)의 들풀 색과 같은 계열.
 @export var colors: PackedColorArray = PackedColorArray([
-	Color(0.73, 0.52, 0.21), Color(0.8, 0.58, 0.25), Color(0.68, 0.47, 0.2), Color(0.88, 0.68, 0.34)])
+	Color(0.85, 0.6, 0.27), Color(0.92, 0.68, 0.33), Color(0.7, 0.57, 0.26), Color(0.97, 0.78, 0.44)])
 ## 앞 겹 색에 곱한다(가까워서 어두운 실루엣. 배경의 흐린 앞 층 들풀과 같게).
 @export var front_tint: Color = Color(0.66, 0.52, 0.42)
 ## 앞 겹 밀도에 곱한다(성기게 — 사이로 하윤이 보이게).
@@ -52,7 +52,7 @@ extends Node2D
 ## 앞 겹 아래에 까는 풀빛 띠(원점 기준 y 위·아래, 위쪽은 흐리게). 풀잎 사이로 길이 비치지 않게(#142).
 ## (0, 0)이면 깔지 않는다.
 @export var cover_band: Vector2 = Vector2.ZERO
-@export var cover_color: Color = Color(0.6, 0.42, 0.18)
+@export var cover_color: Color = Color(0.71, 0.49, 0.22)
 
 var back: MultiMeshInstance2D
 var front: MultiMeshInstance2D
@@ -170,18 +170,18 @@ func _build_cover() -> void:
 	var soft := top + (cover_band.y - top) * 0.35
 	var fade := minf(taper, length * 0.5)
 	var xs := [0.0, fade, length - fade, length]
-	var ys := [top, soft, cover_band.y]
+	var ys := [top, soft, top + (cover_band.y - top) * 0.7, cover_band.y]
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
-	for r in 3:
+	for r in 4:  # 위아래 끝은 흐리게(아래 끝이 가로선으로 보였다, #166)
 		for c in 4:
 			pts.append(Vector2(xs[c], ys[r]))
-			var a := 0.0 if r == 0 or c == 0 or c == 3 else 1.0
+			var a := 0.0 if r == 0 or r == 3 or c == 0 or c == 3 else 0.85
 			cols.append(Color(cover_color, a))
 	poly.polygon = pts
 	poly.vertex_colors = cols
 	var polys := []
-	for r in 2:
+	for r in 3:
 		for c in 3:
 			var i := r * 4 + c
 			polys.append(PackedInt32Array([i, i + 1, i + 5, i + 4]))

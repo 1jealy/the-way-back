@@ -523,6 +523,38 @@ def camera(x0, x1):
     r.resolution_x, r.resolution_y = round(w * 100), 1080
 
 
+def look(pos, target, lens=35.0):
+    """원근 카메라(손그림 컷신용): pos에서 target을 1920x1080으로 본다."""
+    sc = bpy.context.scene
+    cam = bpy.data.cameras.new('p')
+    cam.lens, cam.clip_end = lens, 900
+    o = bpy.data.objects.new('p', cam)
+    sc.collection.objects.link(o)
+    o.location = pos
+    o.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat('-Z', 'Y').to_euler()
+    sc.camera = o
+    sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
+
+
+def project(p):
+    """원근 카메라에서 점 p가 보이는 화면 자리(1920x1080)."""
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene
+    bpy.context.view_layer.update()
+    q = world_to_camera_view(sc, sc.camera, Vector(p))
+    return q.x * 1920, (1 - q.y) * 1080
+
+
+def spot(p, to, energy, color, angle=50, size=.05, blend=.6):
+    d = bpy.data.lights.new('spot', 'SPOT')
+    d.energy, d.color, d.spot_size, d.spot_blend, d.shadow_soft_size = energy, color, math.radians(angle), blend, size
+    o = bpy.data.objects.new('spot', d)
+    o.location = p
+    o.rotation_euler = (Vector(to) - Vector(p)).to_track_quat('-Z', 'Y').to_euler()
+    o.visible_camera = False
+    bpy.context.scene.collection.objects.link(o)
+
+
 def render(path, samples=20, scale=1.0):
     sc = bpy.context.scene
     r = sc.render

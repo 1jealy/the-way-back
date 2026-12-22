@@ -49,7 +49,7 @@ def render_layer(place, layer, job, scale, samples, span):
                 for o in objs:
                     o.hide_render = key != light
         bpy.context.scene.world = made_lights[light, 'world']
-        kit.camera(rx0 / 100, rx1 / 100)
+        job.get('camera', kit.camera)(rx0 / 100, rx1 / 100)
         with tempfile.TemporaryDirectory() as t:
             p = f'{t}/r.exr'
             kit.render(p, samples, scale)
@@ -89,7 +89,7 @@ def main():
         img, n = render_layer(place, layer, job, a.scale, a.samples, a.span)
         if 'sprite' in job:                     # 장소 층이 아니라 물건 그림 하나(prop/)
             name, y0, y1 = job['sprite']
-            to = out if a.out else out.parent / 'prop'
+            to = out if a.out or a.place == 'cut' else out.parent / 'prop'
             paint.save(img[round(y0 * a.scale):round(y1 * a.scale)], str(to / f'{name}.png'))
             print(f'{name}: 꼭짓점 {n}, {time.time() - t:.0f}초', flush=True)
             continue
