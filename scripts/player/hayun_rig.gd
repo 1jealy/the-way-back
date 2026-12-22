@@ -4,7 +4,9 @@ extends Node2D
 ## - 조각은 Cutout 아래 한 층에 그대로 둔다(그림자·물그림자가 Visual을 복사해 자식 순서대로 맞추기 때문).
 ##   관절은 노드가 아니라 계산으로 잇는다: 관절 변환 = 부모 관절 변환 × (축을 중심으로 돌리기).
 ## - 먼 쪽 팔다리는 가까운 쪽 조각을 복사해 어둡게 해서 맨 뒤에 깐다(그림 담당과 정함: 한 세트만 그린다).
-## - 걷기는 시간이 아니라 걸은 거리로 굴린다(멈추면 발이 미끄러지지 않게 천천히 서는 자세로).
+## - 다리는 각도를 정하지 않고 **발 자리를 먼저 정한 뒤 거기에 맞춘다**(#170, Limb.solve). 디딘 발은 땅에 붙어 있고,
+##   자세가 바뀌어도(쪼그리기·줍기·던지기) 발이 미끄러지지 않는다. 앉는 자세(fk 1)만 각도로 정한다.
+## - 걷기는 시간이 아니라 걸은 거리로 굴린다.
 ## - 꽁지머리는 걸을 때 뒤로 날리고 가만히 있어도 살랑인다. 눈은 가끔 깜빡인다.
 ## 관절 자리(PIVOTS)는 char_hayun.json 캔버스 px(그림 2배 크기, 원점 왼쪽 위)다. 그림이 바뀌면 다시 잡는다.
 ## 담당: A(하윤).
@@ -49,18 +51,32 @@ const FAR_SHIFT := Vector2(-7, -2)
 
 ## 걸음 한 바퀴(두 걸음)의 거리(게임 px). 발소리 간격(110px)의 두 배.
 const CYCLE := 220.0
-const THIGH_SWING := 24.0
-const KNEE_BEND := 22.0
+## 한 발이 땅에 붙어 있는 몫(나머지는 앞으로 넘어온다). 붙어 있는 동안 발은 땅과 같은 빠르기로 뒤로 간다.
+const STANCE := 0.56
+## 넘어오는 발을 드는 높이(캔버스 px).
+const FOOT_LIFT := 26.0
+## 디딜 때 발끝을 드는 각도, 차고 나갈 때 뒤꿈치를 드는 각도(도).
+const STRIKE_PITCH := -14.0
+const PUSH_PITCH := 28.0
+## 발목에서 본 뒤꿈치·발끝 자리(캔버스 px, char_hayun_foot 그림).
+const HEEL := Vector2(-42, 97)
+const TOE := Vector2(62, 97)
+## 서 있을 때 두 발을 앞뒤로 조금 벌린다(겹치면 외다리로 서 있는 것 같았다).
+const STAND_FOOT := -7.0
+const STAND_FAR_FOOT := 21.0
+## 걷기를 멈추면 앞서 있던 발·뒤처진 발이 이만큼 들려서 제자리로 온다(땅에 끌리지 않게).
+const SETTLE_LIFT := 0.22
 ## 팔은 뒤보다 앞으로 더 흔든다(도).
 const ARM_SWING_FRONT := 34.0
 const ARM_SWING_BACK := 18.0
 ## 아래팔이 위팔보다 반 박자 늦게 따라온다(#161: 팔이 막대처럼 한 덩어리로 흔들렸다). 늦는 위상(라디안)과 몫.
 const ARM_LAG_PHASE := 0.7
 const ARM_LAG := 0.45
-## 바지가 허벅지를 따라 도는 몫.
+## 바지가 허벅지를 따라 도는 몫. 많이 굽히면 거의 다 따라간다(SKIRT_DEEP, _skirt).
 ## 바지는 모양 그대로 돌린다(기울이기로 밀면 늘어나 보인다). 축은 윗옷 밑단에 가려지는 높이라 허리선은 안 보인다.
 const SKIRT_FOLLOW := 0.5
 const FAR_SKIRT_FOLLOW := 0.6
+const SKIRT_DEEP := 0.94
 ## 팔꿈치는 거의 굽히지 않는다: 소매가 통으로 그려져 있어 많이 굽히면 아래팔 소매 윗단이 꺾여 드러난다.
 const ELBOW_BEND := 18.0
 ## 몸통 그림의 겨드랑이 그늘 색과, 그것을 바꿀 몸통 옆면 색. 그림 위쪽 이만큼 줄 안에서만 바꾼다.
@@ -72,24 +88,26 @@ const ARMPIT_ROWS := 120
 const FOREARM_CROP := 14
 ## 그 아래로 이만큼(그림 px)에 걸쳐 서서히 나타난다.
 const FOREARM_FADE := 22
-## 뒤로 간 발은 뒤꿈치를 든다(발끝으로 차고 나간다).
-const HEEL_LIFT := 6.0
-## 발목이 다리 기울기를 되돌리는 몫(1 = 늘 땅과 나란히).
-const ANKLE_FLATTEN := 0.5
 const HAIR_TRAIL := 7.0
 const HAIR_SWAY := 3.0
+## 꽁지머리는 이만큼의 마디로 나눈 띠(메시)로 그려 부드럽게 휜다(#170: 한 장이 통째로 돌아 판자 같았고, 앉으면 끝이 땅에 박혔다).
+const HAIR_LINKS := 20
+## 땅에 닿으면 이 반지름(캔버스 px)으로 휘어 땅 위에 눕는다.
+const HAIR_CURL := 130.0
 
-## 자세(#98): 관절 → 각도(도). 걷기 각도에 더해진다. 땅에 닿는 높이는 발로 맞춘다(_ground_bob).
-## 앞(오른쪽)으로 드는 쪽이 음수. 발목은 다리를 다 되돌리면 발바닥이 땅과 나란하다.
+## 자세(#98): 관절 → 각도(도). 걷기 각도에 더해진다. 앞(오른쪽)으로 드는 쪽이 음수.
+## 다리는 발을 땅에 둔 채 몸을 옮겨서 굽힌다(#170, 캔버스 px): drop 엉덩이를 낮춤 / shift 몸을 앞(+)뒤(-)로 /
+## foot·far_foot 그 발을 앞뒤로 옮김 / lift·far_lift 발을 듦 / pitch·far_pitch 뒤꿈치를 듦(도).
+## fk 1인 자세(앉기)만 hip·knee·ankle 각도를 쓰고, 땅에 닿는 높이는 발·바지로 맞춘다(_seat_height).
 const POSES := {
 	&"stand": {},
-	# 쪼그려 앉기(하늘이 만남 3-4, 돌 줍기 5-4): 무릎을 가슴 쪽으로, 팔은 앞으로 내린다.
-	&"crouch": {"hip": -100.0, "knee": 120.0, "ankle": -20.0, "far_hip": -95.0, "far_knee": 118.0, "far_ankle": -23.0,
-			"skirt": -118.0, "far_skirt": -112.0, "shoulder": -38.0, "elbow": -25.0, "far_shoulder": -30.0, "far_elbow": -25.0,
-			"torso": 22.0, "head": -8.0, "ponytail": 6.0},
+	# 쪼그려 앉기(하늘이 만남 3-4, 돌 줍기 5-4): 발은 그대로 두고 엉덩이를 뒤로 빼며 내려앉는다.
+	&"crouch": {"drop": 136.0, "shift": -74.0, "pitch": 6.0, "far_pitch": 4.0, "far_foot": 14.0,
+			"shoulder": -46.0, "elbow": -22.0, "far_shoulder": -40.0, "far_elbow": -26.0,
+			"torso": 27.0, "head": -13.0, "ponytail": 6.0},
 	# 벤치에 앉기(2-5, 3-3): 허벅지는 앞으로 눕고 종아리는 내린다. 손은 무릎 위에.
-	&"sit": {"torso": 4.0, "hip": -85.0, "knee": 85.0, "ankle": 0.0, "far_hip": -82.0, "far_knee": 80.0, "far_ankle": 2.0,
-			"skirt": -86.0, "far_skirt": -82.0, "shoulder": -22.0, "elbow": -45.0, "far_shoulder": -18.0, "far_elbow": -45.0,
+	&"sit": {"fk": 1.0, "torso": 4.0, "hip": -85.0, "knee": 85.0, "ankle": 0.0, "far_hip": -82.0, "far_knee": 80.0, "far_ankle": 2.0,
+			"shoulder": -22.0, "elbow": -45.0, "far_shoulder": -18.0, "far_elbow": -45.0,
 			"head": 3.0},
 	# 연줄 잡기(들판 연 날리기 2-3, #111): 두 손을 앞으로 들어 줄을 잡고 연을 올려다본다.
 	&"kite": {"shoulder": -62.0, "elbow": -28.0, "far_shoulder": -50.0, "far_elbow": -40.0, "head": -12.0,
@@ -101,22 +119,20 @@ const POSES := {
 	&"flashlight": {"shoulder": -48.0, "elbow": -14.0, "far_shoulder": -14.0, "far_elbow": -24.0, "head": 9.0,
 			"torso": 5.0, "ponytail": 3.0},
 	# 비탈 미끄러지기(#167): 엉덩이로 타고 다리를 앞으로 뻗는다. 뒷손은 땅을 짚고 먼 팔은 번쩍 든다.
-	&"slide": {"hip": -78.0, "knee": 18.0, "ankle": -10.0, "far_hip": -88.0, "far_knee": 34.0, "far_ankle": -14.0,
-			"skirt": -82.0, "far_skirt": -80.0, "shoulder": 34.0, "elbow": -22.0, "far_shoulder": -128.0, "far_elbow": -18.0,
+	&"slide": {"fk": 1.0, "hip": -78.0, "knee": 18.0, "ankle": -10.0, "far_hip": -88.0, "far_knee": 34.0, "far_ankle": -14.0,
+			"shoulder": 34.0, "elbow": -22.0, "far_shoulder": -128.0, "far_elbow": -18.0,
 			"torso": -20.0, "head": 12.0, "ponytail": 30.0},
 	# 바닥에 앉기(오프닝 0-1 마루, 배 위 7-6): 다리를 앞으로 뻗는다.
-	&"sit_floor": {"hip": -92.0, "knee": 10.0, "ankle": -6.0, "far_hip": -90.0, "far_knee": 14.0, "far_ankle": -6.0,
-			"skirt": -90.0, "far_skirt": -86.0, "shoulder": -30.0, "elbow": -30.0, "far_shoulder": -26.0, "far_elbow": -30.0,
+	&"sit_floor": {"fk": 1.0, "hip": -108.0, "knee": 22.0, "ankle": 2.0, "far_hip": -114.0, "far_knee": 36.0, "far_ankle": 0.0,
+			"shoulder": -30.0, "elbow": -30.0, "far_shoulder": -26.0, "far_elbow": -30.0,
 			"head": 4.0},
 }
-## 자세가 바뀌는 빠르기(클수록 빠르다, 약 0.3초). 지금은 아래 용수철(POSE_OMEGA)이 쓴다. 남겨 둔 값.
-const POSE_RATE := 9.0
 ## 자세 옮기기는 관절마다 용수철로 한다(#114). 모든 관절이 같은 빠르기로 같이 도착하면 꼭두각시처럼 보여서,
 ## 몸통·다리가 먼저 가고 팔·머리·꽁지머리가 조금씩 늦게 따라오며 살짝 넘쳤다 돌아온다(끌려오는 느낌).
 ## 값 = 고유 진동수(rad/s). 클수록 빨리 따라간다.
 const POSE_OMEGA := {
 	"torso": 13.0, "hip": 13.0, "knee": 13.0, "ankle": 13.0, "far_hip": 12.0, "far_knee": 12.0, "far_ankle": 12.0,
-	"skirt": 11.0, "far_skirt": 11.0, "head": 9.5, "shoulder": 9.0, "elbow": 8.0, "far_shoulder": 8.5,
+	"drop": 12.0, "shift": 12.0, "fk": 12.0, "head": 9.5, "shoulder": 9.0, "elbow": 8.0, "far_shoulder": 8.5,
 	"far_elbow": 7.5, "ponytail": 6.0,
 }
 const POSE_DAMPING := 0.72  # 1보다 작으면 살짝 넘쳤다 돌아온다
@@ -132,19 +148,24 @@ const WALK_LEAN := 3.5
 ## 키: [초, {관절: 도}]. 사이는 부드럽게 잇는다. 걷기·자세 각도에 더해진다.
 const THROW_KEYS := [
 	[0.0, {}],
-	# 준비: 무릎을 굽혀 몸을 낮추고, 팔을 허리 뒤로 낮게 당긴다
-	[0.35, {"hip": -18.0, "knee": 36.0, "ankle": -18.0, "far_hip": -16.0, "far_knee": 34.0, "far_ankle": -18.0,
-			"shoulder": 44.0, "elbow": -18.0, "torso": 14.0, "head": -4.0, "ponytail": -3.0}],
-	# 내딛기: 먼 발을 앞으로, 가까운 다리는 뒤에 버틴다. 팔은 가장 뒤(허리 높이).
-	[0.6, {"hip": 12.0, "knee": 30.0, "ankle": -30.0, "far_hip": -42.0, "far_knee": 44.0, "far_ankle": 2.0,
-			"skirt": 4.0, "far_skirt": -16.0, "shoulder": 52.0, "elbow": -20.0, "torso": 8.0, "head": -2.0, "ponytail": -5.0}],
-	# 휘두르기 → 놓기: 손이 몸 앞 허리 높이(어깨 약 -30도)
-	[0.74, {"hip": 14.0, "knee": 28.0, "ankle": -32.0, "far_hip": -44.0, "far_knee": 42.0, "far_ankle": 4.0,
-			"skirt": 4.0, "far_skirt": -16.0, "shoulder": -30.0, "elbow": -6.0, "torso": 22.0, "head": -8.0, "ponytail": 8.0}],
+	# 준비: 무릎을 굽혀 몸을 낮추고, 무게를 뒤로 싣고, 팔을 허리 뒤로 낮게 당긴다
+	[0.35, {"drop": 22.0, "shift": -16.0, "shoulder": 44.0, "elbow": -18.0, "far_shoulder": -22.0, "far_elbow": -20.0,
+			"torso": 12.0, "head": -5.0, "ponytail": -3.0}],
+	# 내딛기: 먼 발을 들어 앞으로 옮기는 중. 팔은 가장 뒤(허리 높이).
+	[0.5, {"drop": 26.0, "shift": -4.0, "far_foot": 48.0, "far_lift": 22.0, "far_pitch": -8.0, "pitch": 6.0,
+			"shoulder": 52.0, "elbow": -20.0, "far_shoulder": -34.0, "far_elbow": -24.0, "torso": 8.0, "head": -4.0, "ponytail": -5.0}],
+	[0.62, {"drop": 34.0, "shift": 24.0, "far_foot": 84.0, "pitch": 16.0,
+			"shoulder": 44.0, "elbow": -18.0, "far_shoulder": -24.0, "far_elbow": -24.0, "torso": 12.0, "head": -4.0, "ponytail": -5.0}],
+	# 휘두르기 → 놓기: 손이 몸 앞 허리 높이(어깨 약 -30도), 무게는 앞발로
+	[0.74, {"drop": 38.0, "shift": 40.0, "far_foot": 84.0, "pitch": 26.0,
+			"shoulder": -30.0, "elbow": -6.0, "far_shoulder": 16.0, "far_elbow": -14.0, "torso": 20.0, "head": -9.0, "ponytail": 8.0}],
 	# 따라가기: 팔이 앞으로 마저 나가고 몸은 낮게 남는다
-	[0.92, {"hip": 12.0, "knee": 26.0, "ankle": -30.0, "far_hip": -42.0, "far_knee": 40.0, "far_ankle": 4.0,
-			"skirt": 4.0, "far_skirt": -16.0, "shoulder": -60.0, "elbow": -12.0, "torso": 26.0, "head": -10.0, "ponytail": 10.0}],
-	[1.45, {}],
+	[0.95, {"drop": 36.0, "shift": 46.0, "far_foot": 84.0, "pitch": 30.0,
+			"shoulder": -62.0, "elbow": -14.0, "far_shoulder": 20.0, "far_elbow": -14.0, "torso": 23.0, "head": -12.0, "ponytail": 10.0}],
+	# 앞발을 들어 제자리로
+	[1.25, {"drop": 16.0, "shift": 4.0, "far_foot": 34.0, "far_lift": 16.0, "shoulder": -20.0, "elbow": -10.0,
+			"torso": 8.0, "head": -4.0}],
+	[1.5, {}],
 ]
 ## 손을 놓는 때(초) = 휘두르기 키.
 const THROW_RELEASE_AT := 0.74
@@ -152,8 +173,8 @@ const THROW_RELEASE_AT := 0.74
 ## 먼 손이 와서 문지른다. 고개를 숙여 내려다본다. 서 있을 때 / 앉아 있을 때 키가 다르다(앉으면 손이 이미 무릎 위).
 const WRIST_KEYS := [
 	[0.0, {}],
-	[0.55, {"shoulder": -22.0, "elbow": -62.0, "far_shoulder": -40.0, "far_elbow": -48.0, "head": 12.0, "torso": 3.0}],
-	[2.15, {"shoulder": -22.0, "elbow": -62.0, "far_shoulder": -40.0, "far_elbow": -48.0, "head": 13.0, "torso": 3.0}],
+	[0.55, {"shoulder": 6.0, "elbow": -86.0, "far_shoulder": -13.0, "far_elbow": -84.0, "head": 14.0, "torso": 4.0, "drop": 1.5}],
+	[2.15, {"shoulder": 6.0, "elbow": -86.0, "far_shoulder": -13.0, "far_elbow": -84.0, "head": 15.0, "torso": 5.0, "drop": 1.5}],
 	[2.8, {}],
 ]
 const WRIST_SIT_KEYS := [
@@ -165,15 +186,14 @@ const WRIST_SIT_KEYS := [
 ## 줍기(#114): 무릎을 굽히며 허리를 숙여 손을 땅 가까이 → 집고 → 일어난다. 집는 때 = PICKUP_GRAB_AT.
 const PICKUP_KEYS := [
 	[0.0, {}],
-	[0.4, {"torso": 50.0, "hip": -40.0, "knee": 66.0, "ankle": -26.0, "far_hip": -34.0, "far_knee": 62.0,
-			"far_ankle": -26.0, "skirt": -16.0, "far_skirt": -14.0, "shoulder": -50.0, "elbow": -4.0,
-			"far_shoulder": -38.0, "far_elbow": -10.0, "head": 2.0, "ponytail": -34.0}],
-	# 손이 땅의 물건까지 닿는다(#120 모션 손질: 손이 무릎께에서 멈춰 집는 것 같지 않았다)
-	[0.58, {"torso": 52.0, "hip": -42.0, "knee": 68.0, "ankle": -26.0, "far_hip": -36.0, "far_knee": 64.0,
-			"far_ankle": -26.0, "skirt": -16.0, "far_skirt": -14.0, "shoulder": -62.0, "elbow": -6.0,
-			"far_shoulder": -48.0, "far_elbow": -10.0, "head": 4.0, "ponytail": -36.0}],
-	[1.05, {"shoulder": -24.0, "elbow": -40.0, "head": -4.0, "ponytail": -6.0}],
-	[1.35, {}],
+	# 쪼그리며 숙인다: 발은 그대로, 엉덩이를 뒤로 빼며 내려간다. 고개는 물건을 본다.
+	[0.42, {"drop": 128.0, "shift": -66.0, "pitch": 8.0, "far_pitch": 5.0, "torso": 52.0, "shoulder": -58.0, "elbow": -10.0,
+			"far_shoulder": -30.0, "far_elbow": -34.0, "head": -14.0, "ponytail": -12.0}],
+	# 손이 땅의 물건까지 닿는다(#120 모션 손질: 손이 무릎께에서 멈춰 집는 것 같지 않았다. #170에서 발 붙이고 다시 맞춤)
+	[0.62, {"drop": 134.0, "shift": -66.0, "pitch": 8.0, "far_pitch": 5.0, "torso": 60.0, "shoulder": -70.0, "elbow": -6.0,
+			"far_shoulder": -36.0, "far_elbow": -40.0, "head": -16.0, "ponytail": -14.0}],
+	[1.05, {"drop": 10.0, "shift": -4.0, "shoulder": -26.0, "elbow": -58.0, "head": 4.0, "torso": 6.0, "ponytail": -4.0}],
+	[1.45, {}],
 ]
 const PICKUP_GRAB_AT := 0.5
 ## 문지르기: 손목을 잡은 동안 먼 팔꿈치를 잘게 오간다(도, 초당 번).
@@ -184,14 +204,15 @@ const WRIST_RUB_HZ := 2.2
 ## 관절 → [고유 진동수(rad/s), 감쇠]. 자세·걷기 각도 위에 더해지는 덧각(0으로 돌아간다).
 const SECONDARY := {
 	"ponytail": [7.5, 0.32], "torso": [8.0, 0.42], "head": [9.0, 0.45],
-	"knee": [12.0, 0.5], "far_knee": [12.0, 0.5], "ankle": [12.0, 0.5], "far_ankle": [12.0, 0.5],
+	"drop": [11.0, 0.5],
 }
 ## 속도가 1px/초 바뀔 때 관절에 주는 각속도(도/초). 부호: 몸통 +는 앞으로 숙임, 머리 +는 고개 숙임, 꽁지머리 +는 뒤로.
 const KICK_PONYTAIL := 0.22
 const KICK_TORSO_START := 0.12
 const KICK_TORSO_STOP := 0.3
 const KICK_HEAD := 0.12
-const KICK_KNEE_STOP := 0.45
+## 멈출 때 무릎이 눌렸다 펴진다(엉덩이가 내려가는 px/초).
+const KICK_DROP_STOP := 0.6
 ## 돌아설 때 꽁지머리가 휙 넘어가는 세기(도/초)
 const KICK_TURN_PONYTAIL := 110.0
 const KICK_TURN_TORSO := -40.0
@@ -204,9 +225,9 @@ const GLANCE_KEYS := [
 	[2.2, {"head": 4.0, "torso": 1.0}],
 	[2.9, {}],
 ]
-## 무게 옮기기: 가만히 있으면 아주 천천히 한쪽 무릎을 풀었다 편다.
+## 무게 옮기기: 가만히 있으면 아주 천천히 앞발과 뒷발 사이로 무게를 옮긴다.
 const SHIFT_HZ := 0.11
-const SHIFT_KNEE := 5.0
+const SHIFT_BODY := 4.0
 
 ## 지금 자세.
 var pose: StringName = &"stand"
@@ -222,12 +243,25 @@ var cutout: Cutout
 ## 조각 이름 → [Sprite2D, 관절, 처음 변환]
 var _bones: Array = []
 var _phase: float = 0.0
+var _walk_dir: float = 1.0
+var _stopping: bool = false
+## 땅 높이(발밑 원점에서 앞으로 dx만큼 간 곳이 얼마나 아래인가, 게임 px). Player가 넣어 준다. 비탈·계단에서 두 발이 따로 딛는다.
+var ground_at: Callable
 var _walk: float = 0.0  # 0 = 서 있음, 1 = 걷는 중(부드럽게 섞는다)
 var _time: float = 0.0
 var _blink_left: float = 3.0
 var _blink_t: float = -1.0
 ## 관성 덧각: 관절 → [각, 각속도]
 var _sec: Dictionary = {}
+## 꽁지머리 띠: 마디 가운데(그림 px), 그림의 캔버스 자리·크기, 지금 휜 줄(발밑 원점, 캔버스 px)과 각도.
+var _hair_pts: PackedVector2Array = []
+var _hair_origin := Vector2.ZERO
+var _hair_size := Vector2.ONE
+var _hair_line: PackedVector2Array = []
+var _hair_turn: PackedFloat32Array = []
+var _hair_mesh: ImmediateMesh
+## 꽁지머리가 마디마다 휘는 정도(도): 뿌리가 갑자기 돌면 끝이 남아 휜다.
+var _hair_bend: float = 0.0
 var _prev_speed: float = 0.0
 var _prev_flip: float = 1.0
 
@@ -261,6 +295,7 @@ func _setup() -> void:
 	var body := cutout.parts.get("body") as Sprite2D
 	if body:
 		body.texture = _recolor(body.texture, ARMPIT_SHADE, BODY_SIDE, ARMPIT_ROWS)
+	_link_hair()
 	# 먼 쪽 팔다리: 복사해서 맨 뒤에
 	var far: Array = []
 	var order := FAR_COPIES.duplicate()
@@ -298,11 +333,13 @@ func _process(delta: float) -> void:
 	var player := get_parent().get_parent() as CharacterBody2D
 	var speed := absf(player.velocity.x) if player else 0.0
 	var walking: bool = speed > 10.0 and (player == null or (player.is_on_floor() and not player.get("sliding")))
-	_walk = move_toward(_walk, 1.0 if walking else 0.0, delta * 4.0)
+	if _walk <= 0.0:
+		_phase = TAU * 0.25  # 가까운 발로 딛고 먼 발부터 내딛는다(55px 뒤 첫 디딤 = 첫 발소리)
+	_walk = move_toward(_walk, 1.0 if walking else 0.0, delta * (6.0 if walking else 4.0))
+	_stopping = _walk > 0.0 and not walking
+	_walk_dir = signf(player.velocity.x * get_parent().scale.x) if walking and _is_backing(player) else 1.0
 	if walking:
-		_phase = fmod(_phase + speed * delta / CYCLE * TAU, TAU)
-	elif _walk <= 0.0:
-		_phase = 0.0
+		_phase = fposmod(_phase + _walk_dir * speed * delta / CYCLE * TAU, TAU)
 	_tick_secondary(delta, speed if walking or speed < 10.0 else 0.0)
 	_tick_pose(delta)
 	_tick_gesture(delta)
@@ -310,11 +347,19 @@ func _process(delta: float) -> void:
 	_apply(delta)
 
 
+## 보는 쪽과 반대로 가고 있나(돌아서는 짧은 동안). 그때는 걸음을 거꾸로 굴려야 발이 땅에 붙는다.
+func _is_backing(player: CharacterBody2D) -> bool:
+	return player != null and player.velocity.x * get_parent().scale.x < 0.0
+
+
 ## 자세를 바꾼다(stand / crouch / sit / sit_floor). 관절이 약 0.3초에 걸쳐 옮겨 간다.
 func set_pose(p: StringName) -> void:
 	if not POSES.has(p):
 		push_warning("HayunRig: unknown pose %s" % p)
 		p = &"stand"
+	if p != pose:
+		if _gesture_keys != PICKUP_KEYS:
+			_drop_gesture()
 	pose = p
 
 
@@ -365,16 +410,16 @@ func _tick_secondary(delta: float, speed: float) -> void:
 		_kick("torso", absf(dv) * (KICK_TORSO_START if dv > 0.0 else KICK_TORSO_STOP))
 		_kick("head", -dv * KICK_HEAD)
 		if dv < 0.0:
-			_kick("knee", -dv * KICK_KNEE_STOP)
-			_kick("far_knee", -dv * KICK_KNEE_STOP * 0.8)
-			_kick("ankle", dv * KICK_KNEE_STOP * 0.5)
-			_kick("far_ankle", dv * KICK_KNEE_STOP * 0.4)
+			_kick("drop", -dv * KICK_DROP_STOP)
 	var flip := signf(get_parent().scale.x) if get_parent() is Node2D else 1.0
 	if flip != 0.0 and flip != _prev_flip:
 		_prev_flip = flip
 		_kick("ponytail", KICK_TURN_PONYTAIL)
 		_kick("torso", KICK_TURN_TORSO)
 	var dt := minf(delta, 1.0 / 30.0)
+	# 꽁지머리 끝은 뿌리가 도는 반대쪽에 남는다
+	var tail: Array = _sec.get("ponytail", [0.0, 0.0])
+	_hair_bend = lerpf(_hair_bend, clampf(-float(tail[1]) * 0.03, -2.2, 2.2), 1.0 - exp(-9.0 * dt))
 	for j: String in _sec.keys():
 		var q: Array = _sec[j]
 		var c: Array = SECONDARY[j]
@@ -401,18 +446,23 @@ func is_gesturing() -> bool:
 	return _gesture_t >= 0.0
 
 
-func _tick_gesture(delta: float) -> void:
+## 하던 동작을 내리는 구간으로 건너뛰어 서둘러 내린다(지금 들린 만큼에서 이어지게): 걷기 시작할 때, 자세가 바뀔 때(#170 — 쓰다듬는 팔과 겹쳤다).
+func _drop_gesture() -> void:
 	if _gesture_t < 0.0:
 		return
 	var hold_end: float = _gesture_keys[-2][0]
+	var rise: float = _gesture_keys[1][0]
+	if _gesture_t < rise:
+		_gesture_t = _gesture_keys[-1][0] - _gesture_t / rise * (float(_gesture_keys[-1][0]) - hold_end)
+	elif _gesture_t < hold_end:
+		_gesture_t = hold_end
+
+
+func _tick_gesture(delta: float) -> void:
+	if _gesture_t < 0.0:
+		return
 	if _walk > 0.0:
-		# 걷기 시작하면 내리는 구간으로 건너뛰어 빨리 내린다(지금 들린 만큼에서 이어지게).
-		var rise: float = _gesture_keys[1][0]
-		var fall: float = _gesture_keys[-1][0] - hold_end
-		if _gesture_t < rise:
-			_gesture_t = _gesture_keys[-1][0] - _gesture_t / rise * fall
-		elif _gesture_t < hold_end:
-			_gesture_t = hold_end
+		_drop_gesture()
 		delta *= 2.0
 	_gesture_t += delta
 	if _gesture_t >= _gesture_keys[-1][0]:
@@ -490,41 +540,25 @@ func _tick_blink(delta: float) -> void:
 
 ## 관절 각도(도)를 정한다. 앞으로 내딛는 쪽이 음수(오른쪽을 볼 때 시계 반대).
 func _angles() -> Dictionary:
-	var s := sin(_phase)
 	var w := _walk
-	var near_thigh := -THIGH_SWING * s * w
-	var far_thigh := THIGH_SWING * s * w
-	# 무릎은 다리가 뒤에서 앞으로 넘어올 때(발을 든 쪽) 굽는다. 디딘 다리는 곧게 편다.
-	# 가까운 다리는 cos > 0일 때 허벅지가 뒤(+)에서 앞(-)으로 간다.
-	# 발을 든 가운데에서만 뾰족하게 굽힌다(넓게 굽히면 종아리가 흐물거린다).
-	var near_knee := KNEE_BEND * pow(maxf(0.0, cos(_phase)), 2.0) * w
-	var far_knee := KNEE_BEND * pow(maxf(0.0, -cos(_phase)), 2.0) * w
-	# 뒤로 간 발은 뒤꿈치를 든다(시계 방향 = 뒤꿈치가 올라간다)
-	var near_heel := HEEL_LIFT * pow(maxf(0.0, near_thigh / THIGH_SWING), 1.5)
-	var far_heel := HEEL_LIFT * pow(maxf(0.0, far_thigh / THIGH_SWING), 1.5)
-	# 팔: 앞(-)으로 크게, 뒤(+)로 작게. 가까운 팔은 가까운 다리와 반대로.
+	# 두 발의 걸음 자리(0 = 딛는 순간). 먼 발은 반 바퀴 뒤.
+	var turn := _phase / TAU
+	# 팔은 다리와 반대로: s 1 = 가까운 다리가 가장 앞. 앞(-)으로 크게, 뒤(+)로 작게.
+	var s := cos(_phase)
 	var near_arm := s * (ARM_SWING_BACK if s > 0.0 else ARM_SWING_FRONT) * w
 	var far_arm := -s * (ARM_SWING_BACK if -s > 0.0 else ARM_SWING_FRONT) * w
 	# 아래팔은 위팔보다 늦게: 늦은 위상의 흔들림과 지금 흔들림의 차만큼 팔꿈치를 더 돈다
-	var sl := sin(_phase - ARM_LAG_PHASE)
+	var sl := cos(_phase - ARM_LAG_PHASE)
 	var near_lag := (sl * (ARM_SWING_BACK if sl > 0.0 else ARM_SWING_FRONT) * w - near_arm) * ARM_LAG
 	var far_lag := (-sl * (ARM_SWING_BACK if -sl > 0.0 else ARM_SWING_FRONT) * w - far_arm) * ARM_LAG
 	var breeze := sin(_time * 1.4) * 1.6 + sin(_time * 0.7 + 1.0) * 1.0
 	var out := {
 		"root": 0.0,
 		"head": sin(_phase * 2.0) * 1.2 * w,
-		"ponytail": HAIR_TRAIL * w + sin(_phase * 2.0 + 0.8) * HAIR_SWAY * w + breeze,
-		"hip": near_thigh, "knee": near_knee,
-		"far_hip": far_thigh, "far_knee": far_knee,
-		# 발은 땅과 거의 나란하게(다리를 따라 돌지 않게 되돌린다). 발끝이 땅에 박히지 않는다.
-		# 발은 다리를 절반만 따라 돈다: 종아리와 신발이 한 덩어리로 움직이고(반대로 돌리면 발목이 휘어 보인다),
-		# 앞발은 발끝이 들리고(뒤꿈치로 디딤) 뒷발은 뒤꿈치가 들린다(발끝으로 참).
-		"ankle": -(near_thigh + near_knee) * ANKLE_FLATTEN + near_heel,
-		"far_ankle": -(far_thigh + far_knee) * ANKLE_FLATTEN + far_heel,
+		"ponytail": HAIR_TRAIL * w + sin(_phase * 2.0 + 0.8) * HAIR_SWAY * w * 0.6 + breeze,
 		# 팔꿈치는 팔이 앞으로 왔을 때만 조금 굽는다
 		"shoulder": near_arm, "elbow": -ELBOW_BEND * maxf(0.0, -near_arm / ARM_SWING_FRONT) * w + minf(near_lag, 0.0),
 		"far_shoulder": far_arm, "far_elbow": -ELBOW_BEND * maxf(0.0, -far_arm / ARM_SWING_FRONT) * w + minf(far_lag, 0.0),
-		"skirt": near_thigh * SKIRT_FOLLOW, "far_skirt": far_thigh * FAR_SKIRT_FOLLOW,
 	}
 	# 숨쉬기(가만히 있을 때)와 걸을 때 몸이 조금 앞으로 기우는 것(#114)
 	var still := 1.0 - w
@@ -533,13 +567,11 @@ func _angles() -> Dictionary:
 	out["head"] = float(out.get("head", 0.0)) - breath * BREATH_TORSO * 0.6 * still - WALK_LEAN * 0.6 * w
 	out["shoulder"] = float(out.get("shoulder", 0.0)) + sin(_time * TAU * BREATH_HZ + 0.6) * BREATH_SHOULDER * still
 	out["far_shoulder"] = float(out.get("far_shoulder", 0.0)) + sin(_time * TAU * BREATH_HZ + 0.9) * BREATH_SHOULDER * still
-	# 무게 옮기기(가만히 서 있을 때만): 한쪽 무릎을 천천히 풀었다 편다
+	# 무게 옮기기(가만히 서 있을 때만)
 	if pose == &"stand":
 		var sh := sin(_time * TAU * SHIFT_HZ)
-		out["knee"] = float(out.get("knee", 0.0)) + maxf(0.0, sh) * SHIFT_KNEE * still
-		out["far_knee"] = float(out.get("far_knee", 0.0)) + maxf(0.0, -sh) * SHIFT_KNEE * still
-		out["ankle"] = float(out.get("ankle", 0.0)) - maxf(0.0, sh) * SHIFT_KNEE * 0.5 * still
-		out["far_ankle"] = float(out.get("far_ankle", 0.0)) - maxf(0.0, -sh) * SHIFT_KNEE * 0.5 * still
+		out["shift"] = sh * SHIFT_BODY * still
+		out["drop"] = (1.0 - absf(sh)) * 0.4 * still
 	for joint: String in _sec:
 		out[joint] = float(out.get(joint, 0.0)) + float(_sec[joint][0])
 	for joint: String in _pose_cur:
@@ -557,20 +589,200 @@ func _angles() -> Dictionary:
 		g["far_elbow"] = float(g.get("far_elbow", 0.0)) + sin(_gesture_t * TAU * WRIST_RUB_HZ) * WRIST_RUB * hold
 		for joint: String in g:
 			out[joint] = float(out.get(joint, 0.0)) + float(g[joint])
+	_solve_legs(out, turn, w)
+	_solve_hair(out)
 	return out
+
+
+## 걸음 자리 p(0~1, 0 = 딛는 순간)에서 발의 [앞뒤, 든 높이, 뒤꿈치 든 각도]. 앞뒤는 발바닥이 납작할 때의 자리(캔버스 px).
+static func gait(p: float) -> Vector3:
+	var reach := CYCLE / ART_SCALE * STANCE
+	p = fposmod(p, 1.0)
+	if p < STANCE:
+		var q := p / STANCE
+		# 뒤꿈치로 딛고 → 납작 → 발끝으로 찬다. 발은 땅과 똑같은 빠르기로 뒤로 간다(미끄러지지 않는다).
+		var tilt := STRIKE_PITCH * (1.0 - smoothstep(0.0, 0.2, q)) + PUSH_PITCH * smoothstep(0.55, 1.0, q)
+		return Vector3(reach * (0.5 - q), 0.0, tilt)
+	var u := (p - STANCE) / (1.0 - STANCE)
+	var x := lerpf(-0.5, 0.5, u - sin(TAU * u) * 0.11) * reach
+	var pitch := lerpf(PUSH_PITCH, STRIKE_PITCH, smoothstep(0.05, 0.95, u))
+	return Vector3(x, FOOT_LIFT * pow(sin(PI * u), 1.3), pitch)
+
+
+## 발 자리에서 엉덩이·무릎·발목 각도와 몸 높이(root_x·root_y, 캔버스 px)를 구한다.
+func _solve_legs(out: Dictionary, turn: float, w: float) -> void:
+	var fk := clampf(float(out.get("fk", 0.0)), 0.0, 1.0)
+	var hip: Vector2 = JOINTS["hip"][1]
+	var knee: Vector2 = JOINTS["knee"][1]
+	var ankle: Vector2 = JOINTS["ankle"][1]
+	var upper := knee - hip
+	var lower := ankle - knee
+	var full := (upper.length() + lower.length()) * 0.9985
+	var shift := float(out.get("shift", 0.0)) * (1.0 - fk)
+	var feet := {}
+	var tilt := {}
+	var need := -INF
+	# 멈출 때는 제자리에서 더 먼 발 하나만 들어 옮긴다(둘 다 들면 몸이 뜬다)
+	var settle := maxf(absf(gait(turn).x - STAND_FOOT), absf(gait(turn + 0.5).x - STAND_FAR_FOOT))
+	for side: String in ["", "far_"]:
+		var stand := STAND_FOOT if side == "" else STAND_FAR_FOOT
+		var g := gait(turn + (0.0 if side == "" else 0.5))
+		var x := lerpf(stand, g.x, w) + float(out.get(side + "foot", 0.0))
+		var up := g.y * w + float(out.get(side + "lift", 0.0))
+		if _stopping and absf(g.x - stand) >= settle:
+			up += SETTLE_LIFT * settle * sin(PI * w)
+		var pitch := g.z * w + float(out.get(side + "pitch", 0.0))
+		var slope := _ground(x + ankle.x)
+		pitch += slope.y * (1.0 - clampf(up / 20.0, 0.0, 0.6))
+		var roll := Limb.roll(pitch - slope.y, HEEL, TOE)
+		var at := ankle + Vector2(x, slope.x - up) + roll
+		feet[side] = at
+		tilt[side] = pitch
+		# 이 발에 다리가 닿으려면 엉덩이가 얼마나 내려와야 하나
+		var dx := at.x - (hip.x + shift)
+		var reach := at.y - sqrt(maxf(full * full - dx * dx, 900.0)) - hip.y
+		need = reach if need == -INF else Limb.soft_max(need, reach, 3.0)
+	var root_y := need + float(out.get("drop", 0.0))
+	# 앉는 자세: 각도로 정하고, 발이나 바지가 땅에 닿는 높이로
+	if fk > 0.0:
+		root_y = lerpf(root_y, _seat_height(out), fk)
+	out["root_x"] = shift
+	out["root_y"] = root_y
+	for side: String in ["", "far_"]:
+		var a := Limb.solve(hip + Vector2(shift, root_y), feet[side], upper, lower, 1.0) * (1.0 - fk)
+		var k := float(out.get(side + "hip", 0.0)) + a.x
+		out[side + "hip"] = k
+		out[side + "knee"] = float(out.get(side + "knee", 0.0)) + a.y - a.x
+		out[side + "ankle"] = float(out.get(side + "ankle", 0.0)) + float(tilt[side]) * (1.0 - fk) - a.y
+		out[side + "skirt"] = _skirt(k, float(out.get("torso", 0.0)), SKIRT_FOLLOW if side == "" else FAR_SKIRT_FOLLOW)
+
+
+## 바지 각도(몸통 기준): 조금 굽히면 절반쯤, 많이 굽히면(쪼그리기·앉기) 허벅지를 거의 다 따라간다.
+static func _skirt(thigh: float, torso: float, follow: float) -> float:
+	var deep := smoothstep(28.0, 85.0, absf(thigh))
+	return thigh * lerpf(follow, SKIRT_DEEP, deep) - torso * lerpf(clampf(absf(torso) / 30.0, 0.0, 0.7), 1.0, deep)
+
+
+## 앉는 자세의 몸 높이(캔버스 px): 발바닥이나 바지 아랫단 중 낮은 것이 땅에 닿게.
+func _seat_height(out: Dictionary) -> float:
+	var ang := {"torso": out.get("torso", 0.0)}
+	for j in ["hip", "knee", "ankle", "far_hip", "far_knee", "far_ankle"]:
+		ang[j] = out.get(j, 0.0)
+	ang["skirt"] = _skirt(float(ang["hip"]), float(ang["torso"]), SKIRT_FOLLOW)
+	var cache := {}
+	var lowest := -INF
+	for bone in _bones:
+		var joint: String = bone[1]
+		if joint != "ankle" and joint != "far_ankle" and joint != "skirt":
+			continue
+		var s := bone[0] as Sprite2D
+		var xf: Transform2D = _joint_xf(joint, ang, cache) * (bone[2] as Transform2D)
+		var r := s.get_rect()
+		for fx in [0.02, 0.5, 0.92]:
+			lowest = maxf(lowest, (xf * Vector2(r.position.x + r.size.x * fx, r.end.y)).y)
+	return 0.0 if lowest == -INF else -lowest / ART_SCALE
+
+
+## 캔버스 x 자리의 땅: [얼마나 아래인가(캔버스 px), 기울기(도)]. 하윤이 보는 쪽이 +x다.
+func _ground(canvas_x: float) -> Vector2:
+	if not ground_at.is_valid():
+		return Vector2.ZERO
+	var dx := (canvas_x - cutout.canvas.x * 0.5) * ART_SCALE
+	var y: float = ground_at.call(dx)
+	var ahead: float = ground_at.call(dx + 16.0)
+	var behind: float = ground_at.call(dx - 16.0)
+	return Vector2(clampf(y, -45.0, 45.0) / ART_SCALE, clampf(rad_to_deg(atan2(ahead - behind, 32.0)), -30.0, 30.0))
+
+
+## 꽁지머리 그림을 띠 메시로 바꾼다. 원래 조각(ponytail)은 숨겨 둔다.
+## 메시는 자원이라, 그림자·물그림자가 노드를 복사해도 같은 모양을 같이 쓴다.
+func _link_hair() -> void:
+	var src := cutout.parts.get("ponytail") as Sprite2D
+	if src == null or src.texture == null:
+		return
+	var img := src.texture.get_image()
+	if img.is_compressed():
+		img.decompress()
+	_hair_size = img.get_size()
+	_hair_pts.clear()
+	for i in HAIR_LINKS + 1:
+		var y := clampi(int(i * _hair_size.y / HAIR_LINKS), 1, int(_hair_size.y) - 2)
+		var sum := 0.0
+		var n := 0.0
+		for x in int(_hair_size.x):
+			var a := img.get_pixel(x, y).a
+			sum += x * a
+			n += a
+		var cx: float = sum / n if n > 0.0 else (_hair_pts[-1].x if not _hair_pts.is_empty() else _hair_size.x * 0.5)
+		_hair_pts.append(Vector2(cx, i * _hair_size.y / HAIR_LINKS))
+	_hair_origin = src.position / ART_SCALE + Vector2(cutout.canvas.x * 0.5, cutout.canvas.y)
+	_hair_mesh = ImmediateMesh.new()
+	var band := MeshInstance2D.new()
+	band.name = "ponytail_band"
+	band.mesh = _hair_mesh
+	band.texture = src.texture
+	band.texture_filter = src.texture_filter
+	cutout.add_child(band)
+	cutout.move_child(band, src.get_index() + 1)
+	src.visible = false
+
+
+## 꽁지머리 사슬: 뿌리의 흔들림이 끝으로 갈수록 늦게 전해지고, 땅에 닿으면 휘어 눕는다.
+func _solve_hair(out: Dictionary) -> void:
+	if _hair_pts.is_empty():
+		return
+	var root := _joint_xf("head", out, {})
+	# 첫 마디 축은 머리끈 자리(JOINTS)
+	var pivot: Vector2 = JOINTS["ponytail"][1]
+	var turn := rad_to_deg(root.get_rotation()) + float(out.get("ponytail", 0.0))
+	var at := root * _to_local_pt(pivot) / ART_SCALE + (_hair_pts[0] + _hair_origin - pivot).rotated(deg_to_rad(turn))
+	var floor_y := _ground(at.x - 60.0 + cutout.canvas.x * 0.5).x - 32.0
+	var wave := 0.35 + 0.65 * _walk
+	_hair_line.clear()
+	_hair_turn.clear()
+	_hair_line.append(at)
+	_hair_turn.append(turn)
+	for i in HAIR_LINKS:
+		var bone := _hair_pts[i + 1] - _hair_pts[i]
+		if i > 0:
+			turn += (sin(_phase * 2.0 + 0.8 - i * 0.3) * 0.9 * _walk + sin(_time * 1.4 - i * 0.25) * 0.45 * wave + _hair_bend) * 14.0 / HAIR_LINKS
+		# 아래로 처진 정도(0 = 곧장 아래, 90 = 뒤로 눕는다)
+		var lean := rad_to_deg(bone.angle()) - 90.0 + turn
+		var room := floor_y - at.y
+		if lean < 90.0 and room < HAIR_CURL * (1.0 - sin(deg_to_rad(clampf(lean, -20.0, 90.0)))):
+			turn += minf(rad_to_deg(bone.length() / HAIR_CURL) * 1.2, 90.0 - lean)
+		elif lean > 90.0 and room < 30.0:
+			turn += maxf(90.0 - lean, -12.0)
+		at += bone.rotated(deg_to_rad(turn))
+		_hair_line.append(at)
+		_hair_turn.append(turn)
 
 
 func _apply(_delta: float) -> void:
 	var ang := _angles()
-	# 몸 높이는 발이 땅에 닿게 맞춘다: 다리를 벌리면 몸이 내려가고 모일 때 올라간다.
-	# 고정 오르내림을 쓰면 두 발이 벌어질 때 둘 다 땅에서 떠 미끄러지듯 보인다.
-	var bob := _ground_bob(ang) + sin(_time * 2.2) * 0.8 * (1.0 - _walk)
 	var cache := {}
 	for bone in _bones:
 		var s := bone[0] as Sprite2D
-		var t: Transform2D = _joint_xf(bone[1], ang, cache, bob)
-		s.transform = t * (bone[2] as Transform2D)
+		s.transform = _joint_xf(bone[1], ang, cache) * (bone[2] as Transform2D)
+	_draw_hair()
 	_blink_pose()
+
+
+## 꽁지머리 띠를 다시 짠다: 마디마다 그림의 왼쪽 끝·오른쪽 끝을 휜 각도로 놓는다.
+func _draw_hair() -> void:
+	if _hair_mesh == null or _hair_line.size() != _hair_pts.size():
+		return
+	_hair_mesh.clear_surfaces()
+	_hair_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in _hair_pts.size():
+		var a := deg_to_rad((_hair_turn[i] + _hair_turn[mini(i + 1, _hair_turn.size() - 1)]) * 0.5)
+		var row := _hair_pts[i]
+		for x: float in [0.0, _hair_size.x]:
+			var pt := (_hair_line[i] + Vector2(x - row.x, 0.0).rotated(a)) * ART_SCALE
+			_hair_mesh.surface_set_uv(Vector2(x, row.y) / _hair_size)
+			_hair_mesh.surface_add_vertex_2d(pt)
+	_hair_mesh.surface_end()
+
 
 
 ## `from`에 가까운 색을 `to` 쪽으로 옮긴 사본(가까울수록 많이). 위쪽 `rows`줄만. 윤곽선·다른 색은 그대로.
@@ -614,28 +826,8 @@ static func _fade_top(tex: Texture2D, cut: int, fade: int) -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
-## 몸을 위아래로 얼마나 옮기면 가장 낮은 발바닥이 땅(발밑 원점)에 닿나(캔버스 px).
-func _ground_bob(ang: Dictionary) -> float:
-	var cache := {}
-	var lowest := -INF
-	for bone in _bones:
-		var joint: String = bone[1]
-		# 발바닥, 그리고 바닥에 앉았을 때는 엉덩이(바지 아랫단)가 땅에 닿는다
-		if joint != "ankle" and joint != "far_ankle" and joint != "skirt":
-			continue
-		var s := bone[0] as Sprite2D
-		var xf: Transform2D = _joint_xf(joint, ang, cache, 0.0) * (bone[2] as Transform2D)
-		var r := s.get_rect()
-		for fx in [0.12, 0.5, 0.88]:
-			var pt := xf * Vector2(r.position.x + r.size.x * fx, r.end.y)
-			lowest = maxf(lowest, pt.y)
-	if lowest == -INF:
-		return 0.0
-	return -lowest / ART_SCALE
-
-
 ## 관절의 변환(Cutout 좌표). 축은 캔버스 px → Cutout 좌표(발밑 원점, ART_SCALE).
-func _joint_xf(joint: String, ang: Dictionary, cache: Dictionary, bob: float) -> Transform2D:
+func _joint_xf(joint: String, ang: Dictionary, cache: Dictionary) -> Transform2D:
 	if cache.has(joint):
 		return cache[joint]
 	var far := joint.begins_with("far_")
@@ -644,12 +836,12 @@ func _joint_xf(joint: String, ang: Dictionary, cache: Dictionary, bob: float) ->
 	var parent: String = def[0]
 	var parent_xf := Transform2D.IDENTITY
 	if base == "root":
-		parent_xf = Transform2D(0.0, Vector2(0.0, bob * ART_SCALE))
+		parent_xf = Transform2D(0.0, Vector2(float(ang.get("root_x", 0.0)), float(ang.get("root_y", 0.0))) * ART_SCALE)
 	elif not parent.is_empty():
 		var pj := parent
 		if far and parent != "root" and parent != "torso":
 			pj = "far_" + parent
-		parent_xf = _joint_xf(pj, ang, cache, bob)
+		parent_xf = _joint_xf(pj, ang, cache)
 	var pivot := _to_local_pt(def[1])
 	if far:
 		pivot += FAR_SHIFT * ART_SCALE

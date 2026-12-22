@@ -149,6 +149,12 @@ func _check_wrist_touch() -> void:
 	_check(not touched[0], "손목 만지기: 대사·연출로 막혀 있으면 안 한다")
 	_player.unlock(&"test_locked")
 	_player.wrist_touched.disconnect(cb)
+	rig.play_wrist_touch()
+	await _wait(1.0)
+	_player.set_pose(&"crouch")
+	_check(await _wait_until(func(): return not rig.is_gesturing(), 0.9), "손목 만지기: 자세가 바뀌면 내린다(쓰다듬는 팔과 안 겹친다, #170)")
+	_player.set_pose(&"stand")
+	await _wait(0.5)
 
 
 func _run() -> void:
@@ -232,7 +238,20 @@ func _run() -> void:
 	# 앉기
 	await _wait(_dog_consts["SIT_DELAY"] + 0.3)
 	_check(_dog.state == _states["SIT"], "멈추고 몇 초 뒤 앉는다")
-	await _hold(&"move_right", 0.6)
+	await _wait(0.8)
+	var dog_vis: Node2D = _dog.get_node("Visual")
+	var sit_rig := _dog.get_node_or_null("Visual/Rig")
+	var glide := 0.0
+	var thin := 1.0
+	Input.action_press(&"move_right")
+	for i in 36:
+		await physics_frame
+		thin = minf(thin, absf(dog_vis.scale.x))
+		if sit_rig and sit_rig.sit_amount() > 0.6:
+			glide = maxf(glide, absf(_dog.velocity.x))
+	Input.action_release(&"move_right")
+	_check(glide < 120.0, "하늘이: 앉은 채로 미끄러져 가지 않고 일어서서 걷는다 (%.0f px/초, #170)" % glide)
+	_check(thin >= 0.55, "하늘이 돌아서기: 가장 얇을 때도 폭이 남는다 (%.2f)" % thin)
 	_check(_dog.state == _states["FOLLOW"], "다시 걸으면 일어난다")
 	await _wait(0.8)
 
@@ -345,6 +364,11 @@ func _run() -> void:
 
 	# 조사(E)와 대사 상자
 	var box: Control = _main.dialogue_box()
+	# 하윤이 서 있는 자리 근처에 집의 물건(앨범 등)이 있으면 그것이 열린다 — 집에 있는 검사 동안 꺼 둔다
+	var own_looks: Array = _main.current_place().find_children("Look_*", "Area2D", false, false)
+	for look: Area2D in own_looks:
+		look.set_deferred("monitoring", false)
+	await _wait(0.1)
 	await _press(&"interact")
 	_check(not box.is_open(), "조사 대상 밖에서 E는 아무 일도 하지 않는다")
 
@@ -1524,15 +1548,19 @@ func _check_hayun_rig() -> void:
 		await _hold(&"move_right", 0.12)
 		seen[snappedf(leg.rotation, 0.05)] = true
 	_check(rig.walk_amount() > 0.9 and seen.size() >= 3, "하윤 컷아웃: 걸으면 다리가 흔들린다 (%d가지 각도)" % seen.size())
-	var a: Dictionary = rig.joint_angles()
-	_check(signf(a["hip"]) == -signf(a["far_hip"]) or is_zero_approx(a["hip"]), "하윤 컷아웃: 두 다리가 반대로 움직인다")
+	# 디딘 발은 땅에 붙어 있다(#170): 걷는 동안 땅에 닿은 발은 제자리에 있어야 한다
+	Input.action_press(&"move_right")
+	await _wait(0.4)
+	var slip := await _foot_slip(cut, 40)
+	_check(slip.x < 0.12 and slip.y > 8.0, "하윤 걷기: 디딘 발이 미끄러지지 않고(걸은 거리의 %.0f%%) 넘어오는 발은 든다(%.0fpx)" % [slip.x * 100.0, slip.y])
+	Input.action_release(&"move_right")
 	# 관성(#161): 멈춘 직후 몸은 앞으로 쏠리고 꽁지머리는 앞으로 넘어온다
 	await _wait(0.1)
 	var sec: Dictionary = rig.secondary_angles()
 	_check(float(sec.get("torso", 0.0)) > 0.5 and float(sec.get("ponytail", 0.0)) < -1.0,
 			"하윤 관성: 멈추면 몸이 앞으로 쏠리고 꽁지머리가 앞으로 넘어온다 (몸 %.1f도, 머리카락 %.1f도)" % [sec.get("torso", 0.0), sec.get("ponytail", 0.0)])
 	await _wait(0.8)
-	_check(rig.walk_amount() < 0.05 and absf(leg.rotation) < 0.01, "하윤 컷아웃: 멈추면 다시 선다")
+	_check(rig.walk_amount() < 0.05 and absf(leg.rotation) < 0.2, "하윤 컷아웃: 멈추면 다시 선다")
 	# 돌아서기(#161): 가장 얇을 때도 폭이 남는다(종이 인형처럼 세로 줄이 되지 않게)
 	var vis: Node2D = _player.get_node("Visual")
 	var thinnest := 1.0
@@ -1547,8 +1575,11 @@ func _check_hayun_rig() -> void:
 	# 자세(#98): 쪼그려 앉으면 관절이 접히고 몸이 내려가며(그림은 찌그러지지 않는다), 일어서면 돌아온다.
 	var head: Node2D = cut.parts["head"]
 	var head_y := head.position.y
+	var feet_x: float = _sole(cut, "foot")[0].x + _sole(cut, "far_foot")[0].x
 	_player.set_pose(&"crouch")
 	await _wait(0.8)
+	var moved: float = absf(_sole(cut, "foot")[0].x + _sole(cut, "far_foot")[0].x - feet_x) * 0.5
+	_check(moved < 6.0, "하윤 자세: 쪼그려 앉아도 발은 제자리에 있다 (%.1fpx, #170)" % moved)
 	var ca: Dictionary = rig.joint_angles()
 	_check(rig.pose == &"crouch" and float(ca["hip"]) < -80.0 and float(ca["knee"]) > 90.0 and head.position.y > head_y + 20.0
 			and is_equal_approx(_player.get_node("Visual").scale.y, 1.0),
@@ -1556,9 +1587,19 @@ func _check_hayun_rig() -> void:
 	_player.set_pose(&"sit_floor")
 	await _wait(0.8)
 	_check(float(rig.joint_angles()["knee"]) < 30.0 and head.position.y > head_y + 20.0, "하윤 자세: 바닥에 앉으면 다리를 뻗는다")
+	var hair_low := -INF
+	for pt: Vector2 in rig._hair_line:
+		hair_low = maxf(hair_low, pt.y * 0.5)
+	_check(rig._hair_line.size() > 10 and hair_low < 2.0, "하윤 꽁지머리: 앉으면 땅에 박히지 않고 휘어 눕는다 (가장 낮은 곳 %.1fpx)" % hair_low)
+	var hair_copy := _player.get_node_or_null("Shadow/Visual/Rig/Cutout/ponytail_band") as MeshInstance2D
+	_check(hair_copy != null and hair_copy.mesh == (cut.get_node("ponytail_band") as MeshInstance2D).mesh, "하윤 꽁지머리: 그림자도 같은 모양을 쓴다")
 	_player.set_pose(&"stand")
 	await _wait(0.8)
-	_check(absf(float(rig.joint_angles()["hip"])) < 2.0 and absf(head.position.y - head_y) < 3.0, "하윤 자세: 일어서면 서 있는 자세로 돌아온다")
+	_check(absf(float(rig.joint_angles()["hip"])) < 14.0 and absf(head.position.y - head_y) < 3.0, "하윤 자세: 일어서면 서 있는 자세로 돌아온다")
+	await _player.play_pickup()
+	var reach: float = _player.global_position.y - _player.hand_point().y
+	_check(reach < 45.0, "하윤 줍기: 손이 땅의 물건까지 닿는다 (땅에서 %.0fpx, #170)" % reach)
+	await _wait(1.2)
 	var t0 := Time.get_ticks_msec()
 	await _player.play_throw()
 	var released := Time.get_ticks_msec() - t0
@@ -1567,6 +1608,45 @@ func _check_hayun_rig() -> void:
 	_check(released >= 600 and released < 950 and sa < -15.0 and sa > -60.0 and ha < -25.0,
 			"하윤 자세: 옆으로 낮게 던진다 — 먼 발을 내딛고 손이 몸 앞 허리 높이에 올 때 놓는다 (%d ms, 어깨 %.0f도, 먼 허벅지 %.0f도)" % [released, sa, ha])
 	await _wait(1.0)
+
+
+## 신발·발 그림의 [뒤꿈치, 발끝] 자리(전역 좌표).
+func _sole(cut: Node2D, part: String) -> Array:
+	var s := cut.parts[part] as Sprite2D
+	var r := s.get_rect()
+	return [s.global_transform * Vector2(r.position.x + r.size.x * 0.03, r.end.y), s.global_transform * Vector2(r.position.x + r.size.x * 0.95, r.end.y)]
+
+
+## 걷는 동안 [땅에 닿은 발이 밀린 거리 / 걸은 거리, 가장 높이 든 발의 높이(px)].
+func _foot_slip(cut: Node2D, frames: int) -> Vector2:
+	var ground := _player.global_position.y
+	var last := {}
+	var sum := 0.0
+	var n := 0.0
+	var high := 0.0
+	for i in frames:
+		await physics_frame
+		await process_frame
+		# 걸음은 그리는 프레임마다, 몸은 물리 프레임마다 움직인다 — 몸에서 본 자리에 걸은 거리(걸음 위상)를 더해 잰다
+		var rig := cut.get_parent()
+		var walked: float = float(rig._phase) / TAU * float(rig.CYCLE)
+		if last.has("walked") and walked < float(last["walked"]) - 1.0:
+			last.clear()
+		var best := INF
+		for part in ["foot", "far_foot"]:
+			var pts := _sole(cut, part)
+			high = maxf(high, ground - maxf(pts[0].y, pts[1].y))
+			for k in 2:
+				var at := Vector2(pts[k].x - _player.global_position.x + walked, pts[k].y)
+				var key := "%s%d" % [part, k]
+				if last.has(key) and at.y > ground - 3.0 and (last[key] as Vector2).y > ground - 3.0:
+					best = minf(best, absf(at.x - (last[key] as Vector2).x))
+				last[key] = at
+		if best < INF and last.has("walked"):
+			sum += best
+			n += walked - float(last["walked"])
+		last["walked"] = walked
+	return Vector2(sum / n if n > 100.0 else 99.0, high)
 
 
 ## 하늘이 컷아웃(#101): 그림이 있으면 회색 네모 대신 조각이 서고, 걸으면 대각선 다리가 같이 움직이고, 앉으면 몸 뒤쪽이 내려간다.
@@ -1583,7 +1663,7 @@ func _check_dog_rig() -> void:
 	await _wait(0.1)
 	test_rig.set_process(false)
 	test_rig._walk = 1.0
-	test_rig._phase = PI * 0.5
+	test_rig._phase = 0.0
 	var a: Dictionary = test_rig.joint_angles()
 	_check(signf(a["shoulder"]) == signf(a["far_hip"]) and signf(a["shoulder"]) == -signf(a["far_shoulder"]) and absf(a["shoulder"]) > 10.0,
 			"하늘이 컷아웃: 속보 — 가까운 앞다리와 먼 뒷다리가 같이, 앞다리 둘은 반대로")
@@ -1596,12 +1676,33 @@ func _check_dog_rig() -> void:
 	var head: Node2D = test_rig.cutout.parts["head"]
 	var head_y := head.position.y
 	test_rig.set_pose(&"sit")
-	await _wait(0.8)
+	# 앉는 동안 앞발은 땅에 붙어 있고(예전에는 떴다) 뒷발은 땅속으로 들어가지 않는다(#170)
+	var front_off := 0.0
+	var hind_low := 0.0
+	for i in 40:
+		await physics_frame
+		await process_frame
+		front_off = maxf(front_off, absf(maxf(_sole(test_rig.cutout, "front_paw")[0].y, _sole(test_rig.cutout, "front_paw")[1].y) - holder.global_position.y))
+		hind_low = maxf(hind_low, maxf(_sole(test_rig.cutout, "hind_paw")[0].y, _sole(test_rig.cutout, "hind_paw")[1].y) - holder.global_position.y)
+	_check(front_off < 4.0 and hind_low < 5.0, "하늘이 앉기: 앞발은 땅에 붙어 있고(%.1fpx) 뒷발은 땅속으로 안 들어간다(%.1fpx)" % [front_off, hind_low])
+	await _wait(0.5)
 	_check(float(test_rig.joint_angles()["rear"]) < -30.0 and float(test_rig.joint_angles()["hip"]) < -30.0,
 			"하늘이 컷아웃: 앉으면 몸 뒤쪽이 내려가고 뒷다리를 접는다 (머리 %.0f → %.0f)" % [head_y, head.position.y])
 	test_rig.set_pose(&"fetch")
 	await _wait(0.8)
 	_check(float(test_rig.joint_angles()["neck"]) > 40.0, "하늘이 컷아웃: 물어 올 때 목을 내린다")
+	var mouth := test_rig.cutout.parts["head"] as Sprite2D
+	var low := -INF
+	for c in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		low = maxf(low, (mouth.global_transform * (mouth.get_rect().position + mouth.get_rect().size * c)).y - holder.global_position.y)
+	_check(low > -22.0, "하늘이 물기: 입이 땅까지 내려온다 (%.0fpx)" % low)
+	# 빠르기에 따라 걸음이 바뀐다: 천천히 = 네 발이 차례로, 빨리 = 두 앞발·두 뒷발이 거의 같이
+	test_rig._speed = 110.0
+	var slow_gait: Array = test_rig._gait()
+	test_rig._speed = 500.0
+	var fast_gait: Array = test_rig._gait()
+	_check(absf(float(slow_gait[4][2]) - 0.25) < 0.01 and absf(float(fast_gait[4][1]) - 0.12) < 0.01 and float(fast_gait[1]) > float(slow_gait[1]) * 2.0,
+			"하늘이 걸음: 느리면 걷고 빠르면 달린다")
 	test_rig.set_pose(&"stand")
 	test_rig.bark()
 	await _wait(test_rig.BARK_SECONDS * 0.5)

@@ -477,7 +477,8 @@ func _flow_water(pid: String) -> void:
 		_check(_player.global_position.y < 570.0, "철교: 언덕 위 등대까지 오른다(y %d)" % _player.global_position.y)
 		await _walk_to(hill.end_x() + 200.0)
 		await _wait_until(func(): return _player.controls_enabled, 6.0)
-		_check(absf(_player.global_position.y - 810.0) < 6.0 and absf(_dog.global_position.x - _player.global_position.x) < 900.0,
+		_check(absf(_player.global_position.y - 810.0) < 6.0
+				and await _wait_until(func(): return absf(_dog.global_position.x - _player.global_position.x) < 900.0, 2.0),
 				"철교: 언덕을 미끄러져 내려오고 하늘이가 따라온다")
 
 

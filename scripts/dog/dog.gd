@@ -45,8 +45,11 @@ var state: State = State.HIDDEN
 var facing: int = 1
 ## 돌아서는 데 걸리는 시간(초, #120 모션 손질).
 const TURN_SECONDS := 0.16
+## 돌아설 때 가장 얇은 순간의 폭. 이 폭에서 곧바로 뒤집힌다(#170, 하윤과 같게 — 0까지 줄이면 세로 줄 하나가 됐다).
+const TURN_MIN_WIDTH := 0.62
+var _turn: float = 1.0
 ## 쓰다듬기(#120): 하윤 앞 이만큼에 와서 앉고, PET_SECONDS 동안 쓰다듬는다. 가만히 서 있으면 LOOK_UP_AFTER초 뒤 올려다본다.
-const PET_GAP := 175.0
+const PET_GAP := 158.0
 const PET_SECONDS := 2.6
 const LOOK_UP_AFTER := 3.5
 var petting: bool = false
@@ -395,6 +398,7 @@ func _leap(way: PackedVector2Array) -> void:
 func _face_leap(dx: float) -> void:
 	if absf(dx) > 1.0:
 		facing = 1 if dx > 0.0 else -1
+		_turn = facing
 		_visual.scale.x = facing
 
 
@@ -428,6 +432,9 @@ func _move_toward_x(goal_x: float, max_speed: float, delta: float) -> void:
 		max_speed = maxf(max_speed, slide.top_speed * 0.92)
 	var gap := goal_x - global_position.x
 	var speed := minf(max_speed, absf(gap) / delta) if max_speed > 0.0 else 0.0
+	# 앉아 있었으면 일어서고 나서 걷는다(#170, 앉은 채로 미끄러져 갔다)
+	if _rig and _rig.has_method("sit_amount") and not sliding:
+		speed *= clampf(1.35 - _rig.sit_amount() * 1.9, 0.12, 1.0)
 	velocity.x = signf(gap) * speed
 	if not is_on_floor():
 		velocity.y += gravity * delta
@@ -447,9 +454,10 @@ func _refresh_visuals() -> void:
 	visible = state != State.HIDDEN
 	# 돌아설 때 TURN_SECONDS에 걸쳐 돈다(물리 프레임에서만. 연출 호출은 바로)
 	if Engine.is_in_physics_frame():
-		_visual.scale.x = move_toward(_visual.scale.x, facing, get_physics_process_delta_time() * 2.0 / TURN_SECONDS)
+		_turn = move_toward(_turn, facing, get_physics_process_delta_time() * 2.0 / TURN_SECONDS)
 	else:
-		_visual.scale.x = facing
+		_turn = facing
+	_visual.scale.x = (signf(_turn) if _turn != 0.0 else float(facing)) * lerpf(TURN_MIN_WIDTH, 1.0, absf(_turn))
 	var place := get_tree().get_first_node_in_group("place") as Place
 	var slope := place.ground_angle(global_position.x - place.global_position.x, 60.0) if place and is_on_floor() else 0.0
 	_slope = lerpf(_slope, slope, 0.2)
@@ -577,7 +585,7 @@ func pet() -> void:
 			if absf(_player.velocity.x) > 1.0 or not _player.controls_enabled:
 				break
 			# 손을 앞으로 뻗어 머리를 쓰다듬는다(앞뒤로 천천히)
-			_player.set_motion({"shoulder": -32.0 + sin(t * 6.5) * 8.0, "elbow": -12.0, "head": 4.0, "torso": 6.0})
+			_player.set_motion({"shoulder": -74.0 + sin(t * 6.5) * 7.0, "elbow": -6.0, "head": 4.0, "torso": 4.0})
 		_player.set_motion({})
 		_player.set_pose(&"stand")
 	petting = false

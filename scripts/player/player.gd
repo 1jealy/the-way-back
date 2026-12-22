@@ -57,8 +57,9 @@ var _slide_speed: float = 0.0
 var sliding: bool:
 	get:
 		return _slide != null
-## 비탈에 선 몸: 발 선은 비탈을 이만큼 따라가고(1 = 그대로) 몸은 곧게 선다.
-const SLOPE_FOLLOW := 0.62
+## 걷기 시작·멈추기가 한 프레임에 끝나지 않게 빠르기를 옮긴다(px/초², #170). 멈출 때 약 20px 더 간다.
+const START_ACCEL := 2600.0
+const STOP_ACCEL := 2200.0
 var _slope: float = 0.0
 ## 승강대에 실려 가는 중(#167). 중력·걷기 없이 태운 쪽이 자리를 정한다.
 var carried: bool = false
@@ -75,6 +76,9 @@ func _ready() -> void:
 	add_child(_steps)
 	floor_snap_length = 26.0      # 비탈을 내려갈 때 떠서 통통 튀지 않게
 	floor_constant_speed = true
+	var rig := _rig()
+	if rig and "ground_at" in rig:
+		rig.ground_at = _ground_ahead
 
 
 ## reason 이름으로 조작을 막는다. 같은 reason으로 unlock해야 풀린다.
@@ -200,7 +204,7 @@ func _tick_slide(delta: float) -> float:
 	return _slide_speed
 
 
-## 비탈에 맞춰 선다: 미끄러질 때는 몸째 눕고, 걸을 때는 발 선만 기운다(몸은 곧게).
+## 비탈에 맞춰 선다: 미끄러질 때만 몸째 눕는다.
 func _update_slope(delta: float) -> void:
 	var place := get_tree().get_first_node_in_group("place") as Place
 	var a := place.ground_angle(global_position.x - place.global_position.x) if place and is_on_floor() else 0.0
@@ -211,8 +215,19 @@ func _update_slope(delta: float) -> void:
 		_visual.rotation = _slope
 		_visual.skew = 0.0
 	else:
-		_visual.rotation = _slope * SLOPE_FOLLOW
-		_visual.skew = -_slope * SLOPE_FOLLOW
+		# 몸은 곧게 서고, 두 발이 저마다 제 자리의 땅을 딛는다(HayunRig.ground_at, #170. 예전에는 그림을 비틀었다)
+		_visual.rotation = 0.0
+
+
+## 발밑에서 보는 쪽으로 dx만큼 간 곳의 땅이 얼마나 아래인가(px). 수직 벽 너머는 평평한 것으로 친다.
+func _ground_ahead(dx: float) -> float:
+	var place := get_tree().get_first_node_in_group("place") as Place
+	if place == null or place.terrain.is_empty() or not is_on_floor() or sliding:
+		return 0.0
+	var side := signf(_visual.scale.x) if _visual.scale.x != 0.0 else 1.0
+	var x := global_position.x - place.global_position.x
+	var gap := place.ground_y(x + dx * side) - place.ground_y(x)
+	return gap if absf(gap) < maxf(absf(dx), 24.0) * 1.2 else 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -236,7 +251,11 @@ func _physics_process(delta: float) -> void:
 	if _slide:
 		direction = 1.0
 		speed = _tick_slide(delta)
-	velocity.x = direction * speed
+	var want := direction * speed
+	if _slide or not is_nan(_auto_x) or not controls_enabled:
+		velocity.x = want  # 연출은 정한 자리에 딱 서야 한다
+	else:
+		velocity.x = move_toward(velocity.x, want, (START_ACCEL if want != 0.0 else STOP_ACCEL) * delta)
 	if not is_on_floor():
 		velocity.y += gravity * delta
 	move_and_slide()
