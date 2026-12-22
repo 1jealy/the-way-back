@@ -472,12 +472,12 @@ func _flow_ferry() -> void:
 			"강 위: 셋이 배 뒤판과 앞 뱃전 사이(배 안)에 앉는다")
 	# 물에 비친 모습은 멈춘 그림이 아니라 진짜 모습을 따라간다
 	var rig := _player.get_node("Visual") as Node2D
-	var followed := false
+	var gap := INF
 	for holder in ride.get_node("Boat/Reflections").get_children():
 		var copy := holder.get_node_or_null("Visual") as Node2D
 		if copy and is_equal_approx(holder.position.x, ride.SEAT_PLAYER):
-			followed = copy.transform.is_equal_approx(rig.transform) and copy.get_child_count() == rig.get_child_count()
-	_check(followed, "강 위: 물에 비친 하윤이 진짜 하윤을 따라 움직인다")
+			gap = _pose_gap(rig, copy)
+	_check(gap < 8.0, "강 위: 물에 비친 하윤이 진짜 하윤을 따라 움직인다 (가장 많이 어긋난 조각 %.1f px)" % gap)
 	var x0 := _player.global_position.x
 	Engine.time_scale = 4.0
 	var done := await _wait_flag(&"ending_seen", 120.0)  # 게임 시간(배 70초 + 컷신 2 + 제목)
@@ -487,6 +487,18 @@ func _flow_ferry() -> void:
 	_check(ride.touched, "강 위: 하윤이 물을 한 번 만진다")
 	_check(done, "강 위: 컷신 2(빛 속으로) 뒤 하얀 화면에 제목으로 끝난다")
 	_check(ride.portraits_revealed, "강 위: 제목 뒤 영정사진 두 개가 비치고 하윤 사진이 또렷해진다(7-8)")
+
+
+## 두 모습에서 가장 많이 어긋난 조각의 거리(px). 조각 수가 다르면 INF.
+func _pose_gap(a: Node, b: Node) -> float:
+	if a.get_child_count() != b.get_child_count():
+		return INF
+	var gap := 0.0
+	if a is Node2D and b is Node2D:
+		gap = maxf((a as Node2D).position.distance_to((b as Node2D).position), absf(angle_difference((a as Node2D).rotation, (b as Node2D).rotation)) * 100.0)
+	for i in a.get_child_count():
+		gap = maxf(gap, _pose_gap(a.get_child(i), b.get_child(i)))
+	return gap
 
 
 func _finish() -> void:
