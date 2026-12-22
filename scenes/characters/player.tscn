@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/player_shadow.gd" id="2_shadow"]
 [ext_resource type="Script" path="res://scripts/player/hayun_rig.gd" id="3_rig"]
+[ext_resource type="Script" path="res://scripts/fx/character_light.gd" id="4_light"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_body"]
 size = Vector2(66, 285)
@@ -23,3 +24,6 @@ script = ExtResource("3_rig")
 
 [node name="Shadow" type="CanvasGroup" parent="."]
 script = ExtResource("2_shadow")
+
+[node name="Light" type="Node2D" parent="."]
+script = ExtResource("4_light")

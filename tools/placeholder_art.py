@@ -2184,6 +2184,13 @@ PAINTERS = {
 }
 
 
+# 블렌더로 만든 층(tools/blender/render.py). 이 도구는 이 층의 그림을 지우지도 덮어쓰지도 않는다.
+BLENDER = {
+    "station": ("far", "hills", "mid", "near", "ground", "props"),
+    "bridge": ("far", "hills", "mid", "near", "ground", "props"),
+}
+
+
 def painter_for(place_id: str):
     """장소 그리기 함수. tools/painters/<place_id>.py에 paint(width, markers)가 있으면 그것을 쓴다(#140 —
     장소마다 파일을 나눠 여럿이 함께 고칠 수 있게). 없으면 이 파일의 PAINTERS."""
@@ -2203,9 +2210,13 @@ def build(place_id: str) -> None:
     layers = painter_for(place_id)(width, markers)
     out = OUT_DIR / place_id
     out.mkdir(parents=True, exist_ok=True)
+    keep = BLENDER.get(place_id, ())
     for old in [*out.glob(f"bg_{place_id}_*.png"), *out.glob(f"fx_{place_id}_*.png")]:
-        old.unlink()
+        if old.stem.split("_")[2] not in keep or old.stem.startswith("fx_"):
+            old.unlink()
     for name, layer in layers.items():
+        if name in keep:
+            continue
         if name.startswith("fx_"):
             # 움직이는 띠(구름·안개, #158): fx_<장소>_<이름>.png 한 장. 가로로 이어 되풀이하므로
             # 양 끝이 맞닿게 그린다. 장소 씬의 DriftLayer가 쓴다(그림 가져오기 도구는 bg_만 넣는다).

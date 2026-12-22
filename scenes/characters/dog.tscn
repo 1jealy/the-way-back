@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/dog/dog.gd" id="1_dog"]
 [ext_resource type="Script" path="res://scripts/dog/paw_mark.gd" id="2_paw"]
+[ext_resource type="Script" path="res://scripts/fx/character_light.gd" id="3_light"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_dog"]
 size = Vector2(135, 90)
@@ -57,3 +58,8 @@ polygon = PackedVector2Array(19.5, -127.5, 33, -127.5, 25.5, -145.5)
 position = Vector2(0, -215)
 z_index = 20
 script = ExtResource("2_paw")
+
+[node name="Light" type="Node2D" parent="."]
+script = ExtResource("3_light")
+size = Vector2(210, 24)
+center = Vector2(0, 2)

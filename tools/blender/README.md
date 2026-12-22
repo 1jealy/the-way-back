@@ -1,0 +1,24 @@
+# 블렌더로 배경 만들기
+
+3D로 만든 장면을 렌더해서 패럴랙스 층 그림(PNG)으로 뽑는다. 게임은 2D 그대로다. 블렌더 프로그램은 필요 없고 파이썬 모듈(`bpy`)만 쓴다.
+
+```bash
+python3 -m venv ~/bl && ~/bl/bin/pip install bpy==5.3.1 opencv-python-headless OpenEXR numpy
+~/bl/bin/python tools/blender/render.py station ground --scale .4 --samples 8 --out /tmp/p   # 훑어보기(20초)
+~/bl/bin/python tools/blender/render.py station --samples 16                                 # 제 크기(약 5분) → assets/art/placeholder/station/
+godot --headless --path . --import && godot --headless --path . --script res://tools/art_import.gd
+```
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `kit.py` | 좌표·재질·조각(상자·관·아치·잎·풀·나무)·빛·카메라·렌더 |
+| `paint.py` | 렌더를 그림체로: 붓결, 갈색 윤곽선, 거리 안개, 빛줄기, 그늘 |
+| `places/<place_id>.py` | 장소 하나. `setup()` 재질, `light(이름)` 빛, `JOBS` 층 목록, `finish()` 마지막 손질 |
+
+- **좌표**: 1 단위 = 화면 100px. X = 장소 x / 100, Y = 안쪽, Z = 위. (y 0, z 0)이 하윤 발(화면 810). 14도 내려다보는 정투영이라 안으로 1 들어가면 화면에서 24px 올라간다. `kit.z_at(화면 y, y)`로 높이를 구한다.
+- **층**: `ground`·`props`는 같은 빠르기(1.0)라 `ground` 한 층에 모두 넣는다. 그래야 물건 그림자가 땅에 진다.
+- **빛이 바뀌는 구간**: `JOBS`의 `parts`에 (빛, x0, x1)을 겹치게 적으면 겹친 구간이 서로 섞인다.
+- 하윤 앞(y < 0)에는 키 큰 것을 두지 않는다. 이 층은 늘 하윤 뒤에 그려진다.
+- 물건 자리를 옮기면 장소 씬의 조사 대상·`Fx_*` 자리도 같이 고친다.
+- 새 장소를 만들면 `tools/placeholder_art.py`의 `BLENDER`에 층 이름을 적는다(옛 도구가 덮어쓰지 않게). `scripts/fx/character_light.gd`에 인물 색도 넣는다.
+- 난수 씨앗이 고정이라 같은 코드는 같은 모양이 나온다(렌더 잡음 때문에 PNG가 한 글자까지 같지는 않다).

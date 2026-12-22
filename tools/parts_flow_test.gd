@@ -1,10 +1,20 @@
 extends SceneTree
 ## 장소에 놓은 부품을 실제로 써 본다: 간이역 하늘이 만남 → 열쇠 가져와 → 대합실 문,
 ## 숲·강가·철교의 부탁 자리. 하윤을 걸리고 E·F를 눌러서, 세워져야 할 플래그를 본다.
-## godot --headless --path . --script res://tools/parts_flow_test.gd   # 종료 코드 0이면 통과 (약 2분)
+## godot --headless --path . --script res://tools/parts_flow_test.gd   # 종료 코드 0이면 통과 (약 6분)
+## 장소 하나만 보려면 뒤에 이름을 붙인다: ... parts_flow_test.gd -- station bridge
+## (앞 장소에서 세웠을 플래그만 미리 세우고 그 장소부터 걷는다. PR 전에는 인자 없이 전부 돌린다.)
 ##
 ## 부품 자리·속성만 보는 빠른 검사는 smoke_test.gd에 있다. 이건 A의 동작이 바뀌어도
 ## B가 놓은 자리가 여전히 풀리는지를 본다.
+
+const PARTS: Array[StringName] = [&"house", &"field", &"station", &"forest", &"riverside", &"bridge", &"ferry"]
+## 장소 하나만 돌릴 때, 앞 장소들에서 이미 서 있을 플래그
+const BEFORE := {
+	&"field": [&"has_map"],
+	&"station": [&"has_map", &"map_caught"],
+	&"ferry": [&"has_map", &"item_whistle"],
+}
 
 var _failures := 0
 var _state: Node
@@ -93,6 +103,22 @@ func _run() -> void:
 	_player = _main.get_node("World/Player")
 	_dog = _main.get_node("World/Dog")
 
+	var only := OS.get_cmdline_user_args()
+	for arg in only:
+		_check(StringName(arg) in PARTS, "장소 이름 %s" % arg)
+	for part in PARTS:
+		if only.is_empty():
+			await call("_flow_" + part)
+		elif String(part) in only:
+			for flag in BEFORE.get(part, []):
+				_state.set_flag(flag)
+			if PARTS.find(part) > PARTS.find(&"station") and not _dog.is_joined():
+				_dog.join(_player)
+			await call("_flow_" + part)
+	_finish()
+
+
+func _flow_house() -> void:
 	# 집: 잠긴 서랍(덜컹) → 액자 뒤 열쇠 → 서랍에서 지도. 지도 없이는 대문에서 막힌다.
 	var house: Node = _main.current_place()
 	var gate: Node2D = house.get_node("Gate_1-6")
@@ -122,6 +148,8 @@ func _run() -> void:
 	await _walk_to(gate.global_position.x + 200.0)
 	_check(_player.global_position.x > gate.global_position.x, "집: 지도를 얻으면 대문을 지나간다")
 
+
+func _flow_field() -> void:
 	# 들판: 2-3 날아간 지도(#111). 지나가면 바람 → 지도가 억새 속으로 사라진다 → 방패연을 줍고 띄운다 →
 	# 높이 올린 연에서 지도가 보인다 → 줍는다. 그 전에는 Gate_2-3.
 	var field: Node = await _go("field")
@@ -175,6 +203,8 @@ func _run() -> void:
 	await _wait(0.3)
 	_check(_player.controls_enabled, "들판: 경운기가 지나간 뒤 다시 걷는다")
 
+
+func _flow_station() -> void:
 	# 간이역: 만남(3-4)
 	var station: Node = await _go("station")
 	var meeting: Node2D = station.get_node("DogMeeting_3-4")
@@ -225,6 +255,8 @@ func _run() -> void:
 	await _walk_to(door_gate.global_position.x + 200.0)
 	_check(_player.global_position.x > door_gate.global_position.x, "간이역: 문을 열면 대합실로 지나간다")
 
+
+func _flow_forest() -> void:
 	# 숲 4-2: 빛 갈림길 두 번. 첫째는 냄새 → 틀린 빛(이끼 바위 앞으로) → 맞는 빛(다음으로).
 	# 둘째(#111)는 버들피리를 줍고 메아리를 따라 불어야 맞는 빛이 다음으로 이어진다.
 	var forest: Node = await _go("forest")
@@ -282,85 +314,96 @@ func _run() -> void:
 	await _wait(2.0)
 	_check(_player.global_position.x > gate2.global_position.x, "숲: 따라 분 뒤에는 맞는 빛을 따라가면 지나간다")
 
-	# 강가·철교의 부탁 자리
-	for pid in ["riverside", "bridge"]:
-		var place: Node = await _go(pid)
-		for spot in place.get_children():
-			if not String(spot.name).begins_with("AskSpot_") or spot.optional:
-				continue  # 5-4 조약돌(선택)은 아래 강가 순서에서 본다
-			if pid == "bridge":  # 호루라기를 주우면 냄새 부탁 자리는 닫힌다(#147). 주운 뒤에 본다(아래)
-				_check(not spot.used, "철교: 호루라기를 줍기 전에는 냄새 부탁(AskSpot_6-3)이 열려 있다")
-				continue
-			var stones: Node2D = place.get_node_or_null("Gate_5-3")
-			if stones:
-				await _walk_to(stones.global_position.x + 200.0)
-				_check(_player.global_position.x < stones.global_position.x, "강가: 하늘이가 버티기 전에는 징검다리에서 막힌다")
-			await _walk_to(spot.global_position.x)
+
+func _flow_riverside() -> void:
+	await _flow_water("riverside")
+
+
+func _flow_bridge() -> void:
+	await _flow_water("bridge")
+
+
+## 강가·철교의 부탁 자리
+func _flow_water(pid: String) -> void:
+	var place: Node = await _go(pid)
+	for spot in place.get_children():
+		if not String(spot.name).begins_with("AskSpot_") or spot.optional:
+			continue  # 5-4 조약돌(선택)은 아래 강가 순서에서 본다
+		if pid == "bridge":  # 호루라기를 주우면 냄새 부탁 자리는 닫힌다(#147). 주운 뒤에 본다(아래)
+			_check(not spot.used, "철교: 호루라기를 줍기 전에는 냄새 부탁(AskSpot_6-3)이 열려 있다")
+			continue
+		var stones: Node2D = place.get_node_or_null("Gate_5-3")
+		if stones:
+			await _walk_to(stones.global_position.x + 200.0)
+			_check(_player.global_position.x < stones.global_position.x, "강가: 하늘이가 버티기 전에는 징검다리에서 막힌다")
+		await _walk_to(spot.global_position.x)
+		await _wait(3.0)
+		await _press(&"ask_dog")
+		_check(await _wait_flag(spot.grants_flag, 20.0), "%s: %s 부탁이 된다(%s)" % [pid, spot.name, spot.grants_flag])
+		if spot.action == 2:  # 기다려: 하윤이 건너가면 따라온다
+			await _walk_to(spot.global_position.x + spot.target_offset.x + spot.release_offset + 300.0)
+			await _wait(3.0)
+			_check(absf(_dog.global_position.x - _player.global_position.x) < 250.0, "%s: 건너간 뒤 하늘이가 따라온다" % pid)
+		await _wait(6.0)
+		if pid == "riverside":  # 5-4 조약돌 부탁(#148, 선택) → 동그라미 4 → 기억 장면 4 → 물수제비 미니게임
+			var pebble: Node2D = place.get_node("AskSpot_5-4_Pebble")
+			var shallows: Node2D = place.get_node("Look_5-4_Shallows")
+			var memory: Node = place.get_node("Memory_5-4")
+			await _walk_to(pebble.global_position.x)
 			await _wait(3.0)
 			await _press(&"ask_dog")
-			_check(await _wait_flag(spot.grants_flag, 20.0), "%s: %s 부탁이 된다(%s)" % [pid, spot.name, spot.grants_flag])
-			if spot.action == 2:  # 기다려: 하윤이 건너가면 따라온다
-				await _walk_to(spot.global_position.x + spot.target_offset.x + spot.release_offset + 300.0)
-				await _wait(3.0)
-				_check(absf(_dog.global_position.x - _player.global_position.x) < 250.0, "%s: 건너간 뒤 하늘이가 따라온다" % pid)
-			await _wait(6.0)
-			if pid == "riverside":  # 5-4 조약돌 부탁(#148, 선택) → 동그라미 4 → 기억 장면 4 → 물수제비 미니게임
-				var pebble: Node2D = place.get_node("AskSpot_5-4_Pebble")
-				var shallows: Node2D = place.get_node("Look_5-4_Shallows")
-				var memory: Node = place.get_node("Memory_5-4")
-				await _walk_to(pebble.global_position.x)
-				await _wait(3.0)
-				await _press(&"ask_dog")
-				_check(await _wait_flag(&"item_flat_stone", 20.0), "강가: 하늘이에게 가져와 → 물가에서 납작한 조약돌을 물어 온다(item_flat_stone)")
-				await _wait_until(func(): return _player.controls_enabled, 8.0)
-				await _wait(1.0)
-				await _walk_to(shallows.global_position.x)
-				await _press(&"interact")
-				await _wait(2.5)
-				await _press(&"open_map")  # 지도 접기
-				await _wait(1.0)
-				_check(memory.playing and not _main.dialogue_box().visible, "강가: 동그라미 4를 접으면 기억 장면 4가 겹쳐 뜬다")
-				await memory.ended
-				var skip: Node = place.get_node("Skip_5-4")
-				await _wait(0.3)
-				_check(skip.playing and skip.running and not _main.dialogue_box().visible,
-						"강가: 기억 장면 뒤 조약돌로 물수제비(휘파람 따라 하기)를 한다")
-				skip.echo_gap = 0.25
-				var auto_skip: Script = load("res://scripts/game/minigame.gd")
-				auto_skip.autoplay = true
-				await skip.finished
-				auto_skip.autoplay = false
-				await _wait(0.8)
-				_check(skip.best >= 5 and _state.has_flag(&"skip_five") and not _main.dialogue_box().visible,
-						"강가: 강가 소절을 다 따라 하면 skip_five, \"다섯 번은 어렵다\" 글은 안 나온다")
-				_check(_player.controls_enabled, "강가: 물수제비가 끝나면 다시 걷는다")
-		if pid == "bridge":
-			var slope: Node2D = place.get_node("Look_6-3_Slope")
-			var edge: Node2D = place.get_node("Gate_6-2")
-			var whistle_item: Node2D = place.get_node("Keepsake_6-2_Whistle")
-			var game: Node = place.get_node("BridgeWhistle_6-3")
-			await _walk_to(whistle_item.global_position.x)
+			_check(await _wait_flag(&"item_flat_stone", 20.0), "강가: 하늘이에게 가져와 → 물가에서 납작한 조약돌을 물어 온다(item_flat_stone)")
+			await _wait_until(func(): return _player.controls_enabled, 8.0)
+			await _wait(1.0)
+			await _walk_to(shallows.global_position.x)
 			await _press(&"interact")
-			_check(await _wait_flag(&"item_whistle", 3.0), "철교: 끊긴 끝 앞에서 호루라기를 줍는다(item_whistle)")
-			_check(place.get_node("AskSpot_6-3").used, "철교: 호루라기를 주우면 냄새 부탁(AskSpot_6-3)은 닫힌다")
-			await _wait_until(func(): return _player.controls_enabled, 4.0)
-			game.echo_gap = 0.25
-			var auto_whistle: Script = load("res://scripts/game/minigame.gd")
-			auto_whistle.autoplay = true
-			await _walk_to(edge.global_position.x + 200.0)
-			_check(_player.global_position.x < edge.global_position.x, "철교: 끊긴 끝(Gate_6-2)에서 막힌다")
-			await _press(&"interact")
-			_check(await _wait_until(func(): return game.running or game.done, 3.0), "철교: 끊긴 끝에서 [E] 호루라기 불기")
-			_check(await _wait_flag(&"bridge_bank_path", 25.0), "철교: 휘파람 다섯 음을 호루라기로 따라 하면 하늘이가 디딤돌을 건넌다(bridge_bank_path)")
-			auto_whistle.autoplay = false
-			_check(await _wait_until(func(): return _player.controls_enabled, 8.0), "철교: 다 건너면 다시 걷는다")
-			_check(absf(_dog.global_position.x - game.bank_x) < 10.0 and absf(_dog.global_position.y - 810.0) < 4.0 and not _dog.get("hopping"),
-					"철교: 하늘이가 강둑에 올라 기다린다 (%.0f, %.0f)" % [_dog.global_position.x, _dog.global_position.y])
-			await _walk_to(slope.global_position.x)
-			await _press(&"interact")
-			await _wait(2.0)
-			_check(absf(_player.global_position.x - slope.to_x) < 5.0, "철교: 디딤돌을 찾은 뒤 강둑으로 내려가면 강둑 길에 선다 (%.0f)" % _player.global_position.x)
+			await _wait(2.5)
+			await _press(&"open_map")  # 지도 접기
+			await _wait(1.0)
+			_check(memory.playing and not _main.dialogue_box().visible, "강가: 동그라미 4를 접으면 기억 장면 4가 겹쳐 뜬다")
+			await memory.ended
+			var skip: Node = place.get_node("Skip_5-4")
+			await _wait(0.3)
+			_check(skip.playing and skip.running and not _main.dialogue_box().visible,
+					"강가: 기억 장면 뒤 조약돌로 물수제비(휘파람 따라 하기)를 한다")
+			skip.echo_gap = 0.25
+			var auto_skip: Script = load("res://scripts/game/minigame.gd")
+			auto_skip.autoplay = true
+			await skip.finished
+			auto_skip.autoplay = false
+			await _wait(0.8)
+			_check(skip.best >= 5 and _state.has_flag(&"skip_five") and not _main.dialogue_box().visible,
+					"강가: 강가 소절을 다 따라 하면 skip_five, \"다섯 번은 어렵다\" 글은 안 나온다")
+			_check(_player.controls_enabled, "강가: 물수제비가 끝나면 다시 걷는다")
+	if pid == "bridge":
+		var slope: Node2D = place.get_node("Look_6-3_Slope")
+		var edge: Node2D = place.get_node("Gate_6-2")
+		var whistle_item: Node2D = place.get_node("Keepsake_6-2_Whistle")
+		var game: Node = place.get_node("BridgeWhistle_6-3")
+		await _walk_to(whistle_item.global_position.x)
+		await _press(&"interact")
+		_check(await _wait_flag(&"item_whistle", 3.0), "철교: 끊긴 끝 앞에서 호루라기를 줍는다(item_whistle)")
+		_check(place.get_node("AskSpot_6-3").used, "철교: 호루라기를 주우면 냄새 부탁(AskSpot_6-3)은 닫힌다")
+		await _wait_until(func(): return _player.controls_enabled, 4.0)
+		game.echo_gap = 0.25
+		var auto_whistle: Script = load("res://scripts/game/minigame.gd")
+		auto_whistle.autoplay = true
+		await _walk_to(edge.global_position.x + 200.0)
+		_check(_player.global_position.x < edge.global_position.x, "철교: 끊긴 끝(Gate_6-2)에서 막힌다")
+		await _press(&"interact")
+		_check(await _wait_until(func(): return game.running or game.done, 3.0), "철교: 끊긴 끝에서 [E] 호루라기 불기")
+		_check(await _wait_flag(&"bridge_bank_path", 25.0), "철교: 휘파람 다섯 음을 호루라기로 따라 하면 하늘이가 디딤돌을 건넌다(bridge_bank_path)")
+		auto_whistle.autoplay = false
+		_check(await _wait_until(func(): return _player.controls_enabled, 8.0), "철교: 다 건너면 다시 걷는다")
+		_check(absf(_dog.global_position.x - game.bank_x) < 10.0 and absf(_dog.global_position.y - 810.0) < 4.0 and not _dog.get("hopping"),
+				"철교: 하늘이가 강둑에 올라 기다린다 (%.0f, %.0f)" % [_dog.global_position.x, _dog.global_position.y])
+		await _walk_to(slope.global_position.x)
+		await _press(&"interact")
+		await _wait(2.0)
+		_check(absf(_player.global_position.x - slope.to_x) < 5.0, "철교: 디딤돌을 찾은 뒤 강둑으로 내려가면 강둑 길에 선다 (%.0f)" % _player.global_position.x)
 
+
+func _flow_ferry() -> void:
 	# 나루터 엔딩(7-2 ~ 7-5, 지금은 사진 뒤 바로 제목)
 	var ferry: Node = await _go("ferry")
 	var ending: Node = ferry.get_node("Ending_7-3")
@@ -433,6 +476,8 @@ func _run() -> void:
 	_check(done, "강 위: 컷신 2(빛 속으로) 뒤 하얀 화면에 제목으로 끝난다")
 	_check(ride.portraits_revealed, "강 위: 제목 뒤 영정사진 두 개가 비치고 하윤 사진이 또렷해진다(7-8)")
 
+
+func _finish() -> void:
 	if _failures == 0:
 		print("부품 흐름 검사 통과")
 	else:

@@ -119,7 +119,10 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
         (0.58, col(140, 100, 140)), (0.66, col(220, 152, 146)), (0.72, col(196, 146, 160)), (1.0, col(96, 84, 128)),
     ])
     # 하늘에서 가장 밝은 것은 오른쪽 지평선의 노을 끝이다(달보다 크고 따뜻하게). 왼쪽은 차게 가라앉힌다.
-    cv.fill([br.blob(gx, 700, 1300, 340, 3, 0.1)], GLOW, 0.55, blur=200)
+    # 남색 위에 노을빛을 바로 얹으면 갈색으로 탁해진다 — 보라 → 장밋빛 → 살구빛 순서로 좁혀 간다.
+    cv.fill([br.blob(gx, 700, 1500, 420, 3, 0.1)], col(112, 72, 150), 0.6, blur=200)
+    cv.fill([br.blob(gx, 716, 1200, 230, 9, 0.1)], col(214, 116, 150), 0.62, blur=130)
+    cv.fill([br.blob(gx, 716, 900, 130, 10, 0.1)], GLOW, 0.6, blur=90)
     cv.fill([br.blob(gx, 704, 520, 120, 4, 0.1)], GLOW_HOT, 0.65, blur=90)
     cv.fill([br.blob(w * 0.12, 600, 1400, 360, 2, 0.1)], col(20, 22, 54), 0.35, blur=220)
     # 별: 위로 갈수록 많다. 달은 왼쪽 위, 작고 차게.
@@ -179,8 +182,9 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     cv = br.Canvas(w, "horizon")
     hgx = lx(5200, "horizon") + 200
     cv.fill([br.edge_band(-20, w + 20, 600, 60, 11, 420, 10, down=False)],
-            lambda xx, yy, a: fogged(col(70, 60, 116), "horizon", xx, hgx))
-    mist_band(cv, 660, 90, 0.55, 1, mix(MIST, MIST_WARM, 0.5))
+            lambda xx, yy, a: mix(mix(col(92, 66, 142), col(168, 106, 160), smooth(1500, 0, np.abs(xx - hgx))[..., None]),
+                                  col(206, 146, 184), smooth(590, 720, yy)[..., None] * 0.7))
+    mist_band(cv, 670, 80, 0.45, 1, col(214, 152, 184))
     layers["horizon"] = cv.layer(2.2, 2)
 
     # ---------------------------------------------------------------- 먼 강 건너: 전나무 능선, 불 켜진 마을 둘

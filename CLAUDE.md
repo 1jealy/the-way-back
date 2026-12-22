@@ -62,6 +62,8 @@
 - `greybox = true`면 `place.gd`가 회색 네모 배경을 만든다. 그림이 들어오면 끈다.
 - `Horizon`·`Hills`·`Near`는 깊이를 더 줄 때만 쓰는 층이다(#140). 그림 이름 `bg_<place>_horizon|hills|near`.
 - **실루엣 화풍 배경**(#140): 일러스트 담당 없이 `tools/placeholder_art.py`가 그린다. 장소마다 `tools/painters/<place_id>.py`의 `paint()`(없으면 `PAINTERS`). 그린 뒤 `finish()`가 층마다 `painterly()` 마무리를 건다(`PAINT` 표: 깊이 흐림·붓결·세로 빛·가장자리 빛과 그늘). 픽셀 낟알 잡음은 PNG가 열 배 커져 쓰지 않는다. 반투명 도형은 따로 그려 합성한다(ImageDraw는 알파를 덮어써서 아래 층이 비쳤다). 한 가지 색 실루엣 층을 겹치고, 멀수록 지평선 빛(`FIELD_HAZE`)에 섞고(`_fog`), 해 쪽 위 가장자리에 밝은 테(`_rim_ridge`)를 둔다. 층 사이에 흐린 안개 띠.
+- **블렌더 배경**(#166): 한 장소씩 `tools/blender/`(파이썬 모듈 `bpy`)로 만든 3D 장면 렌더로 바꾸는 중이다. 쓰는 법과 좌표는 `tools/blender/README.md`. 바꾼 장소는 `placeholder_art.py`의 `BLENDER` 표에 있고, 그 층(`far`·`hills`·`mid`·`near`·`ground`)은 `tools/blender/render.py`가 만든다. 하늘·지평선·앞 층·구름 띠는 여전히 `tools/painters/`가 만든다. 물건은 땅과 같은 빠르기라 `ground` 한 층에 같이 들어 있고 `props` 그림은 없다(`Layers/Props` 아래의 `Fx_*`는 그대로).
+- 인물은 `CharacterLight`(`scripts/fx/character_light.gd`, 하윤·하늘이의 `Light` 노드)가 장소 빛에 맞춘다: 장소 x마다 색과 발밑 그늘(`SETTINGS`). 값이 없는 장소에서는 아무것도 하지 않는다. 간이역 그림자는 해(x 3800)를 지나며 방향이 바뀐다(`PlayerShadow.ALONG`).
 - 패럴랙스 층의 내용 폭은 `1920 + (width - 1920) × scroll` 이상이어야 끝까지 덮인다.
 
 ## 움직이는 배경 (#158)

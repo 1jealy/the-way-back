@@ -91,9 +91,14 @@ func _draw() -> void:
 				var flap: float = absf(sin(b.ph))
 				var w: float = s * (0.25 + 0.75 * flap)
 				var c := color if kind == "butterfly" else Color(color, 0.6)
-				draw_colored_polygon(_wing(p, w, -s * 0.9, b.dir), c)
-				draw_colored_polygon(_wing(p, w * 0.8, -s * 0.5, -b.dir * 0.6), c.darkened(0.15))
+				_quad(_wing(p, w, -s * 0.9, b.dir), c)
+				_quad(_wing(p, w * 0.8, -s * 0.5, -b.dir * 0.6), c.darkened(0.15))
 				draw_line(p + Vector2(0, -1), p + Vector2(0, s * 0.5), c.darkened(0.6), 1.2, true)
+
+
+## 네 점을 그대로 그린다. draw_colored_polygon은 1px보다 작은 날개에서 삼각형 나누기에 실패한다.
+func _quad(pts: PackedVector2Array, c: Color) -> void:
+	draw_primitive(pts, PackedColorArray([c, c, c, c]), PackedVector2Array())
 
 
 func _wing(p: Vector2, w: float, h: float, side: float) -> PackedVector2Array:
