@@ -41,7 +41,7 @@ def lin(r, g, b):
 
 
 def mat(name, c1, c2, scale=3.0, stretch=(1, 1, 1), rough=.85, bump=0.0, metal=0.0, emit=None, line=1.0, vary=.2, patch=None, thin=0.0):
-    """잡음으로 두 색을 섞는 재질. vary = 조각마다 다른 밝기, patch = (색, 크기, 문턱) 얼룩(이끼·벗겨짐), thin = 뒤에서 온 빛이 비쳐 드는 정도(잎)."""
+    """잡음으로 두 색을 섞는 재질. vary = 조각마다 다른 밝기, patch = (색, 크기, 문턱[, 번짐]) 얼룩(이끼·벗겨짐), thin = 뒤에서 온 빛이 비쳐 드는 정도(잎)."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -62,10 +62,10 @@ def mat(name, c1, c2, scale=3.0, stretch=(1, 1, 1), rough=.85, bump=0.0, metal=0
     link(r.outputs[0], hv.inputs['Color'])
     out = hv.outputs[0]
     if patch:
-        c3, sc, th = patch
+        c3, sc, th, soft = (*patch, .06)[:4]
         pn = new('ShaderNodeTexNoise'); pn.inputs['Scale'].default_value = sc; pn.inputs['Detail'].default_value = 5
         link(g.outputs['Position'], pn.inputs['Vector'])
-        pr = new('ShaderNodeMapRange'); pr.inputs['From Min'].default_value = th; pr.inputs['From Max'].default_value = th + .06
+        pr = new('ShaderNodeMapRange'); pr.inputs['From Min'].default_value = th; pr.inputs['From Max'].default_value = th + soft
         link(pn.outputs[0], pr.inputs['Value'])
         mx = new('ShaderNodeMix'); mx.data_type = 'RGBA'
         link(pr.outputs[0], mx.inputs[0]); link(out, mx.inputs[6]); mx.inputs[7].default_value = lin(*c3)

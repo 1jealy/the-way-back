@@ -452,7 +452,7 @@ def paint(width: float, markers: dict[str, float]) -> dict[str, pa.Layer]:
     w = pa.layer_width(width, "horizon")
     cv = br.Canvas(w, "horizon")
     rng = br.rng_for("forest", "horizon")
-    body = fogged(col(40, 70, 72), "horizon")
+    body = mix(fogged(col(40, 70, 72), "horizon"), HAZE_GOLD, 0.45)   # 블렌더 층들의 금빛 안개에 맞춘다(#166)
     cv.fill([br.edge_band(-20, w + 20, 690, 26, 11, 300, 10, down=False)], body)
     x = 0.0
     while x < w:

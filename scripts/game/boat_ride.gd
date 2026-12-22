@@ -14,7 +14,7 @@ const TITLE_SCENE := "res://scenes/ui/title_screen.tscn"
 const GHOST_PLACES := ["house", "field", "station", "forest", "riverside"]
 const GHOST_SHADER := preload("res://shaders/ghost.gdshader")
 ## 비칠 부분(그 장소 mid 그림 안 x): 그림이 가장 많이 찬 1920px(#163 — 처음 1920px은 거의 비어 띠가 빈 듯 보였다).
-const GHOST_REGION_X := {"house": 1960.0, "field": 1240.0, "station": 3160.0, "forest": 2080.0, "riverside": 2560.0}
+const GHOST_REGION_X := {"house": 2320.0, "field": 1240.0, "station": 3160.0, "forest": 2080.0, "riverside": 2560.0}
 
 ## 배가 흘러가는 거리(px)와 시간(초). 장면표 7-6: 1:10.
 @export var distance: float = 5400.0

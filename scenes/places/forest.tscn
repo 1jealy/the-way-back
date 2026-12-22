@@ -8,9 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/bg_forest_ground_01.png" id="5_1l7lr"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/bg_forest_hills.png" id="5_44njm"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/bg_forest_ground_02.png" id="6_k6ejp"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/bg_forest_props_01.png" id="7_avhum"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/bg_forest_near.png" id="7_b5vwe"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/bg_forest_props_02.png" id="8_5ibt5"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/bg_forest_front_01.png" id="9_8c2du"]
 [ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/bg_forest_front_02.png" id="10_edoyo"]
 [ext_resource type="Script" path="res://scripts/dog/ask_spot.gd" id="11_1gp4a"]
@@ -19,23 +17,22 @@
 [ext_resource type="AudioStream" path="res://assets/audio/placeholder/pos_forest_water.ogg" id="14_k6ejp"]
 [ext_resource type="Script" path="res://scripts/game/passage.gd" id="15_5ibt5"]
 [ext_resource type="Script" path="res://scripts/game/gate.gd" id="16_8c2du"]
+[ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
 [ext_resource type="Script" path="res://scripts/game/clearing_light.gd" id="clearing_script"]
 [ext_resource type="Script" path="res://scripts/game/flute_echo.gd" id="flute_script"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/fx_forest_clouds.png" id="fx_clouds_tex"]
+[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
+[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
+[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
+[ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/fx_forest_mist.png" id="fx_mist_tex"]
+[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
+[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="fx_sway"]
+[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_twinkles"]
 [ext_resource type="Script" path="res://scripts/game/keepsake.gd" id="keepsake_script"]
 [ext_resource type="Script" path="res://scripts/game/memory_scene.gd" id="mem_script"]
 [ext_resource type="Script" path="res://scripts/game/moment.gd" id="moment_script"]
 [ext_resource type="Script" path="res://scripts/game/light_motes.gd" id="motes_script"]
 [ext_resource type="Script" path="res://scripts/game/bench_sit.gd" id="sit_script"]
-[ext_resource type="Script" path="res://scripts/fx/drift_layer.gd" id="fx_drift"]
-[ext_resource type="Script" path="res://scripts/fx/sky_birds.gd" id="fx_birds"]
-[ext_resource type="Script" path="res://scripts/fx/twinkles.gd" id="fx_twinkles"]
-[ext_resource type="Script" path="res://scripts/fx/layer_sway.gd" id="fx_sway"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/fx_forest_clouds.png" id="fx_clouds_tex"]
-[ext_resource type="Texture2D" path="res://assets/art/placeholder/forest/fx_forest_mist.png" id="fx_mist_tex"]
-[ext_resource type="Script" path="res://scripts/fx/flitters.gd" id="fx_flitters"]
-[ext_resource type="Script" path="res://scripts/fx/falling_leaves.gd" id="fx_leaves"]
-[ext_resource type="Script" path="res://scripts/fx/water_rings.gd" id="fx_rings"]
-[ext_resource type="Script" path="res://scripts/fx/kicked_leaves.gd" id="164_kick"]
 
 [node name="Forest" unique_id=2086477153 instance=ExtResource("1_tpl")]
 place_id = &"forest"
@@ -50,6 +47,11 @@ footstep_surface = &"soil"
 [node name="bg_forest_sky" type="Sprite2D" parent="Layers/Sky/Art" index="0" unique_id=1028781892]
 texture = ExtResource("2_hekkq")
 centered = false
+
+[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky" index="1" unique_id=1670124315]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_clouds_tex")
+speed = -7.0
 
 [node name="Art" type="Node2D" parent="Layers/Horizon" index="0" unique_id=789377582]
 
@@ -69,17 +71,45 @@ centered = false
 texture = ExtResource("5_44njm")
 centered = false
 
+[node name="Fx_Mist" type="Node2D" parent="Layers/Hills" index="1" unique_id=784705343]
+script = ExtResource("fx_drift")
+texture = ExtResource("fx_mist_tex")
+speed = -11.0
+bob = 6.0
+bob_seconds = 17.0
+
 [node name="Art" type="Node2D" parent="Layers/Mid" index="0" unique_id=825047084]
 
 [node name="bg_forest_mid" type="Sprite2D" parent="Layers/Mid/Art" index="0" unique_id=1599037306]
 texture = ExtResource("4_1gp4a")
 centered = false
 
+[node name="Fx_LeafGlints" type="Node2D" parent="Layers/Mid" index="1" unique_id=743065236]
+script = ExtResource("fx_twinkles")
+area = Rect2(0, 20, 6500, 170)
+count = 60
+color = Color(1, 0.93, 0.7, 0.65)
+size = Vector2(3, 7)
+period = Vector2(2.5, 6)
+duty = 0.3
+seed = 11
+
 [node name="Art" type="Node2D" parent="Layers/Near" index="0" unique_id=227666403]
 
 [node name="bg_forest_near" type="Sprite2D" parent="Layers/Near/Art" index="0" unique_id=1471009381]
 texture = ExtResource("7_b5vwe")
 centered = false
+
+[node name="Fx_Fireflies" type="Node2D" parent="Layers/Near" index="1" unique_id=1933061239]
+script = ExtResource("fx_twinkles")
+area = Rect2(0, 600, 8000, 170)
+count = 26
+color = Color(0.95, 1, 0.6, 0.75)
+size = Vector2(4, 7)
+period = Vector2(3, 7)
+duty = 0.5
+wander = 28.0
+seed = 21
 
 [node name="Art" type="Node2D" parent="Layers/Ground" index="0" unique_id=1583224145]
 
@@ -92,16 +122,77 @@ position = Vector2(4808, 0)
 texture = ExtResource("6_k6ejp")
 centered = false
 
-[node name="Art" type="Node2D" parent="Layers/Props" index="0" unique_id=5902417]
+[node name="Fx_PuddleRings" type="Node2D" parent="Layers/Ground" index="1" unique_id=1035431214]
+script = ExtResource("fx_rings")
+area = Rect2(7820, 827, 160, 8)
+interval = Vector2(1.4, 3.4)
+color = Color(1, 1, 0.94, 0.5)
+max_radius = 24.0
+life = 1.6
+flatten = 0.2
+fish = 0.0
+seed = 67
 
-[node name="bg_forest_props_01" type="Sprite2D" parent="Layers/Props/Art" index="0" unique_id=1103224511]
-texture = ExtResource("7_avhum")
-centered = false
+[node name="Fx_Leaves" type="Node2D" parent="Layers/Props" index="0" unique_id=309866931]
+script = ExtResource("fx_leaves")
+area = Rect2(0, 60, 9600, 320)
+ground_y = 804.0
+rate = 2.4
+colors = Array[Color]([Color(0.42, 0.56, 0.3, 1), Color(0.62, 0.66, 0.32, 1), Color(0.78, 0.6, 0.28, 1), Color(0.34, 0.46, 0.3, 1)])
+fall = 26.0
+wind = -10.0
+linger = 4.0
+seed = 61
 
-[node name="bg_forest_props_02" type="Sprite2D" parent="Layers/Props/Art" index="1" unique_id=17199588]
-position = Vector2(4808, 0)
-texture = ExtResource("8_5ibt5")
-centered = false
+[node name="Fx_EntranceMoths" type="Node2D" parent="Layers/Props" index="1" unique_id=1907277476]
+script = ExtResource("fx_flitters")
+area = Rect2(420, 540, 1300, 220)
+kind = "moth"
+color = Color(0.94, 0.92, 0.8, 1)
+size = 5.0
+speed = 30.0
+seed = 62
+
+[node name="Fx_ClearingButterflies" type="Node2D" parent="Layers/Props" index="2" unique_id=1728947118]
+script = ExtResource("fx_flitters")
+area = Rect2(5700, 560, 1150, 210)
+color = Color(1, 0.98, 0.9, 1)
+size = 8.0
+speed = 32.0
+seed = 63
+
+[node name="Fx_PathButterfly" type="Node2D" parent="Layers/Props" index="3" unique_id=621676261]
+script = ExtResource("fx_flitters")
+area = Rect2(7000, 600, 1300, 180)
+count = 2
+color = Color(0.56, 0.72, 0.95, 1)
+speed = 36.0
+seed = 64
+
+[node name="Fx_Dragonfly" type="Node2D" parent="Layers/Props" index="4" unique_id=823938712]
+script = ExtResource("fx_flitters")
+area = Rect2(7700, 680, 420, 120)
+count = 1
+kind = "dragonfly"
+color = Color(0.3, 0.52, 0.62, 1)
+size = 9.0
+seed = 65
+
+[node name="Fx_WebDew" type="Node2D" parent="Layers/Props" index="5" unique_id=880589503]
+script = ExtResource("fx_twinkles")
+area = Rect2(2420, 650, 100, 80)
+count = 7
+color = Color(1, 0.96, 0.84, 0.75)
+size = Vector2(3, 5)
+period = Vector2(1.4, 3.2)
+duty = 0.4
+seed = 66
+
+[node name="Fx_PathKick" type="Node2D" parent="Layers/Props" index="6" unique_id=1192471866]
+script = ExtResource("164_kick")
+x_range = Vector2(0, 9600)
+colors = Array[Color]([Color(0.55, 0.42, 0.2, 1), Color(0.42, 0.36, 0.18, 1), Color(0.68, 0.56, 0.28, 1)])
+seed = 61
 
 [node name="Art" type="Node2D" parent="Layers/Front" index="0" unique_id=1582970992]
 
@@ -113,6 +204,12 @@ centered = false
 position = Vector2(5768, 0)
 texture = ExtResource("10_edoyo")
 centered = false
+
+[node name="Fx_Sway" type="Node" parent="Layers/Front" index="1" unique_id=2147006017]
+script = ExtResource("fx_sway")
+amp = 5.0
+speed = 1.1
+reach = 520.0
 
 [node name="4-1" type="Marker2D" parent="Markers" index="0" unique_id=1673788466]
 position = Vector2(891, 810)
@@ -220,7 +317,8 @@ art = "prop_thicket"
 [node name="FluteEcho_4-2" type="Node2D" parent="." index="17" unique_id=2081235908]
 position = Vector2(4760, 810)
 script = ExtResource("flute_script")
-melody = PackedInt32Array(1, 2, 1, 0)
+trigger_flag = &"item_willow_flute"
+first_round_notes = 3
 grants_flag = &"flute_echo_done"
 start_prompt = "피리 불기"
 
@@ -260,120 +358,3 @@ requires_flag = &"map_circle_3"
 position = Vector2(6120, 810)
 script = ExtResource("clearing_script")
 sit = NodePath("../Sit_4-3")
-
-[node name="Fx_Clouds" type="Node2D" parent="Layers/Sky"]
-script = ExtResource("fx_drift")
-texture = ExtResource("fx_clouds_tex")
-speed = -7.0
-
-[node name="Fx_Mist" type="Node2D" parent="Layers/Hills"]
-script = ExtResource("fx_drift")
-texture = ExtResource("fx_mist_tex")
-speed = -11.0
-bob = 6.0
-bob_seconds = 17.0
-
-[node name="Fx_LeafGlints" type="Node2D" parent="Layers/Mid"]
-script = ExtResource("fx_twinkles")
-area = Rect2(0, 20, 6500, 170)
-count = 60
-color = Color(1, 0.93, 0.7, 0.65)
-size = Vector2(3, 7)
-period = Vector2(2.5, 6)
-duty = 0.3
-seed = 11
-
-[node name="Fx_Fireflies" type="Node2D" parent="Layers/Near"]
-scatter_radius = 170.0
-script = ExtResource("fx_twinkles")
-area = Rect2(0, 600, 8000, 170)
-count = 26
-color = Color(0.95, 1, 0.6, 0.75)
-size = Vector2(4, 7)
-period = Vector2(3, 7)
-duty = 0.5
-wander = 28.0
-seed = 21
-
-[node name="Fx_Sway" type="Node" parent="Layers/Front"]
-script = ExtResource("fx_sway")
-amp = 5.0
-speed = 1.1
-reach = 520.0
-
-[node name="Fx_Leaves" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_leaves")
-area = Rect2(0, 60, 9600, 320)
-ground_y = 804.0
-rate = 2.4
-colors = Array[Color]([Color(0.42, 0.56, 0.3, 1), Color(0.62, 0.66, 0.32, 1), Color(0.78, 0.6, 0.28, 1), Color(0.34, 0.46, 0.3, 1)])
-size = Vector2(5, 9)
-fall = 26.0
-wind = -10.0
-linger = 4.0
-seed = 61
-
-[node name="Fx_EntranceMoths" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(420, 540, 1300, 220)
-count = 3
-kind = "moth"
-color = Color(0.94, 0.92, 0.8, 1)
-size = 5.0
-speed = 30.0
-seed = 62
-
-[node name="Fx_ClearingButterflies" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(5700, 560, 1150, 210)
-count = 3
-color = Color(1, 0.98, 0.9, 1)
-size = 8.0
-speed = 32.0
-seed = 63
-
-[node name="Fx_PathButterfly" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(7000, 600, 1300, 180)
-count = 2
-color = Color(0.56, 0.72, 0.95, 1)
-size = 7.0
-speed = 36.0
-seed = 64
-
-[node name="Fx_Dragonfly" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_flitters")
-area = Rect2(7700, 680, 420, 120)
-count = 1
-kind = "dragonfly"
-color = Color(0.3, 0.52, 0.62, 1)
-size = 9.0
-speed = 40.0
-seed = 65
-
-[node name="Fx_WebDew" type="Node2D" parent="Layers/Props"]
-script = ExtResource("fx_twinkles")
-area = Rect2(2420, 650, 100, 80)
-count = 7
-color = Color(1, 0.96, 0.84, 0.75)
-size = Vector2(3, 5)
-period = Vector2(1.4, 3.2)
-duty = 0.4
-seed = 66
-
-[node name="Fx_PuddleRings" type="Node2D" parent="Layers/Ground"]
-script = ExtResource("fx_rings")
-area = Rect2(7800, 840, 200, 10)
-interval = Vector2(1.4, 3.4)
-color = Color(1, 1, 0.94, 0.5)
-max_radius = 24.0
-life = 1.6
-flatten = 0.2
-fish = 0.0
-seed = 67
-
-[node name="Fx_PathKick" type="Node2D" parent="Layers/Props"]
-script = ExtResource("164_kick")
-x_range = Vector2(0, 9600)
-colors = Array[Color]([Color(0.55, 0.42, 0.2, 1), Color(0.42, 0.36, 0.18, 1), Color(0.68, 0.56, 0.28, 1)])
-seed = 61

@@ -2084,40 +2084,6 @@ def prop_key() -> Image.Image:
     return L.render()[0].crop((0, 0, w, h))
 
 
-def prop_thicket() -> Image.Image:
-    """4-2 갈림길 끝에서 길을 막는 덤불(하윤 앞에 그린다, Gate.art). 그림 아래 가운데가 땅.
-    숲 덤불 벽(tools/painters/forest.py thicket_wall)과 같은 붓으로 그린다(#154)."""
-    sys.path.insert(0, str(ROOT / "tools/painters"))
-    import _brush as br
-    w, h = 200, 560  # 폭 200: 벽(입구 셋 끝 +200)에 가운데를 두면 셋째 입구를 가리지 않는다
-    cv = br.Canvas(w, "thicket")
-    rng = random.Random("thicket")
-    off = H - h  # 캔버스는 높이 1080, 아래 h만 쓴다
-    mass = br.blob(w / 2, off + h * 0.74, w * 0.47, h * 0.34, 5, 0.24, 80, flat_bottom=H - 2)  # 땅에 앉은 둔덕(기둥처럼 서지 않게)
-
-    def f(xx, yy, a):
-        n = br.noise2(xx, yy, 40, 34, 77, 4)
-        c = br.mix(br.col(14, 32, 30), br.col(36, 70, 52), n[..., None])
-        return br.mix(c, br.col(84, 116, 70), (br.smooth(off + 160, off + 40, yy) * br.smooth(0.5, 0.8, n) * 0.7)[..., None])
-    cv.fill([mass], f)
-    dark, lit, thorns = [], [], []
-    for _ in range(220):
-        ang = rng.uniform(0, math.tau)
-        r = rng.uniform(0.2, 1.05)
-        px, py = w / 2 + math.cos(ang) * w * 0.47 * r, off + h * 0.74 + math.sin(ang) * h * 0.34 * r
-        if py > H - 6:
-            continue
-        lf = br.leaf(px, py, rng.uniform(12, 22), rng.uniform(0, math.tau))
-        (lit if (py < off + h * 0.55 and rng.random() < 0.3) else dark).append(lf)
-    for _ in range(7):  # 잎 사이로 비치는 가시 가지(짧게, 덩어리 안에서)
-        x0, y0 = rng.uniform(50, w - 50), rng.uniform(off + 200, H - 80)
-        thorns.append(br.tapered([(x0, y0), (x0 + rng.uniform(-24, 24), y0 - rng.uniform(20, 40))], 4, 1))
-    cv.fill(dark, br.col(26, 54, 42), 0.85)
-    cv.fill(lit, br.col(96, 130, 76), 0.9)
-    cv.fill(thorns, br.col(40, 34, 26))
-    return cv.image(grain=0).crop((0, off, w, H))
-
-
 def prop_deer() -> Image.Image:
     """4-1 숲에서 나무 사이로 지나가는 사슴 실루엣(작은 순간). 오른쪽을 본다. 청록 그림자 색."""
     w, h = 240, 230
@@ -2162,7 +2128,8 @@ def prop_dragonfly() -> Image.Image:
     return L.render()[0].crop((0, 0, w, h))
 
 
-PROPS = {"prop_map_folded": prop_map_folded, "prop_key": prop_key, "prop_thicket": prop_thicket,
+# 길을 막는 덤불(prop_thicket)은 블렌더가 만든다: tools/blender/render.py forest thicket
+PROPS = {"prop_map_folded": prop_map_folded, "prop_key": prop_key,
          "prop_deer": prop_deer, "prop_heron": prop_heron, "prop_dragonfly": prop_dragonfly, "prop_tractor": prop_tractor, "prop_apple": prop_apple,
          "prop_portrait_grandpa": prop_portrait_grandpa, "prop_portrait_hayun": prop_portrait_hayun}
 
@@ -2186,6 +2153,7 @@ PAINTERS = {
 
 # 블렌더로 만든 층(tools/blender/render.py). 이 도구는 이 층의 그림을 지우지도 덮어쓰지도 않는다.
 BLENDER = {
+    "forest": ("far", "hills", "mid", "near", "ground", "props"),
     "riverside": ("far", "hills", "mid", "near", "ground", "props"),
     "house": ("far", "hills", "mid", "near", "ground", "props"),
     "station": ("far", "hills", "mid", "near", "ground", "props"),
