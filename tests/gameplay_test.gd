@@ -1516,12 +1516,19 @@ func _check_dog_rig() -> void:
 ## 화면 다듬기(#90): 카메라가 걷는 쪽을 앞서 보고, 장소마다 떠다니는 알갱이, 가장자리 비네트.
 func _check_screen_polish() -> void:
 	var camera: Camera2D = _player.get_node("Camera")
+	var back_to := _player.global_position
+	# 장소 왼쪽 끝에서는 앞서 보기가 장소 밖을 비추지 않는다(#167)
+	_player.global_position = Vector2(600.0, back_to.y)
+	await _hold(&"move_left", 0.8)
+	_check(camera.get_screen_center_position().x >= 959.0, "카메라: 장소 끝에서는 밖을 비추지 않는다 (%.0f)" % camera.get_screen_center_position().x)
+	_player.global_position = Vector2(2000.0, back_to.y)
 	await _hold(&"move_right", 1.2)
 	_check(camera.offset.x > 40.0, "카메라: 오른쪽으로 걸으면 오른쪽을 앞서 본다 (%.0f)" % camera.offset.x)
 	await _hold(&"move_left", 1.6)
 	_check(camera.offset.x < -40.0, "카메라: 돌아서 걸으면 반대쪽을 앞서 본다 (%.0f)" % camera.offset.x)
 	await _wait(5.0)
 	_check(absf(camera.offset.x) < 25.0, "카메라: 멈추면 천천히 가운데로 돌아온다 (%.0f)" % camera.offset.x)
+	_player.global_position = back_to
 	var dust: CPUParticles2D = camera.get_node("Dust")
 	_check(dust.emitting and dust.place_id == &"house", "알갱이: 집 안에서는 햇빛 속 먼지가 떠다닌다")
 	dust.set_place(&"forest")
